@@ -212,3 +212,9 @@ test("the schemas only use what structured outputs supports", () => {
   walk(LESSON_SCHEMA, "lesson");
   walk(ACTIVITY_REPLACEMENT_SCHEMA, "replacement");
 });
+
+test("planned minutes reach the pack for the plan strip; 0 means no estimate, never a guess", async () => {
+  const draft = await draftRealiaLesson({ packId: "lesson-test", brief, images: [], documents: [] }, scriptedLlm([ok(sampleLesson())]));
+  assert.deepEqual(draft.pack.items.map((i) => i.minutes), [6, undefined, 4.5]);
+  assert.ok(!("minutes" in draft.pack.items[1]), "no estimate means no field at all");
+});

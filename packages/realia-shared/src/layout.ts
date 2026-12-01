@@ -496,6 +496,7 @@ export function teacherLesson(pack: LessonPack): TeacherLesson {
         ),
       ],
       wrong: (item.distractors ?? []).map((d) => objectLabel.get(d) ?? d),
+      ...(item.minutes !== undefined ? { minutes: item.minutes } : {}),
     })),
   };
 }

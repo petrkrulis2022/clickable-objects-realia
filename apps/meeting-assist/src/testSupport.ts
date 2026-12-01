@@ -60,6 +60,7 @@ export function sampleLesson() {
           { object_id: "dont-have-to", zone_id: "not-necessary" },
         ],
         distractors: [] as string[],
+        minutes: 6,
       },
       {
         id: "g3",
@@ -76,6 +77,7 @@ export function sampleLesson() {
           { object_id: "must", zone_id: "2" },
         ],
         distractors: ["must-to", "dont-must"],
+        minutes: 0,
       },
       {
         id: "g2",
@@ -92,6 +94,7 @@ export function sampleLesson() {
           { object_id: "umbrella", zone_id: "rain" },
         ],
         distractors: [] as string[],
+        minutes: 4.4,
       },
     ],
   };

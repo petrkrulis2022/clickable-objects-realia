@@ -222,6 +222,8 @@ export interface PackItem {
   backdrop?: string; // key into pack.backdrops; omit to keep current
   /** Teacher-facing: which coursebook exercise this came from, e.g. "Grammar 1a". */
   source?: string;
+  /** Teacher-facing: planned minutes for this stage, for the plan strip. Omitted = no estimate, never a guess. */
+  minutes?: number;
 }
 
 export interface LessonPack {
@@ -247,6 +249,8 @@ export interface TeacherLessonItem {
   key: string[];
   /** Labels of the item's distractors. */
   wrong: string[];
+  /** Planned minutes for the plan strip. Omitted = no estimate. */
+  minutes?: number;
 }
 
 /** What the teacher's client knows about the pack: enough for the panel, no more. */

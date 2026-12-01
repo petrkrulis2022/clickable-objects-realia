@@ -52,3 +52,5 @@ export const PEER_CURSOR_LABEL_PX = 12;
 
 export const TEACHER_PANEL_WIDTH_PX = 280;
 export const TEACHER_PANEL_BG = "rgba(20,20,22,0.92)";
+/** The plan strip's one signal: a stage running long. Amber, never red — it is information, not an alarm. */
+export const PLAN_OVERRUN_COLOR = "#ffb84d";

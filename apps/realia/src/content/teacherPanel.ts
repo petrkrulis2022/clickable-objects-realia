@@ -1,7 +1,8 @@
 import type { TeacherLesson } from "@realia/shared";
 import { attachDragHandle, type Pos } from "@overlay/shared";
-import { SYSTEM_FONT_STACK, TEACHER_PANEL_BG, TEACHER_PANEL_WIDTH_PX, Z_INDEX_MAX } from "./design";
+import { PLAN_OVERRUN_COLOR, SYSTEM_FONT_STACK, TEACHER_PANEL_BG, TEACHER_PANEL_WIDTH_PX, Z_INDEX_MAX } from "./design";
 import type { OverlayHandle } from "./overlay";
+import { formatClock, formatPlanned, isOverrun, rowProgress } from "./planStrip";
 
 const PANEL_POS_KEY = "realia.teacherPanelPos";
 
@@ -46,7 +47,6 @@ const CSS = `
     touch-action: none;
   }
   .co-panel h2 { margin: 0; font-size: 13px; font-weight: 600; color: #9a9a9a; text-transform: uppercase; letter-spacing: 0.04em; }
-  .co-panel .co-timer { font-size: 13px; color: #9a9a9a; }
   .co-panel .co-prompt { font-size: 18px; font-weight: 600; line-height: 1.3; }
   .co-panel .co-source { font-size: 12px; color: #9a9a9a; text-transform: uppercase; letter-spacing: 0.04em; }
   .co-panel .co-key { margin: 0; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.06); font-size: 13px; line-height: 1.4; color: #d8d8d8; list-style: none; max-height: 30vh; overflow-y: auto; }
@@ -68,14 +68,30 @@ const CSS = `
   .co-panel .co-mark { display: flex; gap: 8px; }
   .co-panel .co-mark button.co-correct { background: #2f6f4f; }
   .co-panel .co-mark button.co-retry { background: #7a4a2a; }
+  .co-panel .co-plan-clock { display: flex; justify-content: space-between; font-size: 13px; color: #9a9a9a; font-variant-numeric: tabular-nums; }
+  .co-panel .co-plan-clock b { color: #e8e8e8; font-weight: 600; }
   .co-panel .co-items { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-  .co-panel .co-items li {
+  .co-panel .co-items button.co-row {
+    display: grid;
+    grid-template-columns: 10px 1fr auto;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
     padding: 6px 8px;
     border-radius: 6px;
     font-size: 13px;
+    font-weight: 400;
     color: #b8b8b8;
+    background: transparent;
   }
-  .co-panel .co-items li.co-current { background: rgba(255,255,255,0.12); color: #fff; font-weight: 600; }
+  .co-panel .co-items button.co-row:hover { background: rgba(255,255,255,0.06); }
+  .co-panel .co-items button.co-row.co-current { background: rgba(255,255,255,0.12); color: #fff; font-weight: 600; }
+  .co-panel .co-row-dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #8a8a8a; box-sizing: border-box; align-self: center; }
+  .co-panel .co-row.co-done .co-row-dot { background: #8a8a8a; }
+  .co-panel .co-row.co-current .co-row-dot { background: #fff; border-color: #fff; }
+  .co-panel .co-row-time { font-size: 12px; color: #9a9a9a; font-variant-numeric: tabular-nums; }
+  .co-panel .co-row-time.co-overrun { color: ${PLAN_OVERRUN_COLOR}; font-weight: 600; }
   .co-panel .co-collapse-btn {
     position: absolute;
     right: -14px;
@@ -132,6 +148,8 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
   let collapsed = false;
   let floating = false;
   const startedAt = Date.now();
+  let stageStartedAt = startedAt;
+  const visited = new Set<number>();
 
   const style = document.createElement("style");
   style.textContent = CSS;
@@ -155,9 +173,13 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
   header.textContent = lesson.title;
   headerRow.appendChild(header);
 
-  const timerEl = document.createElement("div");
-  timerEl.className = "co-timer";
-  panel.appendChild(timerEl);
+  // The plan strip's header: elapsed lesson time, and the current stage's plan.
+  const clockEl = document.createElement("div");
+  clockEl.className = "co-plan-clock";
+  const lessonClock = document.createElement("span");
+  const stageClock = document.createElement("span");
+  clockEl.append(lessonClock, stageClock);
+  panel.appendChild(clockEl);
 
   const sourceEl = document.createElement("div");
   sourceEl.className = "co-source";
@@ -193,14 +215,26 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
   mark.append(correctBtn, retryBtn);
   panel.appendChild(mark);
 
+  // The plan strip: one row per stage. A tap goes through goTo, the same path as `n`.
   const list = document.createElement("ol");
   list.className = "co-items";
-  const itemEls: HTMLLIElement[] = lesson.items.map((item, i) => {
+  const rows = lesson.items.map((item, i) => {
     const li = document.createElement("li");
+    const row = document.createElement("button");
+    row.className = "co-row";
+    const dot = document.createElement("span");
+    dot.className = "co-row-dot";
+    const label = document.createElement("span");
     const text = item.prompt.length > 90 ? `${item.prompt.slice(0, 87)}…` : item.prompt;
-    li.textContent = `${i + 1}. ${item.source ? `${item.source} · ` : ""}${text}`;
+    label.textContent = `${i + 1}. ${item.source ? `${item.source} · ` : ""}${text}`;
+    const time = document.createElement("span");
+    time.className = "co-row-time";
+    time.textContent = formatPlanned(item.minutes);
+    row.append(dot, label, time);
+    row.addEventListener("click", () => goTo(i));
+    li.appendChild(row);
     list.appendChild(li);
-    return li;
+    return { row, time };
   });
   panel.appendChild(list);
 
@@ -258,14 +292,29 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
     keyEl.replaceChildren(...keyLines.map((text) => Object.assign(document.createElement("li"), { textContent: text })));
     prevBtn.disabled = currentIndex <= 0;
     nextBtn.disabled = currentIndex >= lesson.items.length - 1;
-    itemEls.forEach((li, i) => li.classList.toggle("co-current", i === currentIndex));
-    const current = itemEls[currentIndex];
-    current?.scrollIntoView({ block: "nearest" });
+    rows.forEach(({ row }, i) => {
+      const progress = rowProgress(i, currentIndex, visited);
+      row.classList.toggle("co-current", progress === "current");
+      row.classList.toggle("co-done", progress === "done");
+    });
+    rows[currentIndex]?.row.scrollIntoView({ block: "nearest" });
+    tick();
+  }
+
+  /** Once a second: the clocks, and the current row's time turning amber if the stage runs long. */
+  function tick() {
+    const now = Date.now();
+    const minutes = lesson.items[currentIndex]?.minutes;
+    lessonClock.replaceChildren("Lesson ", Object.assign(document.createElement("b"), { textContent: formatClock(now - startedAt) }));
+    stageClock.textContent = minutes === undefined ? `stage ${formatClock(now - stageStartedAt)}` : `stage ${formatClock(now - stageStartedAt)} / ${formatPlanned(minutes)}`;
+    rows.forEach(({ time }, i) => time.classList.toggle("co-overrun", i === currentIndex && isOverrun(now - stageStartedAt, minutes)));
   }
 
   function goTo(index: number) {
     if (index < 0 || index >= lesson.items.length || index === currentIndex) return;
+    visited.add(currentIndex);
     currentIndex = index;
+    stageStartedAt = Date.now();
     onSetActivity(currentIndex);
     render();
   }
@@ -318,12 +367,7 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
   }
   window.addEventListener("keydown", onKeydown);
 
-  const timerId = window.setInterval(() => {
-    const s = Math.floor((Date.now() - startedAt) / 1000);
-    const mm = String(Math.floor(s / 60)).padStart(2, "0");
-    const ss = String(s % 60).padStart(2, "0");
-    timerEl.textContent = `${mm}:${ss}`;
-  }, 1000);
+  const timerId = window.setInterval(tick, 1000);
 
   setCollapsed(false);
   render();

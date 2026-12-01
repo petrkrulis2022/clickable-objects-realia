@@ -473,3 +473,15 @@ test("the teacher lesson carries the key and the wrong chips, by label", () => {
   assert.deepEqual(lesson.items[1].wrong, ["must to", "don't must"]);
   assert.ok(lesson.items[3].key.includes("maths → Monday 9:00"));
 });
+
+test("planned minutes: carried to the teacher's view; optional; a bad value is named", () => {
+  const pack = loadValidPack(demoRaw());
+  assert.deepEqual(teacherLesson(pack).items.map((i) => i.minutes), [5, 4, 3, 8]);
+  const none = loadValidPack(legacyRaw());
+  assert.ok(teacherLesson(none).items.every((i) => !("minutes" in i)), "no estimate means no field, never a guessed time");
+  for (const bad of [0, -2, 91, "five", null]) {
+    const raw = demoRaw() as { items: Record<string, unknown>[] };
+    raw.items[0].minutes = bad;
+    assert.ok(validatePack(normalizePack(raw)).some((p) => /planned minutes/.test(p)), `minutes ${String(bad)} was accepted`);
+  }
+});

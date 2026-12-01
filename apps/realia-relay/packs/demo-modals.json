@@ -229,7 +229,8 @@
           "objectId": "have-to",
           "zoneId": "bin-necessary"
         }
-      ]
+      ],
+      "minutes": 5
     },
     {
       "id": "gap-school-rules",
@@ -266,7 +267,8 @@
       "distractors": [
         "must-to",
         "dont-must"
-      ]
+      ],
+      "minutes": 4
     },
     {
       "id": "match-advice",
@@ -287,7 +289,8 @@
           "objectId": "advice-run",
           "zoneId": "match-bus"
         }
-      ]
+      ],
+      "minutes": 3
     },
     {
       "id": "infogap-timetable",
@@ -346,7 +349,8 @@
           "objectId": "ref-music",
           "zoneId": "tt-wed-11"
         }
-      ]
+      ],
+      "minutes": 8
     }
   ]
 }

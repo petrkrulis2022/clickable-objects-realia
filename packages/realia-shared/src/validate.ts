@@ -11,6 +11,8 @@ import type { LessonPack, StageObject } from "./types.js";
 export const MAX_OBJECTS_PER_ITEM = 8;
 export const MAX_ZONES_PER_ITEM = 6;
 export const MAX_ITEMS = 40;
+/** A stage longer than this is a lesson, not a stage. */
+export const MAX_STAGE_MINUTES = 90;
 
 /** Pack ids are file names on the relay, so they must be safe ones. */
 export const PACK_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -233,6 +235,9 @@ export function validatePack(pack: LessonPack): string[] {
     checkText(problems, `${where} prompt`, item.prompt, LIMITS.prompt);
     checkText(problems, `${where} feedback`, item.feedback, LIMITS.feedback, false);
     checkText(problems, `${where} source`, item.source, LIMITS.source, false);
+    if (item.minutes !== undefined && (!isNum(item.minutes) || item.minutes <= 0 || item.minutes > MAX_STAGE_MINUTES)) {
+      problems.push(`${where} planned minutes must be a number above 0 and at most ${MAX_STAGE_MINUTES}`);
+    }
     if (item.backdrop !== undefined && !(item.backdrop in pack.backdrops)) {
       problems.push(`${where} uses unknown backdrop "${item.backdrop}"`);
     }

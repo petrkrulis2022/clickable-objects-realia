@@ -110,6 +110,8 @@ export function normalizePack(raw: unknown): LessonPack {
     if (optStr(it.feedback)) item.feedback = optStr(it.feedback);
     if (optStr(it.backdrop)) item.backdrop = optStr(it.backdrop);
     if (optStr(it.source)) item.source = optStr(it.source);
+    // Kept as given, whatever its type, so validatePack can name a bad one.
+    if (it.minutes !== undefined) item.minutes = it.minutes as number;
     return item;
   });
 

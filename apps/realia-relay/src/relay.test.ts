@@ -222,6 +222,8 @@ async function loggingClient() {
 
 test("no teacher-only object ever reaches the student, across a whole pack played end to end", async () => {
   const pack = loadValidPack(JSON.parse(readFileSync(join(PACKS, "demo-modals.json"), "utf8")));
+  const legacy = loadValidPack(JSON.parse(readFileSync(join(PACKS, "a2-prepositions-place.json"), "utf8")));
+  assert.ok(pack.items.some((i) => i.minutes !== undefined), "the pack must carry planned minutes for this test to mean anything");
   const resolved = pack.items.map((_, i) => resolveItem(pack, i).objects);
   const teacherOnly = new Set(resolved.flat().filter((o) => o.visibleTo !== "both" && !o.visibleTo.includes("student")).map((o) => o.id));
   const studentOnly = new Set(resolved.flat().filter((o) => o.visibleTo !== "both" && !o.visibleTo.includes("teacher")).map((o) => o.id));
@@ -276,6 +278,12 @@ test("no teacher-only object ever reaches the student, across a whole pack playe
     assert.ok(!answerList.test(frame), `student received an answer list: ${frame.slice(0, 200)}`);
     assert.ok(!frame.includes('"type":"lesson"'), "student received the teacher's lesson and key");
     assert.ok(!frame.includes("→"), "student received an answer-key line");
+    // The plan strip (prompt 14): no stage prompt and no planned time ever reaches the student.
+    // A gap's text is excepted — it is on the stage for her to fill in.
+    for (const item of [...pack.items, ...legacy.items].filter((i) => i.kind !== "gap")) {
+      assert.ok(!frame.includes(JSON.stringify(item.prompt).slice(1, -1)), `student received the stage prompt "${item.prompt}"`);
+    }
+    assert.ok(!frame.includes('"minutes"'), `student received planned minutes: ${frame.slice(0, 200)}`);
   }
   for (const frame of teacher.frames) assert.ok(!answerList.test(frame), `teacher received an answer list: ${frame.slice(0, 200)}`);
   // The lesson's link goes to the teacher, never the student — by any frame.
@@ -290,6 +298,7 @@ test("no teacher-only object ever reaches the student, across a whole pack playe
   assert.equal(lessons.length, 2);
   assert.ok(lessons[0].includes("must → [1]"));
   assert.ok(lessons[1].includes("keys → on_table"));
+  assert.ok(lessons[0].includes('"minutes":5'), "the teacher's strip gets the planned minutes");
   const revealAt = teacher.frames.findIndex((f) => f.includes('"type":"complete"'));
   for (const frame of teacher.frames.slice(0, revealAt - 1)) {
     for (const id of studentOnly) assert.ok(!frame.includes(`"${id}"`), `teacher received student-only "${id}" before the reveal`);

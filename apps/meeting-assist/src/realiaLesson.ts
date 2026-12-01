@@ -75,13 +75,17 @@ export class GeneratorError extends Error {
 const ACTIVITY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["id", "kind", "source_exercise", "prompt", "feedback", "zones", "pairs", "distractors"],
+  required: ["id", "kind", "source_exercise", "prompt", "feedback", "zones", "pairs", "distractors", "minutes"],
   properties: {
     id: { type: "string", description: "Short id, lowercase letters, digits and hyphens, unique in the lesson." },
     kind: { type: "string", enum: ["sort", "gap", "match", "place"] },
     source_exercise: { type: "string", description: "Which exercise this comes from, as the book names it, e.g. 'Grammar 1a' or 'Vocabulary 4, items 1-4'." },
     prompt: { type: "string", description: "sort/match/place: the one-sentence instruction. gap: the text the student sees, each gap written as [1], [2], ..." },
     feedback: { type: "string", description: "Short line shown on a correct placement, or an empty string." },
+    minutes: {
+      type: "number",
+      description: "Planned minutes for this activity, taken from your own timing table in the plan. 0 if you have no estimate.",
+    },
     zones: {
       type: "array",
       description: "This activity's own zones (bins, gaps, or match targets). Empty for place.",
@@ -183,6 +187,8 @@ interface ModelActivity {
   zones: { id: string; label: string }[];
   pairs: { object_id: string; zone_id: string }[];
   distractors: string[];
+  /** 0 or missing = no estimate. */
+  minutes?: number;
 }
 interface ModelObject {
   id: string;
@@ -332,6 +338,8 @@ function toItem(a: ModelActivity, reference: LessonPack | undefined, zonesOut: L
     pairs,
     ...(distractors.length ? { distractors } : {}),
     ...(a.source_exercise.trim() ? { source: a.source_exercise.trim().slice(0, 80) } : {}),
+    // The plan strip shows no time rather than a made-up one.
+    ...(typeof a.minutes === "number" && a.minutes > 0 && a.minutes <= 90 ? { minutes: Math.round(a.minutes * 2) / 2 } : {}),
   };
 }
 
