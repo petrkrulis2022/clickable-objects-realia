@@ -671,7 +671,7 @@ UI is identical before and after the teacher reacts.
 
 **16. The paste door**
 
-Order: the 13 follow-up, then 16, then 14, then 15. Sixteen touches only the
+Order: the 13 follow-up, then 16, then 14, then 17, then 15. Sixteen touches only the
 options page and the pack compiler — nothing in the relay — so it can't collide
 with anything.
 
@@ -722,6 +722,152 @@ in under five seconds with no model call; the sentence text in the pack is
 character-identical to what was pasted; bank entries that fit no gap arrive as
 distractors; a malformed paste names the offending line and loads nothing.
 ```
+
+**17. The teacher's own lesson: open it, finish it, teach it**
+
+Order: after 14, because the teacher's notes show up next to the plan strip's current row, and 14's strip is how she moves through the stages. 15 can still go anywhere.
+
+Why: on 1 December a real lesson (third and mixed conditionals, B2+) was taught from a private deck built by hand. It took an afternoon of someone editing JSON:
+- making the lines she says aloud stand out;
+- adding the answers;
+- putting the examples back;
+- reordering the parts;
+- making eight "slides" and switching them as Meet backgrounds, with a red cue in her notes for each switch.
+
+Every one of those is a teacher's job, not a developer's. Most teachers have their lesson as a PDF and have never seen JSON.
+
+```text
+Read section 12, prompts 13, 14 and 16, and the one-channel lesson
+above before writing anything.
+
+A. Two new item kinds, and teacher notes on every item.
+
+- `slide`: a page of text both people see on the stage. Fields:
+  heading, optional subheading, and up to 8 lines. It is drawn with the
+  existing read-only text objects, in the section 12 visual design.
+  Nothing is draggable. It is the stage version of the Meet background
+  pages from 1 December, so a practice slide holds sentences with ___
+  gaps and never their answers. The validator rejects a slide line
+  that contains a → or a [bracketed] answer.
+- `talk`: a stage with nothing on the shared layer. The student sees
+  an empty stage and the teacher. It exists so the stages where she
+  only talks still have a row in the plan strip and notes on her panel.
+- `notes` on every item: teacher-only cards, each a title plus lines.
+  Marks inside the lines, the same as the 1 December deck:
+  - "double quotes" = what she says aloud, shown light blue, one step
+    heavier;
+  - text after → = the answer, shown bold amber;
+  - never red or green.
+  An unbalanced quote shows that card plain.
+- The teacher panel shows the current item's notes under its key.
+  Moving to the next item (the n key, or a tap on a strip row) moves
+  the notes with it. No separate cue system is needed: the next slide
+  is the next item.
+
+Privacy, through prompt 13's role filter. Notes and anything flagged
+travel only in the teacher's lesson message, never in a patch, a pack
+URL the student can reach, or metadata. Slides reach the student,
+because that is their job. Extend the logging-socket test:
+- run a pack with notes on every item;
+- assert that no note line and no ⚑ marker ever reaches the student
+  socket;
+- plant a leak and see the test fail.
+Do the same for each HTTP route.
+
+B. A fifth door: "My lesson plan". It accepts .pdf, .docx, pasted
+   text, or a Realia lesson file (.json).
+
+- JSON goes through validatePack strictly. A file that fails is
+  refused with the reason and nothing is loaded. No model is called.
+- PDF, docx and text go to meeting-assist, using the same key-on-the-
+  service rule as section 12. The PDF goes to the model as a document,
+  so tables and layout survive, together with its extracted text.
+- Instructions to the model:
+  - Keep the teacher's words. Add only structure: stages in her order,
+    notes cards with short titles, quotes around what she says, →
+    before answers.
+  - Turn her example lists and practice sentences into slide items,
+    and her exercises into gap items where they are fill-in-the-blank.
+  - Move an answer from an answer key at the back of the PDF next to
+    its exercise.
+  - Never add examples, exercises, explanations or transitions.
+  - Write an answer only where an exercise has none in the PDF, and
+    end it with the exact marker `⚑ check`.
+- Keep words is enforced, not requested. Server-side, strip the marks
+  and normalise whitespace and quote styles. Then every notes line,
+  slide line and gap sentence must be found in the PDF's extracted
+  text. The exceptions are titles and answers ending `⚑ check`. A line
+  that is not found is kept and ends `⚑ not in your PDF`. A scanned PDF
+  with no text layer still drafts, and the review screen says it could
+  not be checked.
+- Then section 12's rules: strict validation, retry once, otherwise
+  the error plus the raw output. Never a guess.
+
+C. The lesson editor: the existing approval screen grows into it. It
+   is used for a new draft, and for any saved lesson re-opened later
+   from a "My lessons" list.
+
+- Stages in order. Each has ↑ ↓, "move after…", duplicate, delete,
+  "add stage" (talk, slide, or gap via the paste-door parser), and
+  regenerate-one for generated stages, as now.
+- A notes editor for each stage, with buttons that work on selected
+  text:
+  - Say: wraps the selection in quotes; refuses if it already holds a
+    quote.
+  - Answer: puts → before it; only when the selection reaches the end
+    of its line.
+  - Unmark: removes the mark under the cursor.
+  - Confirm: removes a ⚑ marker.
+- Two live previews: the notes exactly as the teacher panel draws
+  them, and each slide or gap exactly as the student's stage draws it.
+  Each preview is drawn by the same function as the real thing, with a
+  test that they match.
+- Approve stays blocked while any ⚑ remains. The count shows next to
+  the button: "2 answers to check, 1 line not in your PDF". An
+  unconfirmed answer is an answer the relay would mark the student
+  wrong by.
+- Saving an edited lesson keeps its id and its link token, so the link
+  she already has still works. Audio is generated at save time for any
+  new card word, as at approval; no key means silent, marked cards.
+- "Download lesson file" exports the validated pack as .json, for her
+  own backup. That is the only place JSON appears in the flow.
+
+Do not build:
+- rich text, colours, fonts or images on slides (images stay out, as in
+  section 12);
+- an AI button in the editor, or anything the model does during a
+  lesson;
+- a slide designer;
+- new mechanics beyond talk and slide;
+- editing zones or positions;
+- sharing lessons between teachers, accounts or hosting;
+- a red cue system.
+
+Acceptance:
+1. Keep words. A fixture lesson PDF with exercises and no answer key,
+   through a scripted model: every unflagged line is found in the PDF;
+   a planted invented sentence comes back `⚑ not in your PDF`; every
+   model-written answer ends `⚑ check`; Approve is blocked until all
+   are confirmed.
+2. Answers moved, not written. In a second fixture whose answer key is
+   at the back, the answers sit after → next to their exercises, with
+   no ⚑.
+3. Privacy, every channel. The logging-socket test and each HTTP route
+   with notes on every item: no note line and no ⚑ reaches the student.
+   A slide carrying an → fails validation.
+4. The editor. Mark-button unit tests include the refusals. Editing
+   and saving keeps the link working. The previews match the real
+   renderers.
+5. The 1 December lesson rebuilt. Its eight background pages become
+   eight slide items. Its notes become notes, with every blue line and
+   every amber answer intact. It runs through n from first stage to
+   last.
+6. Live, by the owner. With her own key, turn a real lesson PDF into a
+   lesson, finish it in the editor without seeing JSON, and teach it to
+   a real student. Not done until that lesson happens.
+```
+
+Note for whoever runs it: this supersedes the "Do not build: … a per-stage notes field" line in 14. That line keeps 14 small, not notes out of Realia.
 
 ---
 
