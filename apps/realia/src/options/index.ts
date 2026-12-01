@@ -1,5 +1,8 @@
-import { getSelectedPackId, setSelectedPackId } from "../content/pack";
-import { assistStatus, fetchPlan, listPacks, type DraftLesson, type LessonBrief } from "./api";
+import type { LessonPack } from "@realia/shared";
+import { getLessonLink, getSelectedPackId, setSelectedPackId } from "../content/pack";
+import { assistStatus, fetchPack, fetchPlan, listPacks, type DraftLesson, type LessonBrief } from "./api";
+import { renderServiceError } from "./errors";
+import { newPastePackId } from "./pasteDoor";
 import { mountApprovalScreen, type Review } from "./approvalScreen";
 import { mountLessonForm } from "./lessonForm";
 import { renderMarkdown } from "./markdown";
@@ -29,8 +32,11 @@ async function renderStatus(el: HTMLElement) {
   }
 }
 
-async function renderLessons(el: HTMLElement) {
-  el.replaceChildren(h("h2", "", "Lesson for the next room"));
+/** Opens a lesson in the editor: a saved one to edit in place, a built-in one as her own copy. */
+type OnEdit = (pack: LessonPack, asCopy: boolean) => void;
+
+async function renderLessons(el: HTMLElement, onEdit: OnEdit) {
+  el.replaceChildren(h("h2", "", "My lessons — and the one the next room plays"));
   let packs: { id: string; title: string; custom: boolean }[];
   try {
     packs = (await listPacks()).packs;
@@ -48,9 +54,21 @@ async function renderLessons(el: HTMLElement) {
       const use = h("button", "co-draft-btn co-small", "Use this lesson");
       use.addEventListener("click", async () => {
         await setSelectedPackId(p.id);
-        await renderLessons(el);
+        await renderLessons(el, onEdit);
       });
       li.appendChild(use);
+    }
+    // Editing needs the lesson's link, which this browser has once it saved or played the lesson.
+    if (await getLessonLink(p.id)) {
+      const edit = h("button", "co-draft-btn co-small", p.custom ? "Edit" : "Edit a copy");
+      edit.addEventListener("click", async () => {
+        try {
+          onEdit(await fetchPack(p.id), !p.custom);
+        } catch (err) {
+          li.after(renderServiceError("Couldn't open that lesson", err));
+        }
+      });
+      li.appendChild(edit);
     }
     if (p.custom) {
       const view = h("button", "co-draft-btn co-small", "Plan");
@@ -81,6 +99,8 @@ function main() {
     void mountLessonForm(work, {
       onDraft: (draft: DraftLesson, brief: LessonBrief) => showApproval({ origin: "generated", draft, brief }),
       onPaste: (paste, packId, translationLang) => showApproval({ origin: "pasted", paste, packId, translationLang }),
+      onLessonPlan: (draft) => showApproval({ origin: "lesson-plan", pack: draft.pack, unchecked: draft.unchecked }),
+      onLessonFile: (pack) => showApproval({ origin: "lesson-file", pack }),
     });
   }
 
@@ -91,7 +111,7 @@ function main() {
       onDiscard: showForm,
       onApproved: ({ pack, voiced, silent, reason }) => {
         lessonsEl.hidden = false;
-        void renderLessons(lessonsEl);
+        void renderLessons(lessonsEl, editLesson);
         work.replaceChildren(
           h("h2", "", "Saved"),
           h("p", "", `“${pack.title}” is the lesson the next room will play.`),
@@ -107,8 +127,13 @@ function main() {
     window.scrollTo(0, 0);
   }
 
+  function editLesson(pack: LessonPack, asCopy: boolean) {
+    if (asCopy) showApproval({ origin: "lesson-file", pack: { ...structuredClone(pack), id: newPastePackId(), title: `${pack.title} (my copy)` } });
+    else showApproval({ origin: "saved", pack });
+  }
+
   void renderStatus(statusEl);
-  void renderLessons(lessonsEl);
+  void renderLessons(lessonsEl, editLesson);
   showForm();
 }
 

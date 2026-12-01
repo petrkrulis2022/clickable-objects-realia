@@ -14,3 +14,4 @@ export * from "./types.js";
 export * from "./normalize.js";
 export * from "./layout.js";
 export * from "./validate.js";
+export * from "./notes.js";

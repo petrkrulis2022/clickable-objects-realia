@@ -112,6 +112,9 @@ export function normalizePack(raw: unknown): LessonPack {
     if (optStr(it.source)) item.source = optStr(it.source);
     // Kept as given, whatever its type, so validatePack can name a bad one.
     if (it.minutes !== undefined) item.minutes = it.minutes as number;
+    // Kept as given; validatePack checks every field.
+    if (it.notes !== undefined) item.notes = it.notes as PackItem["notes"];
+    if (it.slide !== undefined) item.slide = it.slide as PackItem["slide"];
     return item;
   });
 

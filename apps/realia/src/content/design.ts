@@ -45,6 +45,7 @@ export const CHIP_FONT_SIZE_PX = 14;
 export const ZONE_BG = "rgba(18,18,20,0.88)";
 export const ZONE_LABEL_FONT_SIZE_PX = 14;
 export const GAP_TEXT_FONT_SIZE_PX = 17;
+export const SLIDE_HEADING_FONT_SIZE_PX = 26;
 export const SENTENCE_GAP_PX = 8;
 
 export const PEER_CURSOR_DOT_PX = 12;

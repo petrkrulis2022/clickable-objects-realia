@@ -11,6 +11,7 @@ import {
   type LastLessonResults,
   type LessonBrief,
 } from "./realiaLesson.js";
+import { draftLessonPlan } from "./lessonPlan.js";
 import { draftVennPlan } from "./vennPlan.js";
 
 export interface AssistDeps {
@@ -35,7 +36,9 @@ type RealiaDraftBody = {
   lastLesson?: LastLessonResults;
 };
 type RealiaRegenerateBody = { product: "realia"; mode: "regenerate"; brief: LessonBrief; pack: unknown; plan: string; activityId: string };
-type PlanBody = VennBody | RealiaDraftBody | RealiaRegenerateBody;
+/** The fifth door: her own lesson plan — one PDF, Word file or pasted text. */
+type RealiaLessonPlanBody = { product: "realia"; mode: "lesson-plan"; materials?: RawMaterial[]; translationLang?: string };
+type PlanBody = VennBody | RealiaDraftBody | RealiaRegenerateBody | RealiaLessonPlanBody;
 
 /** Only the extension's own pages (the options page) may call this service from a browser. */
 const ALLOWED_ORIGIN_RE = /^chrome-extension:\/\/[a-p]{32}$/;
@@ -120,7 +123,28 @@ export function createAssistServer(deps: AssistDeps): Server {
       return draftVennPlan({ meetingContext: body.meetingContext, materials }, deps.llm);
     }
 
-    if (body.product !== "realia" || !body.brief) throw new HttpError(400, "Unknown request");
+    if (body.product === "realia" && body.mode === "lesson-plan") {
+      const materials = body.materials ?? [];
+      if (materials.some((m) => m.kind === "image" || m.kind === "audio")) {
+        throw new HttpError(400, "My lesson plan takes a PDF, a Word file or text — photos of a coursebook go through the coursebook door");
+      }
+      if (materials.length === 0) throw new HttpError(400, "Add your lesson plan first");
+      // The PDF's bytes go to the model call and nowhere else; its text is what every line is checked against.
+      const extracted = await extractAllMaterials(materials, deps.extractors);
+      const pdf = materials.find((m) => m.kind === "pdf" && m.base64);
+      const started = Date.now();
+      const draft = await draftLessonPlan(
+        { packId: newPackId(), text: extracted.map((m) => m.text).join("\n\n"), pdfBase64: pdf?.base64, translationLang: body.translationLang },
+        deps.llm,
+      );
+      log(
+        `[meeting-assist] realia: lesson plan → ${draft.pack.items.length} stages in ${Math.round((Date.now() - started) / 1000)}s ` +
+          `(attempts: ${draft.attempts}, flags: ${draft.flags.check} to check, ${draft.flags.notInPdf} not found${draft.unchecked ? ", unchecked scan" : ""})`,
+      );
+      return draft;
+    }
+
+    if (body.product !== "realia" || !("brief" in body) || !body.brief) throw new HttpError(400, "Unknown request");
 
     if (body.mode === "regenerate") {
       const pack = packOrError(body.pack, "current draft");

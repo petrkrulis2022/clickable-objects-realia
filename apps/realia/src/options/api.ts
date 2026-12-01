@@ -1,4 +1,4 @@
-import { loadValidPack, type LessonPack } from "@realia/shared";
+import { loadValidPack, type FlagCount, type LessonPack } from "@realia/shared";
 import { getLessonLink, rememberLessonLink, RELAY_HTTP_URL } from "../content/pack";
 
 // The options page's only two services. Keys live on them, never here:
@@ -104,11 +104,44 @@ export function recordCardAudio(pack: LessonPack): Promise<RecordedAudio> {
   return postJson<RecordedAudio>(`${ASSIST_URL}/plan/audio`, { pack });
 }
 
-/** `plan` is the generated teaching plan; a pasted lesson has none. Keeps the lesson's link the relay returns. */
-export async function savePack(pack: LessonPack, audio: Record<string, string>, plan?: string) {
-  const saved = await postJson<{ ok: true; packId: string; link: string }>(`${RELAY_HTTP_URL}/packs`, { pack, audio, ...(plan ? { plan } : {}) });
+/**
+ * `plan` is the generated teaching plan; a pasted lesson has none. Keeps the lesson's link the relay returns.
+ * Saving over a lesson that already exists is an edit: it needs that lesson's token, and its link stays the same.
+ */
+export async function savePack(pack: LessonPack, audio: Record<string, string>, plan?: string, token?: string) {
+  const saved = await postJson<{ ok: true; packId: string; link: string }>(`${RELAY_HTTP_URL}/packs`, {
+    pack,
+    audio,
+    ...(plan ? { plan } : {}),
+    ...(token ? { token } : {}),
+  });
   await rememberLessonLink(saved.packId, saved.link);
   return saved;
+}
+
+/** The token in this browser's link for a lesson, if it has one: what lets it save an edit. */
+export async function lessonToken(packId: string): Promise<string | undefined> {
+  return (await getLessonLink(packId))?.split("/").pop();
+}
+
+/** My lesson plan, drafted: her words kept, structure added, every line checked against her text. */
+export interface LessonPlanDraft {
+  pack: LessonPack;
+  /** The PDF had no text to check against (a scan). */
+  unchecked: boolean;
+  flags: FlagCount;
+  attempts: number;
+}
+
+export async function draftFromLessonPlan(materials: RawMaterial[], translationLang: string): Promise<LessonPlanDraft> {
+  const { draft } = await postJson<{ draft: LessonPlanDraft }>(`${ASSIST_URL}/plan/draft`, {
+    product: "realia",
+    mode: "lesson-plan",
+    materials,
+    ...(translationLang ? { translationLang } : {}),
+  });
+  // A draft may carry ⚑ marks — for review only; the relay refuses to save one.
+  return { ...draft, pack: loadValidPack(draft.pack, { allowFlags: true }) };
 }
 
 /** A lesson's link, or a plain-words error: the file can only be read through it. */

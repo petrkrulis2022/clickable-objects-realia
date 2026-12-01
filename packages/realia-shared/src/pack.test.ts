@@ -4,6 +4,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   binCapacity,
+  countFlags,
+  describeFlags,
+  FLAG_CHECK,
+  FLAG_NOT_IN_PDF,
+  noteSegments,
+  unbalancedLines,
   correctDropText,
   teacherLesson,
   gapTextId,
@@ -484,4 +490,100 @@ test("planned minutes: carried to the teacher's view; optional; a bad value is n
     raw.items[0].minutes = bad;
     assert.ok(validatePack(normalizePack(raw)).some((p) => /planned minutes/.test(p)), `minutes ${String(bad)} was accepted`);
   }
+});
+
+// --- Prompt 17: slides, talk stages, teacher notes, draft flags. ---
+
+const lessonRaw = () => readJson(join(BUNDLED_PACKS, "conditionals-1-dec.json")) as { items: Record<string, unknown>[] };
+
+test("a slide never carries an answer: → or [brackets] anywhere on it fails validation", () => {
+  for (const bad of ["1. If I ___ (leave) earlier → had left", "1. If I [had left] earlier", "You [1] be 18."]) {
+    const raw = lessonRaw();
+    const slide = raw.items.find((i) => i.kind === "slide")! as { slide: { lines: string[] } };
+    slide.slide.lines[0] = bad;
+    assert.ok(validatePack(normalizePack(raw)).some((p) => /carries an answer/.test(p)), `accepted: ${bad}`);
+  }
+  const raw = lessonRaw();
+  (raw.items.find((i) => i.kind === "slide")! as { slide: { heading: string } }).slide.heading = "Answers → here";
+  assert.ok(validatePack(normalizePack(raw)).some((p) => /heading carries an answer/.test(p)));
+});
+
+test("slides and talk stages have nothing to drag; a slide needs lines; only a slide has slide content", () => {
+  const raw = lessonRaw();
+  raw.items[0].pairs = [{ objectId: "x", zoneId: "y" }];
+  assert.ok(validatePack(normalizePack(raw)).some((p) => /talk and can't have answers/.test(p)));
+  const raw2 = lessonRaw();
+  (raw2.items.find((i) => i.kind === "slide")! as { slide: { lines: string[] } }).slide.lines = [];
+  assert.ok(validatePack(normalizePack(raw2)).some((p) => /slide with no lines/.test(p)));
+  const raw3 = lessonRaw();
+  raw3.items[0].slide = { heading: "x", lines: ["y"] };
+  assert.ok(validatePack(normalizePack(raw3)).some((p) => /slide content but is not a slide/.test(p)));
+});
+
+test("a talk stage puts nothing on the stage; a slide puts only read-only text both people see", () => {
+  const pack = loadValidPack(lessonRaw());
+  const talk = pack.items.findIndex((i) => i.kind === "talk");
+  const slide = pack.items.findIndex((i) => i.kind === "slide");
+  assert.deepEqual(resolveItem(pack, talk).objects, []);
+  const objects = resolveItem(pack, slide).objects;
+  assert.ok(objects.length >= 3);
+  assert.ok(objects.every((o) => o.kind === "text" && o.visibleTo === "both" && Array.isArray(o.draggableBy) && o.draggableBy.length === 0));
+  assert.ok(objects.every((o) => o.pos.y + o.size.h <= 1), "a full slide fits the stage");
+});
+
+test("⚑ marks: allowed in a draft under review, refused everywhere else, and counted", () => {
+  const raw = lessonRaw();
+  const notes = raw.items[0].notes as { lines: string[] }[];
+  notes[0].lines.push(`1. If I ___ (leave) earlier → had left ${FLAG_CHECK}`, `"A line she never wrote." ${FLAG_NOT_IN_PDF}`);
+  const pack = normalizePack(raw);
+  assert.ok(validatePack(pack).some((p) => /⚑ marks to check/.test(p)), "a flagged lesson must not load or save");
+  assert.deepEqual(validatePack(pack, { allowFlags: true }), []);
+  assert.deepEqual(countFlags(pack), { check: 1, notInPdf: 1 });
+  assert.equal(describeFlags(countFlags(pack)), "1 answer to check, 1 line not in your PDF");
+  assert.equal(describeFlags({ check: 0, notInPdf: 0 }), "");
+});
+
+test("notes: quotes are spoken, → is the answer, an unbalanced quote leaves the card plain; the teacher's view carries them", () => {
+  const segs = noteSegments({ title: "t", lines: ['Ask: "Did I pass?" (No.)', "1. If I ___ (leave) → had left"] });
+  assert.deepEqual(segs[0].filter((s) => s.spoken).map((s) => s.text), ['"Did I pass?"']);
+  assert.deepEqual(segs[1].filter((s) => s.answer).map((s) => s.text), ["→ had left"]);
+  const broken = noteSegments({ title: "t", lines: ['"Fine."', 'Broken "line'] });
+  assert.ok(broken.flat().every((s) => !s.spoken));
+  assert.deepEqual(unbalancedLines({ title: "t", lines: ['"Fine."', 'Broken "line'] }), [2]);
+  const pack = loadValidPack(lessonRaw());
+  assert.deepEqual(teacherLesson(pack).items[0].notes, pack.items[0].notes);
+});
+
+test("the 1 December lesson rebuilt: eight slides, and every blue line and amber answer of its deck intact in the notes", () => {
+  const pack = loadValidPack(lessonRaw());
+  const slides = pack.items.filter((i) => i.kind === "slide");
+  assert.equal(slides.length, 8);
+  assert.deepEqual(
+    slides.map((s) => s.slide!.heading),
+    ["Third conditional — examples", "Third conditional — practice", "Mixed A — examples", "Mixed A — practice", "Mixed B — examples", "Mixed B — practice", "Mixed C — examples", "Mixed C — practice"],
+  );
+  const inPack = { spoken: new Set<string>(), answer: new Set<string>() };
+  for (const item of pack.items) {
+    for (const card of item.notes ?? []) {
+      for (const s of noteSegments(card).flat()) {
+        if (s.spoken) inPack.spoken.add(s.text);
+        if (s.answer) inPack.answer.add(s.text);
+      }
+    }
+  }
+  type VennCard = { kind: string; title: string; text?: string; lines?: string[]; items?: (string | { text: string })[] };
+  const deck = readJson(join(BUNDLED_PACKS, "..", "test-fixtures", "lesson-1-dec.venn.json")) as { sections: { title: string; cards: VennCard[] }[] };
+  let spoken = 0;
+  let answers = 0;
+  for (const section of deck.sections.filter((s) => s.title !== "Slides")) {
+    for (const c of section.cards) {
+      if (c.text?.startsWith("CHANGE TO SLIDE")) continue;
+      const lines = c.kind === "list" ? c.lines! : c.kind === "checklist" ? c.items!.map((i) => (typeof i === "string" ? i : i.text)) : [c.text!];
+      for (const s of noteSegments({ title: c.title, lines }).flat()) {
+        if (s.spoken) assert.ok(inPack.spoken.has(s.text), `lost a spoken line from "${c.title}": ${s.text.slice(0, 60)}`), spoken++;
+        if (s.answer) assert.ok(inPack.answer.has(s.text), `lost an answer from "${c.title}": ${s.text}`), answers++;
+      }
+    }
+  }
+  assert.ok(spoken > 80 && answers > 20, `checked ${spoken} spoken lines and ${answers} answers`);
 });

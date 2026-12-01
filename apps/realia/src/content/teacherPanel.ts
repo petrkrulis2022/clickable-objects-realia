@@ -3,10 +3,15 @@ import { attachDragHandle, type Pos } from "@overlay/shared";
 import { PLAN_OVERRUN_COLOR, SYSTEM_FONT_STACK, TEACHER_PANEL_BG, TEACHER_PANEL_WIDTH_PX, Z_INDEX_MAX } from "./design";
 import type { OverlayHandle } from "./overlay";
 import { formatClock, formatPlanned, isOverrun, rowProgress } from "./planStrip";
+import { NOTES_CSS, renderNotes } from "../shared/render";
+
+const PANEL_WIDE_KEY = "realia.teacherPanelWide";
+/** Notes are paragraphs to read aloud; 280px makes them a column of single words. The teacher can widen the panel. */
+const WIDE_PANEL_PX = 460;
 
 const PANEL_POS_KEY = "realia.teacherPanelPos";
 
-const CSS = `
+const CSS = `${NOTES_CSS}
   .co-panel {
     position: fixed;
     left: 0;
@@ -51,6 +56,10 @@ const CSS = `
   .co-panel .co-source { font-size: 12px; color: #9a9a9a; text-transform: uppercase; letter-spacing: 0.04em; }
   .co-panel .co-key { margin: 0; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.06); font-size: 13px; line-height: 1.4; color: #d8d8d8; list-style: none; max-height: 30vh; overflow-y: auto; }
   .co-panel .co-key:empty { display: none; }
+  .co-panel .co-stage-notes { max-height: 46vh; overflow-y: auto; flex-shrink: 0; }
+  .co-panel .co-stage-notes:empty { display: none; }
+  .co-panel.co-wide { width: ${WIDE_PANEL_PX}px; }
+  .co-panel .co-wide-btn { margin-left: auto; padding: 2px 8px; font-size: 12px; background: rgba(255,255,255,0.08); }
   .co-panel .co-nav { display: flex; gap: 8px; }
   .co-panel button {
     font: inherit;
@@ -173,6 +182,11 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
   header.textContent = lesson.title;
   headerRow.appendChild(header);
 
+  const wideBtn = document.createElement("button");
+  wideBtn.className = "co-wide-btn";
+  wideBtn.title = "Wider or narrower panel";
+  headerRow.appendChild(wideBtn);
+
   // The plan strip's header: elapsed lesson time, and the current stage's plan.
   const clockEl = document.createElement("div");
   clockEl.className = "co-plan-clock";
@@ -193,6 +207,11 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
   const keyEl = document.createElement("ul");
   keyEl.className = "co-key";
   panel.appendChild(keyEl);
+
+  // Teacher-only: this stage's notes — what to say (blue) and the answers (amber). They move with the stage.
+  const notesEl = document.createElement("div");
+  notesEl.className = "co-stage-notes";
+  panel.appendChild(notesEl);
 
 
   const nav = document.createElement("div");
@@ -243,11 +262,25 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
   collapseBtn.textContent = "‖";
   panel.appendChild(collapseBtn);
 
+  let wide = false;
+  const panelWidth = () => (wide ? WIDE_PANEL_PX : TEACHER_PANEL_WIDTH_PX);
+
   function setCollapsed(next: boolean) {
     collapsed = next;
     panel.classList.toggle("co-collapsed", collapsed);
-    overlay.setLeftInset(collapsed || floating ? 0 : TEACHER_PANEL_WIDTH_PX);
+    overlay.setLeftInset(collapsed || floating ? 0 : panelWidth());
   }
+
+  function setWide(next: boolean) {
+    wide = next;
+    panel.classList.toggle("co-wide", wide);
+    wideBtn.textContent = wide ? "⇤ narrow" : "⇥ wide";
+    setCollapsed(collapsed);
+  }
+  wideBtn.addEventListener("click", () => {
+    setWide(!wide);
+    void chrome.storage.local.set({ [PANEL_WIDE_KEY]: wide });
+  });
 
   /**
    * "Dragged anywhere on screen" (on request, not in docs/PRD.md) —
@@ -290,6 +323,8 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
     sourceEl.textContent = item && item.kind !== "place" ? `${item.kind}${item.source ? ` · ${item.source}` : ""}` : "";
     const keyLines = item && item.kind !== "place" ? [...item.key, ...(item.wrong.length ? [`wrong: ${item.wrong.join(", ")}`] : [])] : [];
     keyEl.replaceChildren(...keyLines.map((text) => Object.assign(document.createElement("li"), { textContent: text })));
+    notesEl.replaceChildren(...(item?.notes?.length ? [renderNotes(document, item.notes)] : []));
+    notesEl.scrollTop = 0;
     prevBtn.disabled = currentIndex <= 0;
     nextBtn.disabled = currentIndex >= lesson.items.length - 1;
     rows.forEach(({ row }, i) => {
@@ -369,6 +404,10 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
 
   const timerId = window.setInterval(tick, 1000);
 
+  setWide(false);
+  void chrome.storage.local.get(PANEL_WIDE_KEY).then((r) => {
+    if (r[PANEL_WIDE_KEY] === true) setWide(true);
+  });
   setCollapsed(false);
   render();
 

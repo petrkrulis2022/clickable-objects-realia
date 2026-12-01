@@ -43,6 +43,8 @@ export interface SavePackInput {
   /** file name -> base64 mp3, e.g. { "c-forbidden-normal.mp3": "SUQz..." } */
   audio?: Record<string, string>;
   plan?: string;
+  /** To save over an existing lesson: its link's token. Without it, a lesson that exists is never replaced. */
+  token?: string;
 }
 
 const MAX_AUDIO_FILE_BYTES = 2 * 1024 * 1024;
@@ -148,6 +150,11 @@ export function createPackStore(dirs: PackDirs) {
       throw new PackStoreError(err instanceof Error ? err.message : "The pack is invalid", 422);
     }
     if (isBundled(pack.id)) throw new PackStoreError(`"${pack.id}" is a pack shipped with the extension and cannot be replaced`, 409);
+    // Saving over a lesson that exists is an edit, and only the holder of its link may make it.
+    // The token stays the same, so the link she already has keeps working.
+    if (existsSync(customJson(pack.id)) && !(typeof input.token === "string" && tokens.matches(pack.id, input.token))) {
+      throw new PackStoreError(`A lesson called "${pack.id}" already exists. Open it from My lessons to edit it.`, 409);
+    }
 
     const audio = new Map<string, Buffer>();
     for (const [file, b64] of Object.entries(input.audio ?? {})) {

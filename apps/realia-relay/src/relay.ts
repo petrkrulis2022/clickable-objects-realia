@@ -206,6 +206,7 @@ export function createRelay(opts: RelayOptions) {
               pack: body.pack,
               audio: body.audio as Record<string, string> | undefined,
               plan: body.plan as string | undefined,
+              token: body.token as string | undefined,
             },
       );
       // The link is generated when the pack is saved, and goes back to the teacher's options page only.

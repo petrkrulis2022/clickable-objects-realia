@@ -4,6 +4,7 @@ import {
   CHIP_FONT_SIZE_PX,
   DROP_ZONE_BORDER,
   GAP_TEXT_FONT_SIZE_PX,
+  SLIDE_HEADING_FONT_SIZE_PX,
   ZONE_BG,
   ZONE_LABEL_FONT_SIZE_PX,
   EMOJI_FONT_SIZE_PX,
@@ -24,6 +25,7 @@ import {
   SYSTEM_FONT_STACK,
   Z_INDEX_MAX,
 } from "./design";
+import { fillTextObject } from "../shared/render";
 import { computeStage, sizeToPagePx, stageToPagePx, type StageRect } from "./stage";
 
 const CSS = `
@@ -180,6 +182,9 @@ const CSS = `
     overflow: hidden;
   }
   .co-object[data-kind="text"].co-text-long { font-size: ${GAP_TEXT_FONT_SIZE_PX - 3}px; line-height: 1.4; }
+  /* A slide: a heading, an optional subheading, then its lines. */
+  .co-object[data-variant="heading"] { font-size: ${SLIDE_HEADING_FONT_SIZE_PX}px; font-weight: 700; line-height: 1.2; display: flex; align-items: center; }
+  .co-object[data-variant="subheading"] { font-size: ${GAP_TEXT_FONT_SIZE_PX}px; font-style: italic; color: #333; display: flex; align-items: center; }
   .co-gap-mark {
     display: inline-block;
     min-width: 2.2em;
@@ -212,19 +217,6 @@ const CSS = `
 `;
 
 /** Renders a gap exercise's text, drawing each "[n]" marker as a numbered blank. Text only — never HTML. */
-function appendGapText(el: HTMLElement, text: string) {
-  const parts = text.split(/\[(\d+)\]/);
-  parts.forEach((part, i) => {
-    if (i % 2 === 0) {
-      if (part) el.appendChild(document.createTextNode(part));
-      return;
-    }
-    const mark = document.createElement("span");
-    mark.className = "co-gap-mark";
-    mark.textContent = part;
-    el.appendChild(mark);
-  });
-}
 
 export interface OverlayHandle {
   root: ShadowRoot;
@@ -340,7 +332,7 @@ export function mountOverlay(): OverlayHandle {
     }
 
     if (obj.kind === "text") {
-      appendGapText(el, obj.label);
+      fillTextObject(document, el, obj);
       if (obj.label.length > 220) el.classList.add("co-text-long");
       return el;
     }

@@ -20,7 +20,7 @@ export type Role = "teacher" | "student";
  *  - slot: a labelled, always-visible zone that holds one object
  *  - text: a read-only block of text (a gap exercise's sentence)
  */
-export type ObjectVariant = "chip" | "bin" | "slot" | "text";
+export type ObjectVariant = "chip" | "bin" | "slot" | "text" | "heading" | "subheading";
 
 export interface StageObject {
   id: string;
@@ -193,8 +193,31 @@ export interface PackCard {
  *    arrangement (`reference`), the student sees loose objects (`pairs`),
  *    and neither sees the other's set until every placement matches.
  *    Not `gap`: that is fill-in-the-blank, a different mechanic.
+ *  - slide: a page of text both people see (heading, subheading, up to
+ *    8 lines). Nothing moves. A practice slide shows ___ gaps, never
+ *    their answers — those are in the teacher's notes.
+ *  - talk: nothing on the shared layer; the student sees the teacher.
+ *    It exists so a talking stage still has a row and notes.
  */
-export type ItemKind = "place" | "sort" | "gap" | "match" | "infogap";
+export type ItemKind = "place" | "sort" | "gap" | "match" | "infogap" | "slide" | "talk";
+
+/**
+ * One teacher-only notes card. Marks inside a line: "double quotes" =
+ * what she says aloud; text after → = the answer. A line ending in a ⚑
+ * marker (FLAG_CHECK, FLAG_NOT_IN_PDF) is a draft line still to check;
+ * no saved lesson contains one.
+ */
+export interface NoteCard {
+  title: string;
+  lines: string[];
+}
+
+/** What a slide shows. Answers never: no → and no [bracketed] text. */
+export interface SlideContent {
+  heading: string;
+  subheading?: string;
+  lines: string[];
+}
 
 export interface PackPair {
   objectId: string;
@@ -224,6 +247,10 @@ export interface PackItem {
   source?: string;
   /** Teacher-facing: planned minutes for this stage, for the plan strip. Omitted = no estimate, never a guess. */
   minutes?: number;
+  /** Teacher-only notes for this stage. Travel only in the teacher's lesson message. */
+  notes?: NoteCard[];
+  /** slide only: the page both people see. */
+  slide?: SlideContent;
 }
 
 export interface LessonPack {
@@ -251,6 +278,8 @@ export interface TeacherLessonItem {
   wrong: string[];
   /** Planned minutes for the plan strip. Omitted = no estimate. */
   minutes?: number;
+  /** The stage's teacher notes, for the panel. */
+  notes?: NoteCard[];
 }
 
 /** What the teacher's client knows about the pack: enough for the panel, no more. */

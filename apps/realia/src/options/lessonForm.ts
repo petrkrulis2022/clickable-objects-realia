@@ -1,11 +1,14 @@
 import { getSelectedPackId } from "../content/pack";
+import { loadValidPack, PackValidationError, type LessonPack } from "@realia/shared";
 import {
+  draftFromLessonPlan,
   draftLesson,
   fetchPack,
   latestSeed,
   type DraftLesson,
   type Door,
   type LessonBrief,
+  type LessonPlanDraft,
   type RawMaterial,
 } from "./api";
 import { documentToMaterial, isPhoto, MAX_PHOTOS, photoToMaterial, recordingToMaterial } from "./images";
@@ -35,6 +38,10 @@ export interface LessonFormHandlers {
   onDraft: (draft: DraftLesson, brief: LessonBrief) => void;
   /** The paste door: parsed locally, no model, no network. */
   onPaste: (paste: PasteDraft, packId: string, translationLang: string) => void;
+  /** My lesson plan: her PDF, Word file or text, drafted with her words kept. */
+  onLessonPlan: (draft: LessonPlanDraft) => void;
+  /** A Realia lesson file she downloaded earlier: validated strictly, no model. */
+  onLessonFile: (pack: LessonPack) => void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -66,7 +73,8 @@ export async function mountLessonForm(root: HTMLElement, handlers: LessonFormHan
   );
 
   // --- The doors: three through the model, one straight from the teacher's own sentences. ---
-  const doors: Array<[Door | "paste", string]> = [
+  const doors: Array<[Door | "paste" | "plan", string]> = [
+    ["plan", "My lesson plan (PDF, Word, text — or a lesson file)"],
     ["coursebook", "From this week's coursebook pages"],
     ["last-lesson", "From last lesson (its results and pack)"],
     ["scratch", "From scratch (just my notes below)"],
@@ -74,11 +82,11 @@ export async function mountLessonForm(root: HTMLElement, handlers: LessonFormHan
   ];
   const doorRow = el("div", { className: "co-doors" });
   for (const [value, text] of doors) {
-    const input = el("input", { type: "radio", name: "door", value, checked: value === "coursebook" });
+    const input = el("input", { type: "radio", name: "door", value, checked: value === "plan" });
     doorRow.append(el("label", { className: "co-door" }, input, text));
   }
   root.append(doorRow);
-  const selected = () => doorRow.querySelector<HTMLInputElement>("input:checked")?.value ?? "coursebook";
+  const selected = () => doorRow.querySelector<HTMLInputElement>("input:checked")?.value ?? "plan";
   const door = () => selected() as Door;
 
   // 1. Photos (and notes).
@@ -186,14 +194,78 @@ export async function mountLessonForm(root: HTMLElement, handlers: LessonFormHan
     handlers.onPaste(result.draft, newPastePackId(), languageInput.value.trim() || defaults.firstLanguage);
   });
 
+  // --- My lesson plan. Her words, kept: Claude adds stages and marks; every line is checked against her text. ---
+  const planFile = el("input", { type: "file", accept: ".pdf,.docx,.txt,.md,.json" });
+  const planText = el("textarea", { rows: 8, placeholder: "…or paste your lesson plan here" });
+  const planLang = el("input", { type: "text", placeholder: "student's first language, e.g. Czech", value: defaults.firstLanguage });
+  const planSubmit = el("button", { type: "button", className: "co-draft-btn co-draft-btn-primary" }, "Open my lesson");
+  const planStatus = el("div", { className: "co-draft-status" });
+  const planSection = el(
+    "div",
+    {},
+    el(
+      "p",
+      { className: "co-draft-hint" },
+      "Your lesson plan as a PDF or Word file (or pasted). Claude keeps your words and only splits them into stages: your notes (what you say, and the answers) and slides your student sees. Every line is checked against your file — anything not found, and any answer Claude had to write, is marked ⚑ for you to check before the lesson. A Realia lesson file (.json) opens directly, with no AI.",
+    ),
+    field("Your lesson plan", planFile, planText),
+    field("The student's first language (for word cards)", planLang),
+    planSubmit,
+    planStatus,
+  );
+  planSection.hidden = true;
+  root.append(planSection);
+
+  planSubmit.addEventListener("click", async () => {
+    const file = planFile.files?.[0];
+    const pasted = planText.value.trim();
+    if (!file && !pasted) {
+      planStatus.replaceChildren("Choose your lesson plan file, or paste it.");
+      return;
+    }
+    // A lesson file: strict validation, no model, nothing leaves this page.
+    if (file && file.name.toLowerCase().endsWith(".json")) {
+      try {
+        handlers.onLessonFile(loadValidPack(JSON.parse(await file.text())));
+      } catch (err) {
+        const problems = err instanceof PackValidationError ? err.problems : [err instanceof Error ? err.message : String(err)];
+        const list = el("ul", { className: "co-error" });
+        for (const p of problems.slice(0, 10)) list.appendChild(el("li", {}, p));
+        planStatus.replaceChildren(el("p", {}, "That lesson file can't be opened — nothing was loaded:"), list);
+      }
+      return;
+    }
+    planSubmit.disabled = true;
+    const startedAt = Date.now();
+    const tick = window.setInterval(() => {
+      planStatus.replaceChildren(`Claude is reading your plan… ${Math.round((Date.now() - startedAt) / 1000)}s (usually one to three minutes)`);
+    }, 1000);
+    try {
+      const materials: RawMaterial[] = [];
+      if (file) materials.push(await documentToMaterial(file));
+      if (pasted) materials.push({ kind: "text", filename: "pasted plan", text: pasted });
+      const draft = await draftFromLessonPlan(materials, planLang.value.trim());
+      planFile.value = "";
+      handlers.onLessonPlan(draft);
+    } catch (err) {
+      planStatus.replaceChildren(renderServiceError("Couldn't open your lesson plan", err));
+    } finally {
+      window.clearInterval(tick);
+      planSubmit.disabled = false;
+    }
+  });
+
   function syncDoor() {
     const isPaste = selected() === "paste";
-    generateSection.hidden = isPaste;
+    const isPlan = selected() === "plan";
+    generateSection.hidden = isPaste || isPlan;
     pasteSection.hidden = !isPaste;
+    planSection.hidden = !isPlan;
     photosField.querySelector(".co-field-label")!.textContent =
       door() === "scratch" ? "1. Notes (optional — no photos needed)" : "1. Photos of the pages (and any notes or last lesson's transcript)";
   }
   doorRow.addEventListener("change", syncDoor);
+  syncDoor();
 
   submit.addEventListener("click", async () => {
     const files = Array.from(fileInput.files ?? []);

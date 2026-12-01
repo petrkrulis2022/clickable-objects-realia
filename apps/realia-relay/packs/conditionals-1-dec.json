@@ -1,0 +1,892 @@
+{
+  "id": "conditionals-1-dec",
+  "title": "Third and mixed conditionals (1 December)",
+  "translationLang": "cs",
+  "scenery": [],
+  "draggables": [],
+  "zones": [],
+  "backdrops": {},
+  "sentenceTemplate": "",
+  "cards": [],
+  "items": [
+    {
+      "id": "3rd-intro",
+      "kind": "talk",
+      "prompt": "3rd: intro",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Part 1 — 15 min",
+          "lines": [
+            "0–3 Recap zero / first / second",
+            "3–4 Third = all about the past",
+            "4–6 The form + examples",
+            "6–9 My flight story, her story",
+            "9–10 Concept check",
+            "10–15 Explain, modals, eight sentences"
+          ]
+        },
+        {
+          "title": "1. Recap — say this",
+          "lines": [
+            "\"Let's start with a quick look at the conditionals you already know. Every conditional sentence has two parts: the if-part — that's the condition — and the main clause — that's the result.\" \"The zero conditional is for general truths — things that are always true, like facts or science. If you heat ice, it melts. If plus present simple, then present simple.\" \"The first conditional is for the real future — something that's possible, a real chance it will happen. If I have time, I'll call you. If plus present simple, then will plus the verb.\" \"The second conditional is for things that are imaginary. Either an unreal present — if I had more time, I would travel, but I don't have more time — or an unlikely future — if I won the lottery, I would buy a house by the sea, but I probably won't. If plus past simple, then would plus the infinitive. And notice: the past simple there isn't about the past at all. It's about now, or the future.\""
+          ]
+        },
+        {
+          "title": "Examples — recap",
+          "lines": [
+            "Zero: if + present, present. If you heat ice, it melts.",
+            "First: if + present, will. If I have time, I'll call you.",
+            "Second: if + past simple, would + verb. If I had more time, I would travel."
+          ]
+        },
+        {
+          "title": "Quick check — ask, wait",
+          "lines": [
+            "\"If I have time, I'll call you — is that real or imaginary?\" (Real — first.) \"If I had more time, I would travel — do I have more time?\" (No — second, unreal now.) \"If you heat ice, it melts — when is that true?\" (Always — zero.)"
+          ]
+        },
+        {
+          "title": "2. Today: the past — say this",
+          "lines": [
+            "\"Good. Now — zero, first and second all talk about now or the future. Today's conditional is different. The third conditional is all about the past. The condition is in the past, and the result — the main clause — is in the past too. And it's a past that didn't happen. We're imagining a different past, with a different result. We can't change it, so we use it a lot for regrets, for disappointment, and sometimes to criticise someone.\""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3rd-intro-slide-1",
+      "kind": "slide",
+      "prompt": "3rd: intro · slide 1",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "3. The form — say this",
+          "lines": [
+            "\"So how do we make it? The if-part: if, plus the past perfect — that's had plus the past participle, the third form of the verb. If I had studied. If she had called. Then the main clause: would have, plus the past participle. I would have passed. She would have known. Put it together: if I had studied harder, I would have passed the exam. Did I study? No. Did I pass? No. When we speak quickly, would have becomes would've, and the negative is wouldn't have — I wouldn't have missed it.\""
+          ]
+        },
+        {
+          "title": "Examples — the form",
+          "lines": [
+            "FORM: if + had + past participle, would have + past participle",
+            "If I had studied harder, I would have passed the exam.",
+            "If I had left earlier, I wouldn't have missed my flight.",
+            "If you had listened to me, this wouldn't have happened!",
+            "Spoken: would have = would've · would not have = wouldn't have"
+          ]
+        },
+        {
+          "title": "4. My story — say this",
+          "lines": [
+            "\"Let me give you a real example from my life.\" \"Last month I had an early flight. I was sure I had plenty of time, so I had a second coffee and left the house twenty minutes late. There was traffic, the queue at security was huge, and I missed my flight by ten minutes. I had to buy a new ticket and I lost almost a whole day. So now, when I think about it, I say to myself: if I had left the house earlier, I wouldn't have missed my flight. And if I hadn't had that second coffee, I would have been on time. Condition in the past, result in the past — and I can't change either of them.\""
+          ]
+        },
+        {
+          "title": "5. Her story — get her talking",
+          "lines": [
+            "\"That's my story. Now you.\" \"Tell me about a small thing in your life you would do differently if you could go back. It can be something tiny — a bus you missed, something you forgot, a word you didn't say.\" (Let her talk for a minute. Don't correct yet — just listen and note what she says.) \"Great. Now can you say it as a third conditional? If I had..., I would have...\" (Help only if she stalls.)"
+          ]
+        },
+        {
+          "title": "Concept check — ask, wait for each answer",
+          "lines": [
+            "\"Let me check that's clear, with a few quick questions. If I had studied harder, I would have passed. Did I study hard?\" (No.) \"Did I pass?\" (No.) \"Is this about now or the past?\" (The past.) \"Can I change it?\" (No.)"
+          ]
+        }
+      ],
+      "slide": {
+        "heading": "Third conditional — examples",
+        "subheading": "past condition · past result",
+        "lines": [
+          "IF-PART (condition): if + had + past participle,",
+          "MAIN CLAUSE (result): would have + past participle",
+          "If I had studied harder, I would have passed the exam.",
+          "If I had known about the party, I would have come.",
+          "If we had taken a taxi, we might have caught the train."
+        ]
+      }
+    },
+    {
+      "id": "3rd-explain",
+      "kind": "talk",
+      "prompt": "3rd: explain",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "1. What it's for — say this",
+          "lines": [
+            "\"So, the third conditional. Like every conditional, it has two parts: the if-part — the condition — and the main part — the result. But the zero, first and second conditionals talk about now and the future. The third conditional is different: it's about the past. And not the real past — an imaginary past. A past that didn't happen. We imagine a different situation in the past, and a different result, also in the past. And of course we can't change the past — sometimes we'd love to, but we can't. That's why we use it so much for regrets.\""
+          ]
+        },
+        {
+          "title": "2. Three uses — say this",
+          "lines": [
+            "\"We use it in three situations. One: regrets — things we wish were different. If I had left earlier, I wouldn't have missed my flight. I'm annoyed, I wish I'd left earlier, but my flight has gone. Two: frustration with someone else. If she had replied to my message, I wouldn't have been so worried. Three: telling someone off. If you hadn't been so rude, they would have invited you back. You were rude — and that's the result.\" (Ask her:) \"Which of those three do you think you use most?\""
+          ]
+        },
+        {
+          "title": "Examples — three uses",
+          "lines": [
+            "Regret: If I had left earlier, I wouldn't have missed my flight.",
+            "Frustration: If she had replied to my message, I wouldn't have been so worried.",
+            "Telling off: If you hadn't been so rude, they would have invited you back."
+          ]
+        },
+        {
+          "title": "3. The if-part — say this",
+          "lines": [
+            "\"Let's build it. First, the if-part. We need if, then the past perfect. The past perfect is had plus the past participle — the third form of the verb. If I had left. If you hadn't been. If she had replied. Had, plus the third form. That's all.\" (Ask her:) \"Give me the third form of go, eat, take, see.\" (gone, eaten, taken, seen)"
+          ]
+        },
+        {
+          "title": "Examples — the if-part",
+          "lines": [
+            "if + had + past participle",
+            "If I had left… · If you hadn't been… · If she had replied…",
+            "go – gone · eat – eaten · take – taken · see – seen"
+          ]
+        },
+        {
+          "title": "4. The result part — say this",
+          "lines": [
+            "\"Now the result. Here we need would have, plus the past participle again. I would have caught the train. They would have invited you back. I wouldn't have missed my flight. So: would, have, third form. And when we speak quickly, would have becomes would've — I would've come — and the negative is wouldn't have.\""
+          ]
+        },
+        {
+          "title": "Examples — the result part",
+          "lines": [
+            "would have + past participle",
+            "I would have caught the train.",
+            "They would have invited you back.",
+            "I wouldn't have missed my flight."
+          ]
+        },
+        {
+          "title": "5. Put it together — say this",
+          "lines": [
+            "\"So all together: if, plus had, plus the third form — comma — would have, plus the third form. If I had known about the party, I would have come. And we can swap the halves round: I would have come if I had known about the party. Same meaning. When the if-part comes first, we put a comma in the middle.\" (Ask her:) \"Try one about your weekend. If I had..., I would have...\""
+          ]
+        },
+        {
+          "title": "Examples — together",
+          "lines": [
+            "If I had known about the party, I would have come.",
+            "I would have come if I had known about the party.  (no comma)",
+            "If you had called me, I would have come."
+          ]
+        },
+        {
+          "title": "6. Check questions — ask, wait",
+          "lines": [
+            "\"If you had called me, I would have come. Are we talking about the past or the present?\" (The past.) \"Did you call me?\" (No.) \"Did I come?\" (No.) \"Is this real or imaginary?\" (Imaginary.) \"Can we change it now?\" (No.)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3rd-modals",
+      "kind": "talk",
+      "prompt": "3rd: modals",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Which modal — say this",
+          "lines": [
+            "\"Perfect. One more thing before we practise.\" \"We don't always say would have. We have three options, and each one says something different. Would have is the result we expect — if I had left earlier, I would have caught the train. I'm sure. Could have is about ability or possibility — if you had lent me your car, I could have got there faster. It was possible. And might have means I'm not sure — if she had studied more, she might have passed. Maybe, maybe not.\""
+          ]
+        },
+        {
+          "title": "Examples — would / could / might",
+          "lines": [
+            "would have = expected result: If I'd left earlier, I would have caught the train.",
+            "could have = it was possible: If you'd lent me your car, I could have got there faster.",
+            "might have = not sure: If she'd studied more, she might have passed.",
+            "If I had known about the party, I would have come. (definitely)",
+            "If I had known about the party, I might have come. (maybe)"
+          ]
+        },
+        {
+          "title": "Check her — ask this",
+          "lines": [
+            "\"Let's see if you can hear the difference. If I had known about the party, I would have come. If I had known about the party, I might have come. What's the difference?\" (Would = definitely; might = maybe.)"
+          ]
+        },
+        {
+          "title": "Her turn — quick",
+          "lines": [
+            "\"Now you try.\" \"Give me one sentence with could have about yourself. Something that was possible, but didn't happen.\" (Wait. If she stalls, help: \"If I had had more money last year, I could have...\") \"Good. Now change it to might have. How does the meaning change?\""
+          ]
+        },
+        {
+          "title": "Remember while she talks",
+          "lines": [
+            "Ask WHY she chose would, could or might — every time.",
+            "Accept any modal that makes sense.",
+            "Note errors, don't stop her."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3rd-ex-slide-2",
+      "kind": "slide",
+      "prompt": "3rd: ex · slide 2",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "How to run it",
+          "lines": [
+            "\"Right — let's practise. Eight sentences.\" \"I'll read you a sentence with two gaps and the verbs in brackets. You build the whole sentence out loud. Take your time.\" (Don't read the answer first. If she stalls, give her only the if-clause and wait. After each one, ask her the follow-up question — that's where she talks.)"
+          ]
+        },
+        {
+          "title": "1–2",
+          "lines": [
+            "\"Number one is about a missed flight.\" 1. If I ___ (leave) earlier, I ___ (not miss) my flight. → had left / wouldn't have missed",
+            "Her turn: \"Have you ever missed a flight, a train or a bus? What happened?\"",
+            "\"Number two — someone who was rude at a party.\" 2. If you ___ (not be) so rude, they ___ (invite) you back. → hadn't been / would have invited",
+            "Her turn: \"Have you ever said something you regretted? What would have happened if you hadn't said it?\""
+          ]
+        },
+        {
+          "title": "3–4",
+          "lines": [
+            "\"Number three — a message that never got an answer.\" 3. If she ___ (reply) to my message, I ___ (not worry) so much. → had replied / wouldn't have worried",
+            "Her turn: \"Do you worry when people don't answer your messages? Tell me about a time.\"",
+            "\"Number four — a man, his phone, and the police.\" 4. If he ___ (not talk) on the phone, he ___ (not be) fined. → hadn't been talking / wouldn't have been",
+            "Her turn: \"Have you ever been fined for something? Or nearly?\""
+          ]
+        },
+        {
+          "title": "5–6",
+          "lines": [
+            "\"Number five — Sarah went hiking.\" 5. If Sarah ___ (bring) a rain jacket, she ___ (not get) wet. → had brought / wouldn't have got",
+            "Her turn: \"What's something you always forget to take with you?\"",
+            "\"Number six — an exam. Careful: we're not sure about the result.\" 6. If she ___ (study) more, she ___ (pass) — but we're not certain. → had studied / might have passed",
+            "Watch: needs MIGHT have, not would have. Ask: \"Are we sure she would have passed?\""
+          ]
+        },
+        {
+          "title": "7–8",
+          "lines": [
+            "\"Number seven — a car, and a journey that took too long.\" 7. If you ___ (lend) me your car, I ___ (get) there faster. → had lent / could have got",
+            "Watch: needs COULD have — it was possible. Ask: \"Is this about ability or certainty?\"",
+            "\"Number eight — unexpected guests.\" 8. If I ___ (know) they were coming, I ___ (make) more food. → had known / would have made",
+            "Her turn: \"Have you ever had unexpected guests? What did you do?\""
+          ]
+        },
+        {
+          "title": "Her turn — say the situation only",
+          "lines": [
+            "\"Well done. Now let's turn it round: I'll describe a situation, and you make the whole sentence yourself.\"",
+            "\"Your friend was in trouble. You could have helped, but he never told you. What do you say?\"",
+            "\"You arrived at a dinner party empty-handed. Everyone else brought a dish. What do you think?\"",
+            "\"He was on the phone while driving. The police fined him. What would you tell him?\"",
+            "\"Sarah went hiking with no rain jacket. It rained all day. What does she say?\"",
+            "Let her make the whole sentence. Accept any modal that makes sense."
+          ]
+        }
+      ],
+      "slide": {
+        "heading": "Third conditional — practice",
+        "subheading": "Put the verbs in the right form.",
+        "lines": [
+          "1. If I ___ (leave) earlier, I ___ (not miss) my flight.",
+          "2. If you ___ (not be) so rude, they ___ (invite) you back.",
+          "3. If she ___ (reply) to my message, I ___ (not worry) so much.",
+          "4. If he ___ (not talk) on the phone, he ___ (not be) fined.",
+          "5. If Sarah ___ (bring) a rain jacket, she ___ (not get) wet.",
+          "6. If she ___ (study) more, she ___ (pass) — but we're not certain.",
+          "7. If you ___ (lend) me your car, I ___ (get) there faster.",
+          "8. If I ___ (know) they were coming, I ___ (make) more food."
+        ]
+      }
+    },
+    {
+      "id": "forms",
+      "kind": "talk",
+      "prompt": "Forms",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Third conditional — past, then past",
+          "lines": [
+            "FORM: if + past perfect (had + past participle), would have + past participle",
+            "MEANING: an imaginary past. It didn't happen, and we can't change it.",
+            "If I had studied harder, I would have passed the exam.",
+            "If I had left earlier, I wouldn't have missed my flight.",
+            "If she had replied to my message, I wouldn't have been so worried.",
+            "If you had lent me your car, I could have got there faster.",
+            "If she had studied more, she might have passed.",
+            "Question: What would you have done if you had lost your passport?"
+          ]
+        },
+        {
+          "title": "Second conditional — now / unlikely future",
+          "lines": [
+            "FORM: if + past simple, would + infinitive",
+            "MEANING: an imaginary present, or an unlikely future. The past form is NOT past.",
+            "If I were the mayor of Liberec, I would fix the public transport.",
+            "If I had more time, I would travel.",
+            "If I won the lottery, I would buy a house by the sea.",
+            "If she spoke German, she would apply for that job.",
+            "If I were you, I wouldn't do that.  (advice)",
+            "Question: What would you do if you didn't have to work?"
+          ]
+        },
+        {
+          "title": "Mixed A — past condition, present result",
+          "lines": [
+            "FORM: if + past perfect (had + past participle), would + infinitive",
+            "MEANING: something in the past changes how things are NOW.",
+            "If I had saved more money, I would own this house now.",
+            "If you hadn't taken that job, we would be travelling together.",
+            "If I had gone to bed earlier, I wouldn't be so tired now.",
+            "If she had taken the medicine, she would feel better today.",
+            "If I had learned Spanish at school, I would speak it now."
+          ]
+        },
+        {
+          "title": "Mixed B — present condition, past result",
+          "lines": [
+            "FORM: if + past simple, would have + past participle",
+            "MEANING: who I am NOW explains what happened in the past.",
+            "If I were more outgoing, I would have introduced myself.",
+            "If he weren't injured, he would have played the game.",
+            "If I weren't so busy, I would have offered to help.",
+            "If she spoke English, she would have understood the film.",
+            "If I didn't live so far away, I would have come to your party."
+          ]
+        },
+        {
+          "title": "Mixed C — future condition, past result (advanced)",
+          "lines": [
+            "FORM: if + past simple (about a future plan), would have + past participle",
+            "MEANING: a plan for the future explains what happened in the past.",
+            "If I didn't have an important meeting tomorrow, I would have gone out dancing last night.",
+            "If she weren't going on holiday next month, she would have asked for a day off.",
+            "If we weren't moving next week, we would have bought a new sofa."
+          ]
+        },
+        {
+          "title": "All of them — one line each",
+          "lines": [
+            "Zero: if + present simple, present simple. If you heat ice, it melts.",
+            "First: if + present simple, will + infinitive. If I have time, I'll call you.",
+            "Second: if + past simple, would + infinitive. If I had more time, I would travel.",
+            "Third: if + had + past participle, would have + past participle. If I had left earlier, I wouldn't have missed my flight.",
+            "Mixed A: if + had + past participle, would + infinitive. If I had saved more, I would own this house now.",
+            "Mixed B: if + past simple, would have + past participle. If I were more outgoing, I would have introduced myself.",
+            "Mixed C: if + past simple (future), would have + past participle. If I didn't have a meeting tomorrow, I would have gone out last night."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-intro",
+      "kind": "talk",
+      "prompt": "Mixed: intro",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Transition — say this",
+          "lines": [
+            "\"So far the condition and the result were both in the past. But life isn't always that tidy. Sometimes something in the past changes how things are right now. And sometimes who you are now explains something that happened yesterday. That's a mixed conditional.\""
+          ]
+        },
+        {
+          "title": "The one idea — say this",
+          "lines": [
+            "\"A mixed conditional puts two different times in one sentence. Please don't think about tense names. Think about when. When does the condition happen? When does the result happen? And one warning: in the if-clause, a past simple form can talk about the present. If I were rich — I'm not talking about last year, I'm talking about now. Time and tense are not the same thing — that's the trick of this whole topic.\""
+          ]
+        },
+        {
+          "title": "Examples — time is not tense",
+          "lines": [
+            "If I were rich… = now, not last year",
+            "If I had saved more… = the past"
+          ]
+        },
+        {
+          "title": "1. Time is not tense — say this",
+          "lines": [
+            "\"Before mixed conditionals, one important idea. Time and tense are not the same thing. Listen: I had a dog when I was a child. She was cleaning all day yesterday. Are those the same tense?\" (No — past simple and past continuous.) \"But are they the same time?\" (Yes — both the past.) \"Exactly. Different tenses, same time. Keep that in mind, because mixed conditionals are all about time.\""
+          ]
+        },
+        {
+          "title": "Examples — same time, different tense",
+          "lines": [
+            "I had a dog when I was a child. (past simple, past time)",
+            "She was cleaning all day yesterday. (past continuous, past time)"
+          ]
+        },
+        {
+          "title": "2. What 'mixed' means — say this",
+          "lines": [
+            "\"A mixed conditional mixes two different times in one sentence. The if-part is in one time, and the result is in another. So we can move through time: something in the past, with a result now. Or something about now, with a result in the past.\""
+          ]
+        },
+        {
+          "title": "Second conditional again — say this first",
+          "lines": [
+            "\"Let's look at the second conditional properly, because we need it in a minute. It's for imagining that life is different. Two uses: something in the future that's unlikely, or something in the present that's impossible or just not true. If I were the mayor of Liberec, I would fix the public transport. Am I the mayor? No. Am I talking about last year? No. It's imaginary — and it's now.\" (Ask her:) \"If you were the mayor of Liberec, what would you change first?\" (Let her answer. Then:) \"Keep that if-clause in your head. Now watch what happens to the result.\""
+          ]
+        },
+        {
+          "title": "Examples — second conditional",
+          "lines": [
+            "FORM: if + past simple, would + verb",
+            "If I were the mayor of Liberec, I would fix the public transport.",
+            "If I had more time, I would travel.",
+            "The past form is NOT past. Am I the mayor? No. Last year? No. Now? Yes."
+          ]
+        },
+        {
+          "title": "3. From third to mixed — say this",
+          "lines": [
+            "\"Watch how easy it is. Third conditional: if I had woken up earlier, I wouldn't have missed the bus. Both parts in the past — this morning. Now I change only the result, and move it to now: if I had woken up earlier, I would be at work already. The condition is still the past, but the result is now. That's a mixed conditional.\" (Ask her:) \"Your turn — if you had gone to bed earlier last night, how would you feel now?\""
+          ]
+        },
+        {
+          "title": "Examples — third to mixed",
+          "lines": [
+            "Third: If I had woken up earlier, I wouldn't have missed the bus.",
+            "Mixed: If I had woken up earlier, I would be at work already.",
+            "If you had gone to bed earlier, you wouldn't be tired now."
+          ]
+        },
+        {
+          "title": "Warm-up — third or mixed?",
+          "lines": [
+            "\"Quick warm-up first — is it third or mixed? If I had woken up earlier, I wouldn't have missed the bus.\" (Past + past — third.) \"If I had woken up earlier, I would be at work already.\" (Past + present — mixed A.)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-a-slide-3",
+      "kind": "slide",
+      "prompt": "Mixed A · slide 3",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Type A — past → present, say this",
+          "lines": [
+            "\"Type A: the condition is in the past, the result is now. If plus had plus past participle, then would plus the infinitive. If I had saved more money, I would own this house now. I didn't save — that's the past. So I don't own this house — that's now. Another one: if you hadn't taken that job, we would be travelling together right now.\" (Ask her:) \"Is there a decision in your past that changed your life today? Try: if I hadn't..., I wouldn't be...\""
+          ]
+        },
+        {
+          "title": "Examples — Type A (past, then now)",
+          "lines": [
+            "FORM: if + had + past participle, would + verb",
+            "If I had saved more money, I would own this house now.",
+            "If you hadn't taken that job, we would be travelling together.",
+            "If they had paid more attention, they wouldn't be failing now.",
+            "I didn't save (past). So I don't own it (now)."
+          ]
+        },
+        {
+          "title": "4. Type A — past, then now",
+          "lines": [
+            "\"The first common type: a past action, a present result. If plus had plus the third form, then would plus the infinitive. If I had saved more money, I would own this house now. If you hadn't taken that job, we would be travelling together. And yes, we can swap it: I would own this house if I had saved more money. Same information.\""
+          ]
+        },
+        {
+          "title": "Examples — Type A",
+          "lines": [
+            "If I had saved more money, I would own this house now.",
+            "If you hadn't taken that job, we would be travelling together.",
+            "I would own this house if I had saved more money."
+          ]
+        },
+        {
+          "title": "How to run it — say this",
+          "lines": [
+            "\"Now let's practise type A. Three sentences on the screen behind me.\" \"For each sentence, before you answer, tell me two things: when is the condition, and when is the result? Get the time right first — then the form is easy. Several answers can be correct.\" (Accept anything where the two times are right.)"
+          ]
+        }
+      ],
+      "slide": {
+        "heading": "Mixed A — examples",
+        "subheading": "past condition · present result",
+        "lines": [
+          "IF-PART (condition): if + had + past participle,",
+          "MAIN CLAUSE (result): would + infinitive",
+          "If I had gone to bed earlier, I wouldn't be tired now.",
+          "If she had taken the medicine, she would feel better today.",
+          "If I had learned Spanish at school, I would speak it now."
+        ]
+      }
+    },
+    {
+      "id": "mixed-a-slide-4",
+      "kind": "slide",
+      "prompt": "Mixed A · slide 4",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "A — past → present (1–3)",
+          "lines": [
+            "\"Type A first: something happened in the past, and the result is now.\"",
+            "\"Number one — money, and a house.\" 1. If I ___ (save) more money, I ___ (own) this house now. → had saved / would own",
+            "\"Number two — a job, and a trip we're not on.\" 2. If you ___ (not take) that job, we ___ (travel) together right now. → hadn't taken / would be travelling",
+            "\"Number three — a class that's going badly.\" 3. If they ___ (pay) more attention, they ___ (not fail) the class now. → had paid / wouldn't be failing",
+            "Her turn: \"If you hadn't moved to Liberec, where would you be living now?\""
+          ]
+        }
+      ],
+      "slide": {
+        "heading": "Mixed A — practice",
+        "subheading": "Put the verbs in the right form.",
+        "lines": [
+          "1. If I ___ (save) more money, I ___ (own) this house now.",
+          "2. If you ___ (not take) that job, we ___ (travel) together right now.",
+          "3. If they ___ (pay) more attention, they ___ (not fail) the class now."
+        ]
+      }
+    },
+    {
+      "id": "mixed-b-slide-5",
+      "kind": "slide",
+      "prompt": "Mixed B · slide 5",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Type B — present → past, say this",
+          "lines": [
+            "\"Type B is the other way round: the condition is now — who I am — and the result was in the past. If plus past simple, then would have plus past participle. If I were more outgoing, I would have introduced myself at the party last night. I'm not outgoing — that's a fact about me now. So last night I didn't introduce myself. And look: the if-clause is exactly the second conditional we just did. Only the result moved into the past.\" (Ask her:) \"Is there something about your personality that stopped you doing something recently?\""
+          ]
+        },
+        {
+          "title": "Examples — Type B (now, then past)",
+          "lines": [
+            "FORM: if + past simple, would have + past participle",
+            "If I were more outgoing, I would have introduced myself.",
+            "If he weren't injured, he would have played the game.",
+            "If I weren't so busy, I would have offered to help.",
+            "The if-part is the second conditional. Only the result moved to the past."
+          ]
+        },
+        {
+          "title": "5. Type B — now, then the past",
+          "lines": [
+            "\"The second type is the other way round: something about now, and a result in the past. Here's the tricky part — the if-part uses the past simple, but it's not the past. It's the second conditional, talking about an imaginary present. If I were more outgoing, I would have introduced myself. I'm not outgoing — that's true now — so last night, I didn't introduce myself. If he weren't injured, he would have played the game. If I weren't so busy, I would have offered to help.\""
+          ]
+        },
+        {
+          "title": "Examples — Type B",
+          "lines": [
+            "If I were more outgoing, I would have introduced myself.",
+            "If he weren't injured, he would have played the game.",
+            "If I weren't so busy, I would have offered to help."
+          ]
+        }
+      ],
+      "slide": {
+        "heading": "Mixed B — examples",
+        "subheading": "present condition · past result",
+        "lines": [
+          "IF-PART (condition): if + past simple,",
+          "MAIN CLAUSE (result): would have + past participle",
+          "If she spoke English, she would have understood the film.",
+          "If I didn't live so far away, I would have come to your party.",
+          "If he were more careful, he wouldn't have crashed the car."
+        ]
+      }
+    },
+    {
+      "id": "mixed-b-slide-6",
+      "kind": "slide",
+      "prompt": "Mixed B · slide 6",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "B — present → past (4–6)",
+          "lines": [
+            "\"Now type B: who you are now, and what happened in the past because of it.\"",
+            "\"Number four — a shy person at a party.\" 4. If I ___ (be) more outgoing, I ___ (introduce) myself last night. → were / would have introduced",
+            "\"Number five — a footballer.\" 5. If he ___ (not be) injured, he ___ (play) in yesterday's game. → weren't / would have played",
+            "\"Number six — someone too busy to help.\" 6. If I ___ (not be) so busy, I ___ (offer) to help you last week. → weren't / would have offered",
+            "Her turn: \"If you spoke perfect Czech, what would you have done differently last month?\""
+          ]
+        }
+      ],
+      "slide": {
+        "heading": "Mixed B — practice",
+        "subheading": "Put the verbs in the right form.",
+        "lines": [
+          "4. If I ___ (be) more outgoing, I ___ (introduce) myself last night.",
+          "5. If he ___ (not be) injured, he ___ (play) in yesterday's game.",
+          "6. If I ___ (not be) so busy, I ___ (offer) to help you last week."
+        ]
+      }
+    },
+    {
+      "id": "mixed-c-slide-7",
+      "kind": "slide",
+      "prompt": "Mixed C · slide 7",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "6. Type C — the future (advanced)",
+          "lines": [
+            "\"And one advanced one: a future plan, and a result in the past. Imagine you have a really important meeting tomorrow, so you stayed home last night. If I didn't have an important meeting tomorrow, I would have gone out dancing last night. If she weren't going on holiday next month, she would have asked for a day off. The trick is the same: don't think tenses — think: when is the condition, and when is the result?\""
+          ]
+        },
+        {
+          "title": "Examples — Type C",
+          "lines": [
+            "FORM: if + past simple (future plan), would have + past participle",
+            "If I didn't have an important meeting tomorrow, I would have gone out dancing last night.",
+            "If she weren't going on holiday next month, she would have asked for a day off."
+          ]
+        }
+      ],
+      "slide": {
+        "heading": "Mixed C — examples",
+        "subheading": "future plan · past result",
+        "lines": [
+          "IF-PART (condition): if + past simple (a future plan),",
+          "MAIN CLAUSE (result): would have + past participle",
+          "If I weren't flying to London tomorrow, I would have stayed at the party longer.",
+          "If he didn't have an exam on Monday, he would have come to the match last weekend.",
+          "If we weren't moving next week, we would have bought a new sofa."
+        ]
+      }
+    },
+    {
+      "id": "mixed-c-slide-8",
+      "kind": "slide",
+      "prompt": "Mixed C · slide 8",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "C — future → past (7–8, optional)",
+          "lines": [
+            "\"This one is advanced: the condition is a planned future thing, the result already happened.\"",
+            "\"Number seven — a meeting tomorrow.\" 7. If I ___ (not have) a meeting tomorrow, I ___ (go) out dancing last night. → didn't have / would have gone",
+            "\"Number eight — a holiday next month.\" 8. If she ___ (not go) on holiday next month, she ___ (ask) for a day off last Friday. → weren't going / would have asked",
+            "If these confuse her, drop them and do two more of type A."
+          ]
+        }
+      ],
+      "slide": {
+        "heading": "Mixed C — practice",
+        "subheading": "Put the verbs in the right form.",
+        "lines": [
+          "7. If I ___ (not have) a meeting tomorrow, I ___ (go) out dancing last night.",
+          "8. If she ___ (not go) on holiday next month, she ___ (ask) for a day off last Friday."
+        ]
+      }
+    },
+    {
+      "id": "mixed-recap",
+      "kind": "talk",
+      "prompt": "Mixed: recap",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "The house test — ask her to label",
+          "lines": [
+            "\"Let's test that. I'll give you three sentences about a house. Which is which? A: If I had saved more, I would have bought this house. B: If I had saved more, I would own this house now. C: If I were better at saving, I would have bought it. Which one is the third conditional?\" (A.) \"Past to present?\" (B.) \"Present to past?\" (C.)"
+          ]
+        },
+        {
+          "title": "Final recap — say this",
+          "lines": [
+            "\"Brilliant. Let's put everything from today together — four patterns.\"",
+            "Third — past → past — had + pp → would have + pp",
+            "Mixed A — past → present — had + pp → would + infinitive",
+            "Mixed B — present → past — past simple → would have + pp",
+            "Mixed C — future → past — same form as B",
+            "\"Now give me one example of your own — and tell me both times.\""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk",
+      "kind": "talk",
+      "prompt": "Talk",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Open the conversation — say this",
+          "lines": [
+            "\"Great work. Now let's move to something more relaxed, and you'll do most of the talking. I'd like to talk about Liberec and what it's like living there. There's no right or wrong answer, and you don't have to share anything personal — I'm just interested in your experience of the city. I'll ask a few questions, and please give me as much detail as you like.\""
+          ]
+        },
+        {
+          "title": "Liberec — 3 min",
+          "lines": [
+            "\"Let's start with the city itself.\"",
+            "\"How would you describe Liberec to someone who's never been there?\"",
+            "\"What do you like most about the city?\"",
+            "\"Is there anything inconvenient, or something you'd change?\"",
+            "\"Do you prefer the centre, the quiet neighbourhoods, or being near nature?\"",
+            "\"If a tourist had one day in Liberec, what would you tell them to see?\""
+          ]
+        },
+        {
+          "title": "Compare — 5 min",
+          "lines": [
+            "\"Now let's compare Liberec with where you grew up.\"",
+            "\"What are the biggest differences between Liberec and your hometown?\"",
+            "\"Do people communicate in a similar way? Give me an example.\"",
+            "\"Is the pace of life faster or slower here?\"",
+            "\"Were there any similarities that surprised you?\"",
+            "\"What do you miss most from home?\"",
+            "\"Is there anything about Czech life you appreciate more now than when you arrived?\""
+          ]
+        },
+        {
+          "title": "Czech language — 4 min",
+          "lines": [
+            "\"Let's talk about the language for a few minutes.\"",
+            "\"What's the hardest thing about learning Czech for you?\"",
+            "\"Is it the pronunciation, the grammar or the vocabulary?\"",
+            "\"Have you noticed similarities with Ukrainian? Any false friends?\"",
+            "\"Are people patient when foreigners speak Czech?\"",
+            "\"Can you feel at home somewhere without speaking the language fluently?\"",
+            "\"What advice would you give someone who has just arrived?\""
+          ]
+        },
+        {
+          "title": "Feed her these words",
+          "lines": [
+            "to get used to something · to settle in",
+            "a slower pace of life · a sense of community",
+            "convenient / inconvenient · welcoming",
+            "cultural differences · to take something for granted",
+            "Drop them in naturally as she talks, don't present a list."
+          ]
+        },
+        {
+          "title": "Keep her talking",
+          "lines": [
+            "(Use these any time she gives a short answer.)",
+            "\"Why do you think that is?\"",
+            "\"Could you give me an example?\"",
+            "\"Has your opinion changed over time?\"",
+            "\"Is that typical, or does it depend on the person?\"",
+            "\"And how did that make you feel?\""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "talk-cond",
+      "kind": "talk",
+      "prompt": "Talk: cond",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Set it up — say this",
+          "lines": [
+            "\"Last thing, and this is where we bring today's grammar back. I'll give you a few situations about your life here, and I'd like you to answer using a third or a mixed conditional. Don't worry about mistakes — focus on the idea first. Take your time, and give me a few sentences, not just one.\""
+          ]
+        },
+        {
+          "title": "Five situations — ask one at a time",
+          "lines": [
+            "\"Here's the first one.\"",
+            "\"If you had chosen a different Czech city, how might your experience have been different?\"",
+            "\"If you had started learning Czech earlier, how much easier would your life be now?\"",
+            "\"If Liberec had better public transport, how would your daily life be different?\"",
+            "\"If you could bring one thing from your hometown to Liberec, what would it be?\"",
+            "\"If you had known then what you know now, would you have done anything differently?\"",
+            "2 and 3 are mixed conditionals in disguise — slow down there."
+          ]
+        },
+        {
+          "title": "Spare — mayor for a day",
+          "lines": [
+            "\"One more, just for fun. Imagine you're the mayor of Liberec for one day. You can change three things. What would you improve, and why?\"",
+            "Feed openings: \"If I could change one thing, I would...\"",
+            "\"If the city had..., it would...\"",
+            "\"If the local government had invested more in..., the city would have...\""
+          ]
+        },
+        {
+          "title": "Listen for",
+          "lines": [
+            "Justifies opinions, not one-word answers",
+            "Compares with natural linking language",
+            "Conditionals hold up when she focuses on ideas",
+            "Expands with examples without being asked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "errors",
+      "kind": "talk",
+      "prompt": "Errors",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Correction policy",
+          "lines": [
+            "Don't stop her mid-sentence. Note two or three recurring errors and deal with them at the wrap-up. Exception: error 1 — one quick recast the first time it appears."
+          ]
+        },
+        {
+          "title": "1. If I would have...",
+          "lines": [
+            "She says: If I would have studied harder... → If I had studied harder...",
+            "Say once, plainly: \"Would never goes in the if-clause.\" Then recast and move on.",
+            "The most common one, especially with a Slavic first language. Expect it."
+          ]
+        },
+        {
+          "title": "2. would have went",
+          "lines": [
+            "She says: I would have went / ate → I would have gone / eaten",
+            "After have she needs the third form. Just repeat the correct version with normal intonation. No rule."
+          ]
+        },
+        {
+          "title": "3. Both halves in the past",
+          "lines": [
+            "She says: If I had saved more, I would have owned this house now. → ...I would own this house now.",
+            "Don't correct — ask: \"When is the result — then, or now?\" She'll fix it herself.",
+            "This is the whole point of part 2. Welcome it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wrap-up",
+      "kind": "talk",
+      "prompt": "Wrap-up",
+      "pairs": [],
+      "notes": [
+        {
+          "title": "Errors on screen — say this",
+          "lines": [
+            "\"That's almost all for today.\" \"Before we finish, I wrote down a few sentences I heard today. Some of them have a small problem. I'm not going to tell you who said them — can you find what's wrong in each one?\" (Put 2–3 sentences in the Meet chat. Let her correct them herself.)"
+          ]
+        },
+        {
+          "title": "Last question",
+          "lines": [
+            "\"In one sentence: what's the difference between 'I would have bought the house' and 'I would own the house now'?\" (If she can say it in her own words, the lesson worked.)"
+          ]
+        },
+        {
+          "title": "Homework — say this",
+          "lines": [
+            "\"Great.\" \"For homework, three sentences about your own move to Liberec: one third conditional, one mixed type A, one mixed type B. Then one short paragraph starting: If I had stayed in my hometown, my life now would be... And this week, when you read anything in English, notice conditionals and bring me two.\""
+          ]
+        },
+        {
+          "title": "Close the call — say this",
+          "lines": [
+            "\"You did really well today — especially when you said...\" (name one actual sentence she got right) \"...that was exactly right. Next week we'll build on this, so keep those sentences coming. Thanks, and see you next week!\""
+          ]
+        }
+      ]
+    }
+  ]
+}

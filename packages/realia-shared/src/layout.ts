@@ -418,6 +418,41 @@ function resolveGeneralItem(pack: LessonPack, item: PackItem): StageObject[] {
   return objects;
 }
 
+/** Slide geometry, in stage units: a heading, an optional subheading, then up to 8 lines. */
+export const SLIDE_LAYOUT = { x: 0.04, w: 0.92, headingTop: 0.04, headingH: 0.13, subH: 0.075, gap: 0.015, lineH: 0.082 };
+
+/**
+ * A slide: read-only text both people see. No objects to drag and no
+ * reveal cards — the page is the whole stage.
+ */
+function resolveSlide(item: PackItem): StageObject[] {
+  const s = item.slide;
+  if (!s) return [];
+  const L = SLIDE_LAYOUT;
+  const text = (id: string, label: string, y: number, h: number, variant: StageObject["variant"]): StageObject => ({
+    id,
+    kind: "text",
+    label,
+    pos: { x: L.x, y },
+    size: { w: L.w, h },
+    z: 1,
+    draggableBy: [],
+    visibleTo: "both",
+    variant,
+  });
+  const objects = [text(`slide:${item.id}:heading`, s.heading, L.headingTop, L.headingH, "heading")];
+  let y = L.headingTop + L.headingH + L.gap;
+  if (s.subheading) {
+    objects.push(text(`slide:${item.id}:sub`, s.subheading, y, L.subH, "subheading"));
+    y += L.subH + L.gap;
+  }
+  s.lines.forEach((line, i) => {
+    objects.push(text(`slide:${item.id}:line-${i + 1}`, line, y, L.lineH, "text"));
+    y += L.lineH + L.gap / 2;
+  });
+  return objects;
+}
+
 /**
  * Resolves one pack item into a full, fresh object set. Scenery and
  * the whole draggable tray appear only for `place` items (the
@@ -428,7 +463,14 @@ export function resolveItem(pack: LessonPack, itemIndex: number): ResolvedItem {
   const item = pack.items[itemIndex];
   if (!item) throw new Error(`item ${itemIndex} out of range for pack "${pack.id}"`);
 
-  const objects = item.kind === "place" ? resolvePlaceItem(pack, item) : resolveGeneralItem(pack, item);
+  const objects =
+    item.kind === "place"
+      ? resolvePlaceItem(pack, item)
+      : item.kind === "slide"
+        ? resolveSlide(item)
+        : item.kind === "talk"
+          ? []
+          : resolveGeneralItem(pack, item);
   const backdrop: Backdrop | null | undefined = item.backdrop ? (pack.backdrops[item.backdrop] ?? null) : undefined;
   return { objects, backdrop, prompt: item.prompt };
 }
@@ -497,6 +539,7 @@ export function teacherLesson(pack: LessonPack): TeacherLesson {
       ],
       wrong: (item.distractors ?? []).map((d) => objectLabel.get(d) ?? d),
       ...(item.minutes !== undefined ? { minutes: item.minutes } : {}),
+      ...(item.notes?.length ? { notes: item.notes } : {}),
     })),
   };
 }

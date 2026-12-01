@@ -1,6 +1,7 @@
 import { binCapacity, itemGeometry, itemObjectIds, resolveItem, TRAY_MAX_ROWS, trayRowsNeeded } from "./layout.js";
 import { normalizePack } from "./normalize.js";
-import type { LessonPack, StageObject } from "./types.js";
+import { FLAG_MARK } from "./notes.js";
+import type { LessonPack, PackItem, StageObject } from "./types.js";
 
 // Strict validation, applied before any pack is loaded, saved or
 // shown for approval (docs/PRD.md, "12. The textbook-to-pack generator": "Validate strictly before
@@ -35,7 +36,27 @@ const LIMITS = {
   prompt: 400,
   feedback: 200,
   source: 80,
+  noteTitle: 80,
+  noteLine: 2000,
+  slideHeading: 80,
+  slideSubheading: 140,
+  slideLine: 160,
 };
+export const MAX_NOTE_CARDS = 16;
+export const MAX_NOTE_LINES = 30;
+export const MAX_SLIDE_LINES = 8;
+
+export interface ValidateOptions {
+  /**
+   * A draft still on the teacher's review screen may hold ⚑ markers
+   * (answers to check, lines not in her PDF). Nothing else may: a pack
+   * with one is never saved, played or approved.
+   */
+  allowFlags?: boolean;
+}
+
+/** An answer on a slide would be on the student's screen: no →, no [bracketed] text. */
+const SLIDE_ANSWER_RE = /→|\[[^\]]*\]/;
 
 const MAX_PACK_JSON_BYTES = 256 * 1024;
 const POS_TOLERANCE = 1e-6;
@@ -135,8 +156,57 @@ function infogapProblems(pack: LessonPack, item: LessonPack["items"][number], wh
   return problems;
 }
 
+function notesProblems(problems: string[], where: string, notes: PackItem["notes"]) {
+  if (notes === undefined) return;
+  if (!Array.isArray(notes)) {
+    problems.push(`${where} notes must be a list of cards`);
+    return;
+  }
+  if (notes.length > MAX_NOTE_CARDS) problems.push(`${where} has more than ${MAX_NOTE_CARDS} notes cards`);
+  notes.forEach((card, c) => {
+    const at = `${where} notes card ${c + 1}`;
+    if (typeof card !== "object" || card === null) {
+      problems.push(`${at} is not a card`);
+      return;
+    }
+    checkText(problems, `${at} title`, card.title, LIMITS.noteTitle);
+    if (!Array.isArray(card.lines)) {
+      problems.push(`${at} lines must be a list`);
+      return;
+    }
+    if (card.lines.length > MAX_NOTE_LINES) problems.push(`${at} has more than ${MAX_NOTE_LINES} lines`);
+    card.lines.forEach((line, l) => checkText(problems, `${at} line ${l + 1}`, line, LIMITS.noteLine));
+  });
+}
+
+function slideProblems(problems: string[], where: string, item: PackItem) {
+  const s = item.slide;
+  if (item.kind !== "slide") {
+    if (s !== undefined) problems.push(`${where} has slide content but is not a slide`);
+    return;
+  }
+  if (typeof s !== "object" || s === null) {
+    problems.push(`${where} is a slide with nothing to show`);
+    return;
+  }
+  checkText(problems, `${where} slide heading`, s.heading, LIMITS.slideHeading);
+  checkText(problems, `${where} slide subheading`, s.subheading, LIMITS.slideSubheading, false);
+  if (!Array.isArray(s.lines) || s.lines.length === 0) {
+    problems.push(`${where} is a slide with no lines`);
+    return;
+  }
+  if (s.lines.length > MAX_SLIDE_LINES) problems.push(`${where} slide has more than ${MAX_SLIDE_LINES} lines`);
+  s.lines.forEach((line, l) => checkText(problems, `${where} slide line ${l + 1}`, line, LIMITS.slideLine));
+  const parts: Array<[string, unknown]> = [["heading", s.heading], ["subheading", s.subheading], ...s.lines.map((l, i): [string, unknown] => [`line ${i + 1}`, l])];
+  for (const [what, text] of parts) {
+    if (typeof text === "string" && SLIDE_ANSWER_RE.test(text)) {
+      problems.push(`${where} slide ${what} carries an answer (→ or [brackets]) — the student would see it; answers go in the notes`);
+    }
+  }
+}
+
 /** Every problem with a pack, in plain language. Empty means it can be loaded. */
-export function validatePack(pack: LessonPack): string[] {
+export function validatePack(pack: LessonPack, opts: ValidateOptions = {}): string[] {
   const problems: string[] = [];
 
   let json = "";
@@ -146,6 +216,7 @@ export function validatePack(pack: LessonPack): string[] {
     return ["pack is not serialisable"];
   }
   if (json.length > MAX_PACK_JSON_BYTES) problems.push(`pack is larger than ${MAX_PACK_JSON_BYTES / 1024} KB`);
+  if (!opts.allowFlags && json.includes(FLAG_MARK)) problems.push("the lesson still has ⚑ marks to check — confirm or edit each one first");
 
   if (typeof pack.id !== "string" || !PACK_ID_RE.test(pack.id)) problems.push(`pack id "${pack.id}" is not a safe id`);
   checkText(problems, "title", pack.title, LIMITS.title);
@@ -228,11 +299,13 @@ export function validatePack(pack: LessonPack): string[] {
     else if (itemIds.has(item.id)) problems.push(`${where} id "${item.id}" is used twice`);
     else itemIds.add(item.id);
 
-    if (!["place", "sort", "gap", "match", "infogap"].includes(item.kind)) {
+    if (!["place", "sort", "gap", "match", "infogap", "slide", "talk"].includes(item.kind)) {
       problems.push(`${where} has unknown kind "${String(item.kind)}"`);
       return;
     }
     checkText(problems, `${where} prompt`, item.prompt, LIMITS.prompt);
+    notesProblems(problems, where, item.notes);
+    slideProblems(problems, where, item);
     checkText(problems, `${where} feedback`, item.feedback, LIMITS.feedback, false);
     checkText(problems, `${where} source`, item.source, LIMITS.source, false);
     if (item.minutes !== undefined && (!isNum(item.minutes) || item.minutes <= 0 || item.minutes > MAX_STAGE_MINUTES)) {
@@ -242,6 +315,12 @@ export function validatePack(pack: LessonPack): string[] {
       problems.push(`${where} uses unknown backdrop "${item.backdrop}"`);
     }
 
+    // A slide and a talking stage have nothing to drag, so nothing to judge.
+    if (item.kind === "slide" || item.kind === "talk") {
+      if (Array.isArray(item.pairs) && item.pairs.length) problems.push(`${where} is a ${item.kind} and can't have answers to drag`);
+      if (item.distractors?.length || item.reference !== undefined) problems.push(`${where} is a ${item.kind} and can't have objects`);
+      return;
+    }
     if (!Array.isArray(item.pairs) || item.pairs.length === 0) {
       problems.push(`${where} has no answers (zero pairs)`);
       return;
@@ -349,7 +428,7 @@ export function validatePack(pack: LessonPack): string[] {
         if (overlaps(zones[a], zones[b])) problems.push(`${where}: zones "${zones[a].id}" and "${zones[b].id}" overlap`);
       }
     }
-    if (item.kind === "place") return;
+    if (item.kind === "place" || item.kind === "slide" || item.kind === "talk") return;
 
     const geo = itemGeometry(pack, item);
     const count = itemObjectIds(item).length;
@@ -370,9 +449,9 @@ export function validatePack(pack: LessonPack): string[] {
 }
 
 /** Normalise then validate; throws PackValidationError if the pack must not be loaded. */
-export function loadValidPack(raw: unknown): LessonPack {
+export function loadValidPack(raw: unknown, opts: ValidateOptions = {}): LessonPack {
   const pack = normalizePack(raw);
-  const problems = validatePack(pack);
+  const problems = validatePack(pack, opts);
   if (problems.length > 0) throw new PackValidationError(problems);
   return pack;
 }

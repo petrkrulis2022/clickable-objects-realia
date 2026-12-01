@@ -337,3 +337,70 @@ test("a lesson's file, plan and results are served only at its link — knowing 
   assert.ok(!listing.includes(link.split("/").pop()!), "the list leaks a lesson's token");
   assert.ok(!listing.includes('"link":'), "the list carries a link field");
 });
+
+// --- Prompt 17: notes, slides, editing a saved lesson. ---
+
+test("editing a saved lesson keeps its link; without the link's token nobody can save over it; a flagged lesson is refused", async () => {
+  const first = await postPack({ pack: demoPackWithId("lesson-edit-1") });
+  const { link } = (await first.json()) as { link: string };
+  const token = link.split("/").pop()!;
+
+  const edited = demoPackWithId("lesson-edit-1");
+  edited.title = "Edited title";
+  assert.equal((await postPack({ pack: edited })).status, 409, "no token: an existing lesson is not replaced");
+  assert.equal((await postPack({ pack: edited, token: "x".repeat(16) })).status, 409, "a wrong token is refused");
+  const res = await postPack({ pack: edited, token });
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.equal(((await res.json()) as { link: string }).link, link, "the same link after an edit");
+  assert.equal(((await (await fetch(`${base}${link}`)).json()) as { title: string }).title, "Edited title");
+
+  const flagged = demoPackWithId("lesson-edit-2");
+  flagged.items[0].notes = [{ title: "Key", lines: ["1. → must ⚑ check"] }];
+  const refused = await postPack({ pack: flagged });
+  assert.equal(refused.status, 422);
+  assert.ok(((await refused.json()) as { problems: string[] }).problems.some((p) => /⚑/.test(p)));
+});
+
+test("the 1 December lesson runs first stage to last, and its notes reach the teacher alone — by every route", async () => {
+  const pack = loadValidPack(JSON.parse(readFileSync(join(PACKS, "conditionals-1-dec.json"), "utf8")));
+  assert.ok(pack.items.every((i) => (i.notes ?? []).length > 0), "notes on every stage, or this test means nothing");
+  // A line that is also on a slide is meant to be seen (an example both on her card and on the page).
+  const slideText = pack.items.flatMap((i) => (i.slide ? [i.slide.heading, i.slide.subheading ?? "", ...i.slide.lines] : [])).join("\n");
+  const noteLines = pack.items.flatMap((i) => (i.notes ?? []).flatMap((c) => c.lines)).filter((l) => l.length >= 24 && !slideText.includes(l));
+  assert.ok(noteLines.length > 100);
+
+  const code = "NOTES1";
+  const teacher = await loggingClient();
+  teacher.send({ type: "join", code, packId: "conditionals-1-dec" });
+  await teacher.waitFor((m) => m.type === "lesson");
+  const student = await loggingClient();
+  student.send({ type: "join", code });
+  await student.waitFor((m) => m.type === "state");
+
+  // Through every stage, the way `n` does it.
+  for (let i = 1; i < pack.items.length; i++) {
+    teacher.send({ type: "setActivity", packId: "conditionals-1-dec", itemIndex: i });
+    await student.waitFor((m) => m.type === "patch");
+  }
+
+  // Slides reach the student — that is their job.
+  for (const slide of pack.items.filter((i) => i.kind === "slide")) {
+    assert.ok(student.frames.some((f) => f.includes(JSON.stringify(slide.slide!.heading))), `the student never saw "${slide.slide!.heading}"`);
+  }
+  // Notes never do: no line, no card title, no field, no flag.
+  for (const frame of student.frames) {
+    assert.ok(!frame.includes('"notes"'), `student received notes: ${frame.slice(0, 200)}`);
+    assert.ok(!frame.includes("⚑"));
+    for (const line of noteLines) assert.ok(!frame.includes(JSON.stringify(line).slice(1, -1)), `student received a note line: ${line.slice(0, 60)}`);
+  }
+  const lesson = teacher.frames.find((f) => f.includes('"type":"lesson"'))!;
+  assert.ok(lesson.includes(JSON.stringify(pack.items[0].notes![1].lines[0]).slice(1, -1)), "the teacher's panel gets the notes");
+
+  // HTTP: the lesson list carries titles, never notes; the file itself is behind the teacher's link.
+  const listing = await (await fetch(`${base}/packs`)).text();
+  for (const line of noteLines) assert.ok(!listing.includes(JSON.stringify(line).slice(1, -1)), "the lesson list leaks a note");
+  assert.equal((await fetch(`${base}/packs/conditionals-1-dec`)).status, 404);
+
+  teacher.ws.close();
+  student.ws.close();
+});

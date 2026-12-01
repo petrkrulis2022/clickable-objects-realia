@@ -11,7 +11,7 @@
         background: #18181a;
         color: #f2f2f2;
       }
-      main { max-width: 820px; margin: 0 auto; padding: 32px 16px 80px; }
+      main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 80px; }
       h1 { font-size: 16px; }
       h2 { font-size: 15px; margin: 0 0 8px; }
       label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #9a9a9a; margin-bottom: 14px; }
@@ -100,7 +100,9 @@
       .co-preview-bin, .co-preview-slot { background: rgba(18,18,20,0.88); border: 1px dashed rgba(255,255,255,0.75); color: #fff; align-items: flex-start; font-weight: 600; }
       .co-preview-zone { border: 1px dashed rgba(255,255,255,0.75); }
       .co-preview-text { background: #fff; color: #111; justify-content: flex-start; text-align: left; padding: 4px 8px; font-size: 12px; }
-      .co-preview-gap { display: inline-block; min-width: 2em; border-bottom: 2px solid #111; color: #3a6ee8; font-weight: 700; text-align: center; margin: 0 2px; }
+      .co-preview-heading { background: #fff; color: #111; justify-content: flex-start; padding: 4px 8px; font-size: 16px; font-weight: 700; }
+      .co-preview-subheading { background: #fff; color: #333; justify-content: flex-start; padding: 4px 8px; font-size: 12px; font-style: italic; }
+      .co-preview .co-gap-mark, .co-preview-gap { display: inline-block; min-width: 2em; border-bottom: 2px solid #111; color: #3a6ee8; font-weight: 700; text-align: center; margin: 0 2px; }
 
       .co-picker { background: #1f1f22; border-radius: 10px; padding: 4px 14px 10px; margin-bottom: 14px; }
       .co-picker-line { border-top: 1px solid #2c2c30; padding: 8px 0; }
@@ -119,6 +121,34 @@
       .co-markdown table { border-collapse: collapse; margin: 8px 0; font-size: 13px; }
       .co-markdown th, .co-markdown td { border: 1px solid #3a3a3d; padding: 4px 8px; text-align: left; vertical-align: top; }
       .co-markdown code { background: #2a2a2d; padding: 0 4px; border-radius: 4px; }
+    
+      /* The lesson editor (docs/PRD.md, "17."). */
+      .co-stage-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
+      .co-stage-tools select { font: inherit; font-size: 12px; background: #2a2a2e; color: #eee; border: 1px solid #444; border-radius: 6px; padding: 3px 6px; }
+      .co-icon-btn { font: inherit; font-size: 13px; padding: 3px 9px; border-radius: 6px; border: 1px solid #444; background: #2a2a2e; color: #eee; cursor: pointer; }
+      .co-icon-btn:disabled { opacity: 0.4; cursor: default; }
+      .co-stage-fields { display: grid; grid-template-columns: 1fr 90px; gap: 8px; margin: 8px 0; }
+      .co-stage-fields input, .co-slide-edit input, .co-slide-edit textarea, .co-notes-edit input, .co-notes-edit textarea {
+        font: inherit; font-size: 14px; width: 100%; box-sizing: border-box; background: #151517; color: #f2f2f2; border: 1px solid #3a3a3e; border-radius: 6px; padding: 6px 8px;
+      }
+      .co-slide-edit { display: grid; gap: 6px; margin: 8px 0; }
+      .co-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+      @media (max-width: 900px) { .co-split { grid-template-columns: 1fr; } }
+      .co-notes-edit { margin-top: 10px; }
+      .co-notes-edit h4, .co-split h4 { margin: 6px 0; font-size: 12px; color: #9a9a9a; text-transform: uppercase; letter-spacing: 0.05em; }
+      .co-note-edit-card { border: 1px solid #333; border-radius: 8px; padding: 8px; margin-bottom: 8px; display: grid; gap: 6px; }
+      .co-note-edit-card textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
+      .co-mark-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .co-mark-say { color: #8fd0ff; }
+      .co-mark-answer { color: #ffc46b; }
+      .co-mark-msg { font-size: 12px; color: #ffc46b; }
+      .co-notes-preview { background: rgba(20,20,22,0.92); border-radius: 8px; padding: 10px; }
+      .co-flagbar { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #3a2f17; color: #ffd98a; }
+      .co-flagbar.co-clear { background: #1f3326; color: #bfe8c9; }
+      .co-talk-note { font-size: 13px; color: #9a9a9a; margin: 6px 0; }
+      .co-add-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+      .co-add-paste { display: grid; gap: 6px; margin: 6px 0 14px; }
+      .co-add-paste textarea { font: inherit; font-size: 13px; min-height: 90px; background: #151517; color: #f2f2f2; border: 1px solid #3a3a3e; border-radius: 6px; padding: 6px 8px; }
     </style>
   </head>
   <body>

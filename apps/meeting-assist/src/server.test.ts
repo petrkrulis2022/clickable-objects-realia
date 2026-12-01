@@ -210,3 +210,43 @@ test("approval: new cards come back silent and marked when there's no ElevenLabs
     await stop(server);
   }
 });
+
+test("my lesson plan: the PDF goes to the model as a document, its text is what lines are checked against, and nothing else is accepted", async () => {
+  const planText = readFileSync(join(import.meta.dirname, "fixtures", "lesson-plan-with-key.txt"), "utf8");
+  const model = {
+    title: "Third conditional",
+    stages: [
+      {
+        kind: "talk",
+        title: "Lead-in",
+        minutes: 5,
+        notes: [{ title: "Say", lines: ['Ask: "What would you have done?"', '"A sentence that is not in the plan."'] }],
+        slide: { heading: "", subheading: "", lines: [] },
+        gap: { sentences: [], bank: [] },
+      },
+    ],
+  };
+  const llm = scriptedLlm([{ text: JSON.stringify(model) }]);
+  const extractors = { ...noExtractors, extractPdf: async () => planText };
+  const server = createAssistServer({ llm, llmConfigured: true, model: "m", extractors, tts: null, newPackId: () => "lesson-plan-srv", log: () => {} });
+  const base = await start(server);
+  try {
+    const pdf = Buffer.from("%PDF-1.4 fake").toString("base64");
+    const res = await post(base, "/plan/draft", { product: "realia", mode: "lesson-plan", materials: [{ kind: "pdf", filename: "plan.pdf", base64: pdf }] });
+    assert.equal(res.status, 200, await res.clone().text());
+    const { draft } = (await res.json()) as { draft: { pack: { id: string; items: { notes: { lines: string[] }[] }[] }; flags: { check: number; notInPdf: number }; unchecked: boolean } };
+    assert.equal(draft.pack.id, "lesson-plan-srv");
+    assert.deepEqual(draft.flags, { check: 0, notInPdf: 1 });
+    assert.equal(draft.unchecked, false);
+    assert.ok(draft.pack.items[0].notes[0].lines[1].endsWith("⚑ not in your PDF"));
+    assert.deepEqual(llm.calls[0].content[0], { type: "document", base64: pdf });
+
+    const photo = await post(base, "/plan/draft", { product: "realia", mode: "lesson-plan", materials: [{ kind: "image", filename: "p.jpg", mediaType: "image/jpeg", base64: sentinelJpegBase64("X") }] });
+    assert.equal(photo.status, 400);
+    const empty = await post(base, "/plan/draft", { product: "realia", mode: "lesson-plan", materials: [] });
+    assert.equal(empty.status, 400);
+    assert.equal(llm.calls.length, 1, "refused requests never reach the model");
+  } finally {
+    await stop(server);
+  }
+});

@@ -3,7 +3,11 @@ import Anthropic from "@anthropic-ai/sdk";
 export type ImageMediaType = "image/jpeg" | "image/png" | "image/gif" | "image/webp";
 
 /** One piece of a prompt. Images exist only in memory, for the length of one request. */
-export type PromptBlock = { type: "text"; text: string } | { type: "image"; mediaType: ImageMediaType; base64: string };
+export type PromptBlock =
+  | { type: "text"; text: string }
+  | { type: "image"; mediaType: ImageMediaType; base64: string }
+  /** A PDF, sent whole so its tables and layout reach the model. In memory for one request, like images. */
+  | { type: "document"; base64: string };
 
 export interface JsonGenerationRequest {
   system: string;
@@ -49,6 +53,7 @@ function explain(err: unknown): Error {
 
 function toSdkBlock(block: PromptBlock): Anthropic.Beta.BetaContentBlockParam {
   if (block.type === "text") return { type: "text", text: block.text };
+  if (block.type === "document") return { type: "document", source: { type: "base64", media_type: "application/pdf", data: block.base64 } };
   return { type: "image", source: { type: "base64", media_type: block.mediaType, data: block.base64 } };
 }
 

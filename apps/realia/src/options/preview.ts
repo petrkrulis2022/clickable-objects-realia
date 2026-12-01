@@ -1,4 +1,5 @@
 import { resolveItem, type Card, type LessonPack, type StageObject } from "@realia/shared";
+import { fillTextObject } from "../shared/render";
 
 /**
  * A small, static picture of one activity as it will appear on the
@@ -32,15 +33,8 @@ export function renderStagePreview(pack: LessonPack, itemIndex: number): HTMLEle
       el.textContent = `${card.word}${card.audio ? "" : " 🔇"}`;
       el.title = card.audio ? card.translation : `${card.translation} — no recording yet`;
     } else if (o.kind === "text") {
-      for (const [i, part] of o.label.split(/\[(\d+)\]/).entries()) {
-        if (i % 2 === 0) el.appendChild(document.createTextNode(part));
-        else {
-          const mark = document.createElement("span");
-          mark.className = "co-preview-gap";
-          mark.textContent = part;
-          el.appendChild(mark);
-        }
-      }
+      // The stage's own text renderer, so a slide or a gap text previews exactly as it will show.
+      fillTextObject(document, el, o);
     } else {
       el.textContent = `${o.emoji ? `${o.emoji} ` : ""}${o.label}`;
     }
