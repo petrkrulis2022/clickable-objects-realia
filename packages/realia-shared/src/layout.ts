@@ -447,7 +447,7 @@ function resolveSlide(item: PackItem): StageObject[] {
     y += L.subH + L.gap;
   }
   s.lines.forEach((line, i) => {
-    objects.push(text(`slide:${item.id}:line-${i + 1}`, line, y, L.lineH, "text"));
+    objects.push(text(`slide:${item.id}:line-${i + 1}`, line, y, L.lineH, "line"));
     y += L.lineH + L.gap / 2;
   });
   return objects;

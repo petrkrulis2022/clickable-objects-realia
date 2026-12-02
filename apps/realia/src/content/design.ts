@@ -55,3 +55,6 @@ export const TEACHER_PANEL_WIDTH_PX = 280;
 export const TEACHER_PANEL_BG = "rgba(20,20,22,0.92)";
 /** The plan strip's one signal: a stage running long. Amber, never red — it is information, not an alarm. */
 export const PLAN_OVERRUN_COLOR = "#ffb84d";
+/** The lost ring on the teacher's stage edge (prompt 15): soft amber, never red. */
+export const LOST_RING_COLOR = "rgba(255,184,77,0.9)";
+export const LOST_RING_GLOW = "rgba(255,184,77,0.45)";

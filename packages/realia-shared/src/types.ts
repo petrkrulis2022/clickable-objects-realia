@@ -20,7 +20,7 @@ export type Role = "teacher" | "student";
  *  - slot: a labelled, always-visible zone that holds one object
  *  - text: a read-only block of text (a gap exercise's sentence)
  */
-export type ObjectVariant = "chip" | "bin" | "slot" | "text" | "heading" | "subheading";
+export type ObjectVariant = "chip" | "bin" | "slot" | "text" | "heading" | "subheading" | "line";
 
 export interface StageObject {
   id: string;
@@ -83,6 +83,13 @@ export interface RoomState {
   objects: Record<string, StageObject>;
   backdrop: Backdrop | null;
   activity: { packId: string; itemIndex: number } | null;
+  /**
+   * The lost button (docs/PRD.md, "15."): set for 20 seconds when the
+   * student taps it. Ordinary room state on the rev/patch path — but the
+   * teacher's only: the student's own view never carries it, so nothing
+   * on her screen changes, whatever the teacher does.
+   */
+  lost?: boolean;
 }
 
 // Messages are small and one-directional in intent: the client asks, the
@@ -94,7 +101,8 @@ export type ClientMessage =
   | { type: "drop"; id: string; zoneId: string | null }
   | { type: "reveal"; cardId: string; stage: 1 | 2 | 3 } // logged, not broadcast
   | { type: "setActivity"; packId: string; itemIndex: number } // teacher only
-  | { type: "mark"; itemIndex: number; verdict: "correct" | "retry" }; // teacher only
+  | { type: "mark"; itemIndex: number; verdict: "correct" | "retry" } // teacher only
+  | { type: "lost" }; // student only: "I'm lost" — no reason, no message
 
 export type ServerMessage =
   | { type: "state"; state: RoomState; yourRole: Role }
@@ -104,6 +112,8 @@ export type ServerMessage =
       changed: StageObject[];
       removed: string[];
       backdrop?: Backdrop | null;
+      /** Teacher only: the lost flag turned on or off. */
+      lost?: boolean;
     }
   /** To the dropper only. `feedback`, on a correct drop: the place sentence, or the item's feedback line. */
   | { type: "verdict"; id: string; zoneId: string; correct: boolean; feedback?: string }
@@ -135,7 +145,9 @@ export type LessonEvent =
       msSinceItemStart: number;
     }
   | { t: number; type: "reveal"; cardId: string; stage: 1 | 2 | 3; role: Role }
-  | { t: number; type: "mark"; index: number; verdict: "correct" | "retry" };
+  | { t: number; type: "mark"; index: number; verdict: "correct" | "retry" }
+  /** Logged like everything else; never counted, reported or shown to either person. */
+  | { t: number; type: "lost"; phase: "on" | "off" };
 
 // --- Lesson pack schema ---
 // The original format (docs/PRD.md, "The demo content pack") is still

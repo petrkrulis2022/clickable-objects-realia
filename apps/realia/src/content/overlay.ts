@@ -17,6 +17,8 @@ import {
   OBJECT_MIN_SIZE_PX,
   OBJECT_RADIUS_PX,
   OBJECT_SHADOW,
+  LOST_RING_COLOR,
+  LOST_RING_GLOW,
   REVEAL_MS,
   SCRIM_COLOR,
   SCRIM_FEATHER_PX,
@@ -40,6 +42,31 @@ const CSS = `
   .co-stage {
     position: absolute;
     overflow: visible;
+    border-radius: 14px;
+    /* The lost ring fades out slowly, so it never snaps off like an alarm. */
+    transition: box-shadow 900ms ease-out;
+  }
+  /* Teacher only: the student tapped "?" — a soft amber ring round the stage. No sound, no text. */
+  .co-stage.co-lost {
+    box-shadow: 0 0 0 4px ${LOST_RING_COLOR}, 0 0 28px 8px ${LOST_RING_GLOW};
+    transition: box-shadow 200ms ease-in;
+  }
+  /* Student only: the lost button. One circle, outside the stage, always the same. */
+  .co-lost-btn {
+    position: fixed;
+    right: 20px;
+    bottom: 104px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid #1a1a1a;
+    background: #fff;
+    color: #111;
+    font: 700 22px/1 ${SYSTEM_FONT_STACK};
+    box-shadow: ${OBJECT_SHADOW};
+    cursor: pointer;
+    pointer-events: auto;
+    z-index: 3;
   }
   .co-scrim {
     position: absolute;
@@ -184,7 +211,9 @@ const CSS = `
   .co-object[data-kind="text"].co-text-long { font-size: ${GAP_TEXT_FONT_SIZE_PX - 3}px; line-height: 1.4; }
   /* A slide: a heading, an optional subheading, then its lines. */
   .co-object[data-variant="heading"] { font-size: ${SLIDE_HEADING_FONT_SIZE_PX}px; font-weight: 700; line-height: 1.2; display: flex; align-items: center; }
-  .co-object[data-variant="subheading"] { font-size: ${GAP_TEXT_FONT_SIZE_PX}px; font-style: italic; color: #333; display: flex; align-items: center; }
+  .co-object[data-variant="subheading"] { font-size: ${GAP_TEXT_FONT_SIZE_PX}px; font-style: italic; color: #333; display: flex; align-items: center; padding: 0 12px; }
+  .co-object[data-variant="line"] { font-size: ${GAP_TEXT_FONT_SIZE_PX - 1}px; line-height: 1.2; display: flex; align-items: center; justify-content: flex-start; text-align: left; padding: 0 12px; }
+  .co-object[data-variant="line"].co-text-long { font-size: ${GAP_TEXT_FONT_SIZE_PX - 4}px; line-height: 1.15; }
   .co-gap-mark {
     display: inline-block;
     min-width: 2.2em;
@@ -235,6 +264,10 @@ export interface OverlayHandle {
   playReveal(): void;
   /** Reserves space on the left for the teacher panel so the stage never overlaps it. */
   setLeftInset(px: number): void;
+  /** Teacher only: the soft amber ring while the student's lost flag is on. */
+  setLostRing(on: boolean): void;
+  /** Student only: the "?" button. Its look never changes, whatever happens after a tap. */
+  showLostButton(onTap: () => void): void;
   onResize(cb: (stage: StageRect) => void): void;
   destroy(): void;
 }
@@ -333,7 +366,7 @@ export function mountOverlay(): OverlayHandle {
 
     if (obj.kind === "text") {
       fillTextObject(document, el, obj);
-      if (obj.label.length > 220) el.classList.add("co-text-long");
+      if (obj.label.length > (obj.variant === "line" ? 90 : 220)) el.classList.add("co-text-long");
       return el;
     }
 
@@ -524,6 +557,17 @@ export function mountOverlay(): OverlayHandle {
     setCardPeerProgress,
     playReveal,
     setLeftInset,
+    setLostRing: (on) => stageEl.classList.toggle("co-lost", on),
+    showLostButton: (onTap) => {
+      if (root.querySelector(".co-lost-btn")) return;
+      const b = document.createElement("button");
+      b.className = "co-lost-btn";
+      b.textContent = "?";
+      b.title = "I'm lost";
+      b.setAttribute("aria-label", "I'm lost");
+      b.addEventListener("click", onTap);
+      layer.appendChild(b);
+    },
     onResize: (cb) => resizeCbs.push(cb),
     destroy: () => {
       window.removeEventListener("resize", recomputeStage);

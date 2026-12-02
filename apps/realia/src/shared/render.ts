@@ -66,7 +66,7 @@ export function renderNotes(doc: DocLike, notes: NoteCard[]): HTMLElement {
 
 /** The content of a read-only text object on the stage: a gap text's [n] become gap marks; a slide line is plain. */
 export function fillTextObject(doc: DocLike, el: HTMLElement, obj: Pick<StageObject, "label" | "variant">) {
-  if (obj.variant === "heading" || obj.variant === "subheading") {
+  if (obj.variant === "heading" || obj.variant === "subheading" || obj.variant === "line") {
     el.appendChild(doc.createTextNode(obj.label));
     return;
   }

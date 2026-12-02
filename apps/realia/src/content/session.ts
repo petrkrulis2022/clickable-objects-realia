@@ -76,6 +76,9 @@ export function startSession(code: string): Session {
           drag.setMyRole(msg.yourRole);
           overlay.setBackdrop(msg.state.backdrop);
           overlay.setObjects(objects);
+          // The lost button is the student's; the ring is the teacher's. Neither sees the other's half.
+          if (msg.yourRole === "student") overlay.showLostButton(() => client.send({ type: "lost" }));
+          else overlay.setLostRing(msg.state.lost === true);
           console.log("[realia] joined room", code, "as", msg.yourRole);
           break;
         case "lesson":
@@ -86,6 +89,7 @@ export function startSession(code: string): Session {
         case "patch":
           drag.applyRemotePatch(msg.changed, msg.removed);
           if (msg.backdrop !== undefined) overlay.setBackdrop(msg.backdrop);
+          if (msg.lost !== undefined) overlay.setLostRing(msg.lost); // only ever sent to the teacher
           break;
         case "peer":
           console.log("[realia] peer", msg.role, msg.connected ? "connected" : "disconnected");

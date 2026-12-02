@@ -9,12 +9,14 @@ import { createPackStore, PackStoreError } from "./packs.js";
 import { buildSeed, renderReport, type SeedData } from "./report.js";
 import {
   applyDrop,
+  applyLost,
   applyMark,
   applyMove,
   applyReveal,
   applySetActivity,
   broadcast,
   joinRoom,
+  LOST_MS,
   leaveRoom,
   seedInitialItem,
   sendLesson,
@@ -37,6 +39,8 @@ export interface RelayOptions {
   port: number;
   dirs: RelayDirs;
   log?: (message: string) => void;
+  /** How long the lost flag stays on. Tests shorten it. */
+  lostMs?: number;
 }
 
 /**
@@ -333,6 +337,12 @@ export function createRelay(opts: RelayOptions) {
         case "mark": {
           const event = applyMark(session.role, msg.itemIndex, msg.verdict);
           if (event) events.append(session.code, event);
+          break;
+        }
+        case "lost": {
+          const code = session.code;
+          const event = applyLost(session.room, session.role, opts.lostMs ?? LOST_MS, (off) => events.append(code, off));
+          if (event) events.append(code, event);
           break;
         }
         default:

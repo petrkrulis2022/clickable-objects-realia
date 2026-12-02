@@ -18,6 +18,8 @@ import type { WebSocket } from "ws";
 // One second of silence clears the soft lock even if the holder never
 // sends an explicit drop (crash, closed laptop lid, etc).
 const SILENCE_LOCK_MS = 1000;
+/** How long the teacher's edge glows after the student taps the lost button. */
+export const LOST_MS = 20_000;
 
 interface Placement {
   zoneId: string;
@@ -44,6 +46,8 @@ export interface Room {
   currentItem: PackItem | null;
   /** An infogap's reveal has happened. It fires once per item. */
   completed: boolean;
+  /** Turns the lost flag off after LOST_MS. */
+  lostTimer: NodeJS.Timeout | null;
 }
 
 const rooms = new Map<string, Room>();
@@ -53,7 +57,7 @@ function isOpen(ws: WebSocket | undefined): ws is WebSocket {
 }
 
 function emptyState(code: string): RoomState {
-  return { code, rev: 0, objects: {}, backdrop: null, activity: null };
+  return { code, rev: 0, objects: {}, backdrop: null, activity: null, lost: false };
 }
 
 /** Joins `code`, creating the room if needed. `wasCreated` tells the caller to seed it and log a session-start event. */
@@ -77,6 +81,7 @@ export function joinRoom(
       pack: null,
       currentItem: null,
       completed: false,
+      lostTimer: null,
     };
     rooms.set(code, room);
     wasCreated = true;
@@ -109,6 +114,7 @@ export function leaveRoom(room: Room, role: Role): boolean {
   if (!isOpen(room.connections.teacher) && !isOpen(room.connections.student)) {
     room.ended = true;
     for (const t of room.lockTimers.values()) clearTimeout(t);
+    if (room.lostTimer) clearTimeout(room.lostTimer);
     rooms.delete(room.state.code);
     return true;
   }
@@ -172,7 +178,33 @@ export function stateFor(room: Room, role: Role): RoomState {
     const view = viewFor(room, obj, role);
     if (view) objects[obj.id] = view;
   }
-  return { ...room.state, objects };
+  const state: RoomState = { ...room.state, objects };
+  if (role !== "teacher") delete state.lost; // the student never learns what her button did
+  return state;
+}
+
+/**
+ * The lost button. A tap from the student sets the room's lost flag for
+ * `durationMs`; a tap while it is set does nothing. The flag goes to the
+ * teacher alone, on the patch path. Nothing is counted: the event log
+ * records it like everything else, and the report never reads it.
+ * Returns the "on" event; `onOff` gets the "off" event when it ends.
+ */
+export function applyLost(room: Room, role: Role, durationMs: number, onOff: (e: LessonEvent) => void): LessonEvent | null {
+  if (role !== "student" || room.state.lost) return null;
+  const sendFlag = () => {
+    room.state.rev += 1;
+    send(room.connections.teacher, { type: "patch", rev: room.state.rev, changed: [], removed: [], lost: room.state.lost });
+  };
+  room.state.lost = true;
+  sendFlag();
+  room.lostTimer = setTimeout(() => {
+    room.lostTimer = null;
+    room.state.lost = false;
+    sendFlag();
+    onOff({ t: Date.now(), type: "lost", phase: "off" });
+  }, durationMs);
+  return { t: Date.now(), type: "lost", phase: "on" };
 }
 
 /** Sends one patch to each connected role, built for that role. A role with nothing visible in it gets nothing. */

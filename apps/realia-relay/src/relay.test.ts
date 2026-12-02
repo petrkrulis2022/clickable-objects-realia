@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import WebSocket from "ws";
@@ -27,6 +27,7 @@ before(async () => {
     port: 0,
     dirs: { bundledPacks: PACKS, customPacks: join(tmp, "custom"), reports: join(tmp, "reports"), rooms: join(tmp, "rooms") },
     log: () => {},
+    lostMs: 400, // the lost flag, shortened from 20s for the test
   });
   const port = await relay.listen();
   base = `http://localhost:${port}`;
@@ -403,4 +404,53 @@ test("the 1 December lesson runs first stage to last, and its notes reach the te
 
   teacher.ws.close();
   student.ws.close();
+});
+
+// --- Prompt 15: the lost button. ---
+
+test("the lost button: the teacher's edge glows at once and fades on time; the student sees nothing either way; nothing is counted", async () => {
+  const code = "QBTN01"; // not "LOST…": the seed carries the room code
+  const teacher = await loggingClient();
+  teacher.send({ type: "join", code, packId: "demo-modals" });
+  await teacher.waitFor((m) => m.type === "lesson");
+  const student = await loggingClient();
+  student.send({ type: "join", code });
+  await student.waitFor((m) => m.type === "state");
+  await new Promise((r) => setTimeout(r, 50));
+  const studentFramesBefore = student.frames.length;
+
+  teacher.send({ type: "lost" }); // only the student has the button
+  await new Promise((r) => setTimeout(r, 80));
+  assert.ok(!teacher.frames.some((f) => f.includes('"lost":true')), "a teacher's 'lost' is ignored");
+
+  const tapped = Date.now();
+  student.send({ type: "lost" });
+  await teacher.waitFor((m) => m.type === "patch" && m.lost === true);
+  assert.ok(Date.now() - tapped < 300, "the edge glows within 300ms");
+  student.send({ type: "lost" }); // again, while it is on: nothing
+  await teacher.waitFor((m) => m.type === "patch" && m.lost === false, 2000);
+  const elapsed = Date.now() - tapped;
+  assert.ok(elapsed >= 380, `it fades on time, not early (${elapsed}ms)`);
+  assert.equal(teacher.frames.filter((f) => f.includes('"lost":true')).length, 1, "a second tap while on does nothing");
+
+  // The student's own screen: not one frame because of her tap, and no flag in anything she was sent.
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(student.frames.length, studentFramesBefore, "the student received something because of her tap");
+  assert.ok(student.frames.every((f) => !f.includes('"lost"')));
+
+  teacher.ws.close();
+  student.ws.close();
+  await waitUntil(() => relay.reportTokenFor(code));
+  // Logged like everything else…
+  const log = readdirSync(join(tmp, "rooms"))
+    .filter((f) => f.includes(code))
+    .map((f) => readFileSync(join(tmp, "rooms", f), "utf8"))
+    .join("");
+  assert.equal(log.match(/"type":"lost","phase":"on"/g)?.length, 1);
+  assert.equal(log.match(/"type":"lost","phase":"off"/g)?.length, 1);
+  // …and never surfaced: not in the report, not in the seed.
+  const html = await (await fetch(`${base}/r/${code}/${relay.reportTokenFor(code)}`)).text();
+  assert.ok(!/lost/i.test(html), "the report mentions the lost button");
+  const seed = await (await fetch(`${base}${relay.linkFor("demo-modals")}/seed`)).text();
+  assert.ok(!/lost/i.test(seed), "the seed mentions the lost button");
 });
