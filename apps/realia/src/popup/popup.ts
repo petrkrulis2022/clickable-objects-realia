@@ -19,8 +19,11 @@ const joinInput = document.getElementById("join-input") as HTMLInputElement;
 const joinBtn = document.getElementById("join-btn")!;
 const statusEl = document.getElementById("status")!;
 
+const leaveBtn = document.getElementById("leave-btn") as HTMLButtonElement | null;
+
 function render(code: string | undefined) {
   codeDisplay.textContent = code ?? "—";
+  if (leaveBtn) leaveBtn.hidden = !code;
   statusEl.textContent = code
     ? "Open a Google Meet call — this device joins that room automatically."
     : "Create a room, or join one with a code from your teacher.";
@@ -31,6 +34,12 @@ chrome.storage.local.get(STORAGE_KEY, (result) => render(result[STORAGE_KEY]));
 createBtn.addEventListener("click", () => {
   const code = randomCode();
   chrome.storage.local.set({ [STORAGE_KEY]: code }, () => render(code));
+});
+
+// Leaving takes the stage off this device's Meet at once — the content script
+// sees the code go and tears the session down. No reload, so a call stays up.
+leaveBtn?.addEventListener("click", () => {
+  chrome.storage.local.remove(STORAGE_KEY, () => render(undefined));
 });
 
 joinBtn.addEventListener("click", () => {

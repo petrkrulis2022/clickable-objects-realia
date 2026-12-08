@@ -1,0 +1,155 @@
+{
+  "id": "a2-introducing-yourself-demo",
+  "title": "A2 – Introducing yourself at work (demo)",
+  "translationLang": "cs",
+  "scenery": [],
+  "draggables": [
+    {
+      "id": "work-for-in--for",
+      "label": "for"
+    },
+    {
+      "id": "work-for-in--at",
+      "label": "at"
+    },
+    {
+      "id": "work-for-in--in",
+      "label": "in"
+    },
+    {
+      "id": "work-for-in--of",
+      "label": "of"
+    },
+    {
+      "id": "work-for-in--a",
+      "label": "a"
+    },
+    {
+      "id": "job-responsible--an",
+      "label": "an"
+    },
+    {
+      "id": "job-responsible--for",
+      "label": "for"
+    },
+    {
+      "id": "job-responsible--a",
+      "label": "a"
+    },
+    {
+      "id": "job-responsible--of",
+      "label": "of"
+    },
+    {
+      "id": "for-since--for",
+      "label": "for"
+    },
+    {
+      "id": "for-since--since",
+      "label": "since"
+    },
+    {
+      "id": "for-since--ago",
+      "label": "ago"
+    },
+    {
+      "id": "for-since--of",
+      "label": "of"
+    }
+  ],
+  "zones": [
+    {
+      "id": "work-for-in--g1",
+      "label": "1"
+    },
+    {
+      "id": "work-for-in--g2",
+      "label": "2"
+    },
+    {
+      "id": "job-responsible--g1",
+      "label": "1"
+    },
+    {
+      "id": "job-responsible--g2",
+      "label": "2"
+    },
+    {
+      "id": "for-since--g1",
+      "label": "1"
+    },
+    {
+      "id": "for-since--g2",
+      "label": "2"
+    }
+  ],
+  "backdrops": {},
+  "sentenceTemplate": "",
+  "cards": [],
+  "items": [
+    {
+      "id": "work-for-in",
+      "kind": "gap",
+      "prompt": "I work [1] Siemens, but I work [2] logistics.",
+      "pairs": [
+        {
+          "objectId": "work-for-in--for",
+          "zoneId": "work-for-in--g1"
+        },
+        {
+          "objectId": "work-for-in--at",
+          "zoneId": "work-for-in--g1"
+        },
+        {
+          "objectId": "work-for-in--in",
+          "zoneId": "work-for-in--g2"
+        }
+      ],
+      "distractors": [
+        "work-for-in--of",
+        "work-for-in--a"
+      ],
+      "minutes": 1
+    },
+    {
+      "id": "job-responsible",
+      "kind": "gap",
+      "prompt": "I'm [1] engineer, and I'm responsible [2] the team.",
+      "pairs": [
+        {
+          "objectId": "job-responsible--an",
+          "zoneId": "job-responsible--g1"
+        },
+        {
+          "objectId": "job-responsible--for",
+          "zoneId": "job-responsible--g2"
+        }
+      ],
+      "distractors": [
+        "job-responsible--a",
+        "job-responsible--of"
+      ],
+      "minutes": 1
+    },
+    {
+      "id": "for-since",
+      "kind": "gap",
+      "prompt": "I've worked here [1] six years. She's worked here [2] 2019.",
+      "pairs": [
+        {
+          "objectId": "for-since--for",
+          "zoneId": "for-since--g1"
+        },
+        {
+          "objectId": "for-since--since",
+          "zoneId": "for-since--g2"
+        }
+      ],
+      "distractors": [
+        "for-since--ago",
+        "for-since--of"
+      ],
+      "minutes": 1
+    }
+  ]
+}
