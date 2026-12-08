@@ -7,6 +7,7 @@ import {
   exportDeckJson,
   getDeck,
   importDeckJson,
+  selectDeckForCalls,
   listDecks,
   saveDeck,
 } from "./decks";
@@ -155,13 +156,22 @@ export function mountEditor(root: HTMLElement) {
   function importFile() {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = "application/json";
+    input.accept = "application/json,.json,.txt";
     input.addEventListener("change", async () => {
       const file = input.files?.[0];
       if (!file) return;
       const text = await file.text();
-      const deck = importDeckJson(text);
+      let deck: Deck;
+      try {
+        deck = importDeckJson(text);
+      } catch (err) {
+        // Nothing is saved from a file that wouldn't render.
+        alert(`Couldn't import "${file.name}": ${err instanceof Error ? err.message : String(err)}`);
+        return;
+      }
       await saveDeck(deck);
+      // An imported private deck becomes the one the layer shows on the next call.
+      if (deck.visibility === "private") await selectDeckForCalls(deck.id);
       await refreshSidebar();
       await selectDeck(deck.id);
     });

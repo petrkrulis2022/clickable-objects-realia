@@ -1,9 +1,14 @@
+import { cardNarrative, type Segment } from "./narrative";
 import type { Card, Debrief, Deck, LayerPrefs } from "@vennmeet/shared";
 import {
   CARD_TEXT_SIZE_PX,
   CARD_TEXT_WEIGHT,
   CARD_TEXT_LINE_HEIGHT,
   CARD_TEXT_COLOR,
+  NARRATIVE_COLOR,
+  ANSWER_COLOR,
+  CUE_COLOR,
+  NARRATIVE_WEIGHT,
   CARD_TITLE_FONT_SIZE_PX,
   CARD_TITLE_COLOR,
   CARD_TITLE_LETTER_SPACING,
@@ -28,7 +33,11 @@ import {
 } from "./design";
 
 const CSS = `
-  :host { all: initial; }
+  :host {
+    all: initial;
+    /* the narrative colour token (design.ts) */
+    --venn-narrative: ${NARRATIVE_COLOR};
+  }
   .venn-root {
     position: fixed;
     inset: 0;
@@ -41,7 +50,13 @@ const CSS = `
     position: absolute;
     box-sizing: border-box;
     width: ${PRIVATE_DOCK_WIDTH_PX}px;
-    max-height: ${PRIVATE_DOCK_MAX_VH_FRACTION * 100}vh;
+    max-width: calc(100vw - 24px);
+    height: ${PRIVATE_DOCK_MAX_VH_FRACTION * 100}vh;
+    max-height: 90vh;
+    min-width: 320px;
+    min-height: 140px;
+    /* Drag the bottom-right corner to resize, like any window. */
+    resize: both;
     background: ${PANEL_BG};
     border-radius: ${PANEL_RADIUS_PX}px;
     box-shadow: ${PANEL_SHADOW};
@@ -56,8 +71,12 @@ const CSS = `
   .venn-panel[data-dock="right"] { top: 15vh; right: 24px; }
 
   .venn-panel.venn-collapsed {
-    width: ${COLLAPSE_TAB_PX}px;
-    height: ${COLLAPSE_TAB_PX}px;
+    /* !important: beats the size the user dragged the panel to, which is set inline. */
+    width: ${COLLAPSE_TAB_PX}px !important;
+    height: ${COLLAPSE_TAB_PX}px !important;
+    min-width: 0;
+    min-height: 0;
+    resize: none;
     max-height: none;
     border-radius: 8px;
     cursor: pointer;
@@ -68,6 +87,7 @@ const CSS = `
 
   .venn-tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     padding: 8px 10px 0;
     flex-shrink: 0;
@@ -85,6 +105,8 @@ const CSS = `
   .venn-tab.venn-tab-active { color: ${SHARED_ACCENT_COLOR}; background: rgba(124,92,255,0.12); }
 
   .venn-body {
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding: 10px;
     display: flex;
@@ -114,6 +136,9 @@ const CSS = `
     color: ${CARD_TEXT_COLOR};
   }
   .venn-card-list { margin: 0; padding-left: 18px; }
+  .venn-narrative { color: var(--venn-narrative); font-weight: ${NARRATIVE_WEIGHT}; }
+  .venn-answer { color: ${ANSWER_COLOR}; font-weight: 700; }
+  .venn-cue { color: ${CUE_COLOR}; font-weight: 800; letter-spacing: 0.02em; }
   .venn-card-list li { font-weight: ${CARD_TEXT_WEIGHT}; line-height: ${CARD_TEXT_LINE_HEIGHT}; color: ${CARD_TEXT_COLOR}; }
 
   .venn-checklist-item {
@@ -160,23 +185,41 @@ const CSS = `
     flex-shrink: 0;
   }
 
+  /* The title bar: the whole strip across the top is the handle, as on any window. */
   .venn-drag-handle {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    width: 20px;
-    height: 20px;
-    border-radius: 5px;
-    border: none;
-    background: rgba(255,255,255,0.08);
-    color: #ccc;
-    font-size: 12px;
-    line-height: 20px;
-    text-align: center;
-    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 130px 0 12px; /* room on the right for End session and collapse */
     flex-shrink: 0;
+    background: rgba(255,255,255,0.07);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    color: #b8b8b8;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    cursor: grab;
+    user-select: none;
     touch-action: none;
   }
+  .venn-drag-handle:hover { background: rgba(255,255,255,0.11); }
+
+  /* Marks the bottom-right corner, where the browser's own resize grip
+     sits but is nearly invisible on a dark panel. Purely a marker: it
+     lets the pointer through, so the real grip underneath does the work. */
+  .venn-resize-grip {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    background:
+      linear-gradient(135deg, transparent 45%, rgba(255,255,255,0.55) 45%, rgba(255,255,255,0.55) 55%, transparent 55%),
+      linear-gradient(135deg, transparent 70%, rgba(255,255,255,0.55) 70%, rgba(255,255,255,0.55) 80%, transparent 80%);
+  }
+  .venn-panel.venn-collapsed .venn-resize-grip { display: none; }
   .venn-drag-handle.venn-dragging { cursor: grabbing; }
   .venn-panel.venn-collapsed .venn-drag-handle { display: none; }
 
@@ -249,6 +292,8 @@ export interface LayerHandle {
   onCollapseChange(cb: (collapsed: boolean) => void): void;
   /** Fires once per drag, when the user releases the drag handle — the new position, in viewport pixels. */
   onPositionChange(cb: (pos: { x: number; y: number }) => void): void;
+  /** Fires after the user resizes the panel by its corner — the new size, in pixels. */
+  onSizeChange(cb: (size: { w: number; h: number }) => void): void;
   /** Hides the layer entirely, collapsed tab included, independent of collapse state — for screen share (docs/SPEC-VENNMEET.md, "3. Hide on screen share"). */
   setSharing(sharing: boolean): void;
   /** Called when the teacher/user clicks "End session" — the debrief prompt's trigger (docs/SPEC-VENNMEET.md, "6. Minutes, debrief and onboarding"). */
@@ -256,7 +301,22 @@ export interface LayerHandle {
   destroy(): void;
 }
 
+/** Fills `el` with text, wrapping narrative (what she reads out) in its own span. Text only, never HTML. */
+function fillSpoken(el: HTMLElement, segments: Segment[]) {
+  for (const seg of segments) {
+    if (!seg.spoken && !seg.answer && !seg.cue) {
+      el.appendChild(document.createTextNode(seg.text));
+      continue;
+    }
+    const span = document.createElement("span");
+    span.className = seg.cue ? "venn-cue" : seg.answer ? "venn-answer" : "venn-narrative";
+    span.textContent = seg.text;
+    el.appendChild(span);
+  }
+}
+
 function renderCard(card: Card): HTMLElement {
+  const spoken = cardNarrative(card);
   const el = document.createElement("div");
   el.className = "venn-card";
   if (card.kind === "decision" || card.kind === "action") el.classList.add("venn-shared");
@@ -266,7 +326,7 @@ function renderCard(card: Card): HTMLElement {
       if (card.title) el.appendChild(titleEl(card.title));
       const text = document.createElement("div");
       text.className = "venn-card-text";
-      text.textContent = card.text;
+      fillSpoken(text, spoken[0]);
       el.appendChild(text);
       break;
     }
@@ -274,11 +334,11 @@ function renderCard(card: Card): HTMLElement {
       el.appendChild(titleEl(card.title));
       const ul = document.createElement("ul");
       ul.className = "venn-card-list";
-      for (const line of card.lines) {
+      card.lines.forEach((_, i) => {
         const li = document.createElement("li");
-        li.textContent = line;
+        fillSpoken(li, spoken[i]);
         ul.appendChild(li);
-      }
+      });
       el.appendChild(ul);
       break;
     }
@@ -294,7 +354,7 @@ function renderCard(card: Card): HTMLElement {
         box.textContent = item.done ? "✓" : "";
         const label = document.createElement("div");
         label.className = "venn-card-line";
-        label.textContent = item.text;
+        fillSpoken(label, spoken[i]);
         row.append(box, label);
         el.appendChild(row);
       });
@@ -318,7 +378,7 @@ function renderCard(card: Card): HTMLElement {
       el.appendChild(titleEl(card.title));
       const text = document.createElement("div");
       text.className = "venn-card-text";
-      text.textContent = card.text;
+      fillSpoken(text, spoken[0]);
       el.appendChild(text);
       break;
     }
@@ -401,11 +461,16 @@ export function mountLayer(): LayerHandle {
   // screen, not just the three dock presets). A dedicated handle
   // rather than the whole panel, so dragging never fights with
   // clicking a tab, a checklist item, or the collapse button.
-  const dragHandle = document.createElement("button");
+  const dragHandle = document.createElement("div");
   dragHandle.className = "venn-drag-handle";
-  dragHandle.textContent = "⠿";
-  dragHandle.title = "Drag to move";
-  panel.appendChild(dragHandle);
+  dragHandle.textContent = "⠿  Venn — drag here to move · corner ◢ to resize";
+  dragHandle.title = "Drag to move · drag the bottom-right corner to resize";
+  panel.prepend(dragHandle);
+
+  const resizeGrip = document.createElement("div");
+  resizeGrip.className = "venn-resize-grip";
+  resizeGrip.title = "Drag to resize";
+  panel.appendChild(resizeGrip);
 
   const endSessionBtn = document.createElement("button");
   endSessionBtn.className = "venn-end-session-btn";
@@ -533,6 +598,20 @@ export function mountLayer(): LayerHandle {
 
   let dragOffset: { x: number; y: number } | null = null;
 
+  // Remember the size the user drags the corner to. The browser's own
+  // resize sets an inline width/height, so only those count — not the
+  // panel growing or shrinking on its own, and not the collapsed tab.
+  let sizeCb: ((size: { w: number; h: number }) => void) | null = null;
+  let sizeTimer: ReturnType<typeof setTimeout> | undefined;
+  new ResizeObserver(() => {
+    if (panel.classList.contains("venn-collapsed") || !panel.style.width) return;
+    clearTimeout(sizeTimer);
+    sizeTimer = setTimeout(() => {
+      const rect = panel.getBoundingClientRect();
+      sizeCb?.({ w: Math.round(rect.width), h: Math.round(rect.height) });
+    }, 400);
+  }).observe(panel);
+
   dragHandle.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
     const rect = panel.getBoundingClientRect();
@@ -565,9 +644,12 @@ export function mountLayer(): LayerHandle {
     followUp.input.value = "";
     debriefOverlay.classList.add("venn-open");
   });
+  // Ending the session folds the panel away to its small tab, whichever
+  // button closes the debrief. One click on the tab brings it back.
   skipBtn.addEventListener("click", () => {
     debriefOverlay.classList.remove("venn-open");
     endSessionCb?.(null);
+    setCollapsed(true);
   });
   saveBtn.addEventListener("click", () => {
     debriefOverlay.classList.remove("venn-open");
@@ -577,11 +659,14 @@ export function mountLayer(): LayerHandle {
       followUp: followUp.input.value,
       at: new Date().toISOString(),
     });
+    setCollapsed(true);
   });
 
   function setDeck(deck: Deck) {
+    // The same deck again (a ticked box, an edit) keeps its tab; a different deck starts at the first.
+    const sameDeck = currentDeck?.id === deck.id;
     currentDeck = deck;
-    currentSectionIndex = 0;
+    currentSectionIndex = sameDeck ? Math.min(currentSectionIndex, Math.max(0, deck.sections.length - 1)) : 0;
     renderTabs();
     renderSection();
   }
@@ -592,6 +677,10 @@ export function mountLayer(): LayerHandle {
 
   function setPrefs(prefs: LayerPrefs) {
     if (prefs.posPx) applyPosition(prefs.posPx);
+    if (prefs.sizePx) {
+      panel.style.width = `${prefs.sizePx.w}px`;
+      panel.style.height = `${prefs.sizePx.h}px`;
+    }
     else panel.dataset.dock = prefs.dock;
     panel.dataset.size = prefs.size;
     panel.style.opacity = String(prefs.opacity);
@@ -612,6 +701,9 @@ export function mountLayer(): LayerHandle {
     },
     onPositionChange: (cb) => {
       positionCb = cb;
+    },
+    onSizeChange: (cb) => {
+      sizeCb = cb;
     },
     setSharing,
     onEndSession: (cb) => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDecksFromTemplate, exportDeckJson, importDeckJson } from "./decks";
+import { createDecksFromTemplate, DeckImportError, exportDeckJson, importDeckJson } from "./decks";
 import { TEMPLATES } from "../templates/index";
 
 test("all eight templates load", () => {
@@ -69,4 +69,46 @@ test("export then import is identical (content, not volatile ids/timestamps)", (
 
   // Ids are regenerated so importing twice never collides with the original.
   assert.notEqual(imported.id, original.id);
+});
+
+// --- Importing a deck written by hand (or by an assistant). ---
+
+const HAND_WRITTEN = JSON.stringify({
+  name: "Conditionals — 1 Dec",
+  sections: [
+    {
+      title: "3rd cond",
+      cards: [
+        { kind: "note", title: "Say", text: "If I had known, I would have come." },
+        { kind: "list", title: "Exercise", lines: ["1. If she had left earlier… → had left / would have caught"] },
+        { kind: "checklist", title: "Steps", items: ["Lead-in", { text: "Form", done: false }] },
+        { kind: "phrase", text: "Take a moment." },
+      ],
+    },
+    { title: "Talk", cards: [{ kind: "list", title: "Questions", lines: ["What would you have done?"] }] },
+  ],
+});
+
+test("a hand-written deck imports as a private deck, with fresh ids and checklist strings accepted", () => {
+  const deck = importDeckJson(HAND_WRITTEN);
+  assert.equal(deck.visibility, "private");
+  assert.equal(deck.template, "imported");
+  assert.equal(deck.sections.length, 2);
+  assert.ok(deck.sections.every((s) => s.id) && deck.sections[0].cards.every((c) => c.id));
+  const checklist = deck.sections[0].cards[2];
+  assert.ok(checklist.kind === "checklist" && checklist.items[0].text === "Lead-in" && checklist.items[0].done === false);
+});
+
+function refused(json: string, pattern: RegExp) {
+  assert.throws(() => importDeckJson(json), (err: unknown) => err instanceof DeckImportError && pattern.test(err.message));
+}
+
+test("a broken file is refused with what's wrong, never saved half-broken", () => {
+  refused("{ not json", /isn't valid JSON/);
+  refused(JSON.stringify({ sections: [] }), /needs a "name"/);
+  refused(JSON.stringify({ name: "x", sections: [] }), /at least one/);
+  refused(JSON.stringify({ name: "x", sections: [{ title: "A", cards: [{ kind: "slide", text: "y" }] }] }), /Section 1 \("A"\), card 1 has kind "slide"/);
+  refused(JSON.stringify({ name: "x", sections: [{ title: "A", cards: [{ kind: "note", title: "t" }] }] }), /card 1 text must be text/);
+  refused(JSON.stringify({ name: "x", sections: [{ title: "A", cards: [{ kind: "list", title: "t", lines: "one line" }] }] }), /lines must be a list/);
+  refused(JSON.stringify({ name: "x", sections: [{ cards: [] }] }), /Section 1 needs a "title"/);
 });

@@ -295,6 +295,17 @@ First-run onboarding in the options page, four short screens:
 
 Acceptance: the copied markdown contains every decision and action with its metadata; the debrief saves and reappears in the editor; onboarding shows once and reopens from the popup.
 
+### 6a. Teaching follow-up (built 1 December, first real lesson)
+
+Recorded here so the spec matches the code. Built and used in a live lesson; not a prompt to run again.
+
+- The deck selected in the popup is the deck the panel shows. Import is strict: a bad file is refused with a reason, never half-loaded, and an imported deck is selected at once.
+- Narrative: text in double quotes, and the whole of a phrase card, is what the teacher says aloud. It shows in light blue, one step heavier. An unbalanced quote leaves that card plain.
+- Answers: text after a → arrow shows in bold amber. Never red or green, so it never reads as right or wrong.
+- Slide cues: a line starting "CHANGE TO SLIDE" shows whole, in bold red. Only cues use red.
+- The private layer has a title bar to drag it by and a corner to resize it. Position and size are remembered.
+- End session, then Skip or Save, folds the panel to its tab.
+
 ---
 
 If a prompt produces more than it was asked for, revert and re-run it naming the extra work as forbidden. If anything proposes adding AI, listening, or a way to stay visible during a screen share, the answer is no.

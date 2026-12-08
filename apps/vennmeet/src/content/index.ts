@@ -1,5 +1,6 @@
 import type { Deck, Mode } from "@vennmeet/shared";
 import { HARDCODED_DECK } from "./hardcodedDeck";
+import { chooseDeck, DECKS_KEY, SELECTED_DECK_KEY } from "./deckSource";
 import { mountLayer } from "./layer";
 import { loadLayerPrefs, saveLayerPrefs } from "./prefs";
 import { detectPlatform } from "./platform";
@@ -12,14 +13,26 @@ console.log("[venn] content script loaded on", location.href);
 const DECK_STATE_KEY = "venn.scaffoldDeckState";
 const MODE_KEY = "venn.mode";
 
-async function loadDeck(): Promise<Deck> {
-  const result = await chrome.storage.local.get(DECK_STATE_KEY);
-  const stored = result[DECK_STATE_KEY] as Deck | undefined;
-  return stored ?? structuredClone(HARDCODED_DECK);
+/** The deck selected in the popup (or imported last); the demo deck if none is. */
+async function loadDeck(): Promise<{ deck: Deck; stored: boolean }> {
+  const result = await chrome.storage.local.get([DECKS_KEY, SELECTED_DECK_KEY, DECK_STATE_KEY]);
+  const chosen = chooseDeck(
+    result[DECKS_KEY] as Record<string, Deck> | undefined,
+    result[SELECTED_DECK_KEY] as string | null | undefined,
+    (result[DECK_STATE_KEY] as Deck | undefined) ?? HARDCODED_DECK,
+  );
+  return chosen;
 }
 
-async function saveDeck(deck: Deck): Promise<void> {
-  await chrome.storage.local.set({ [DECK_STATE_KEY]: deck });
+/** Saves the layer's changes (ticks, the debrief) back to the deck they belong to. */
+async function saveDeck(deck: Deck, stored: boolean): Promise<void> {
+  if (!stored) {
+    await chrome.storage.local.set({ [DECK_STATE_KEY]: deck });
+    return;
+  }
+  const decks = ((await chrome.storage.local.get(DECKS_KEY))[DECKS_KEY] as Record<string, Deck> | undefined) ?? {};
+  if (!decks[deck.id]) return; // deleted in the editor meanwhile
+  await chrome.storage.local.set({ [DECKS_KEY]: { ...decks, [deck.id]: { ...deck, updatedAt: new Date().toISOString() } } });
 }
 
 async function setMode(mode: Mode): Promise<void> {
@@ -30,10 +43,25 @@ async function main() {
   const platform = detectPlatform();
   const layer = mountLayer();
 
-  const [prefs, deck] = await Promise.all([loadLayerPrefs(platform), loadDeck()]);
+  const [prefs, loaded] = await Promise.all([loadLayerPrefs(platform), loadDeck()]);
+  let deck = loaded.deck;
+  let deckIsStored = loaded.stored;
 
   layer.setPrefs(prefs);
   layer.setDeck(deck);
+
+  // Pick a different deck in the popup, import one, or edit it in the
+  // options page, and the layer follows without reloading the call.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !(changes[SELECTED_DECK_KEY] || changes[DECKS_KEY])) return;
+    void loadDeck().then((next) => {
+      const sameDeckOnlyTicked = next.deck.id === deck.id && !changes[SELECTED_DECK_KEY] && JSON.stringify(next.deck.sections) === JSON.stringify(deck.sections);
+      if (sameDeckOnlyTicked) return; // our own save echoing back — don't jump the tab
+      deck = next.deck;
+      deckIsStored = next.stored;
+      layer.setDeck(deck);
+    });
+  });
 
   layer.onChecklistToggle(async (cardId, itemIndex) => {
     const section = deck.sections.find((s) => s.cards.some((c) => c.id === cardId));
@@ -41,7 +69,7 @@ async function main() {
     if (card?.kind !== "checklist") return;
     card.items[itemIndex].done = !card.items[itemIndex].done;
     layer.setDeck(deck);
-    await saveDeck(deck);
+    await saveDeck(deck, deckIsStored);
   });
 
   // "Private layer: on close, offer the three-field debrief... and
@@ -51,7 +79,7 @@ async function main() {
   layer.onEndSession(async (debrief) => {
     if (!debrief) return;
     deck.debrief = debrief;
-    await saveDeck(deck);
+    await saveDeck(deck, deckIsStored);
   });
 
   // Fires regardless of how collapse was triggered — the hotkey below,
@@ -64,6 +92,11 @@ async function main() {
 
   // Free drag-to-reposition — persisted per platform like everything
   // else in prefs, so the panel stays where you put it next time.
+  layer.onSizeChange((size) => {
+    prefs.sizePx = size;
+    void saveLayerPrefs(platform, prefs);
+  });
+
   layer.onPositionChange((pos) => {
     prefs.posPx = pos;
     void saveLayerPrefs(platform, prefs);
