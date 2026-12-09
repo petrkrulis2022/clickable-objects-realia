@@ -24,11 +24,23 @@ import {
   SCRIM_FEATHER_PX,
   SENTENCE_FONT_SIZE_PX,
   SENTENCE_GAP_PX,
+  STAGE_ASPECT,
   SYSTEM_FONT_STACK,
   Z_INDEX_MAX,
 } from "./design";
 import { fillTextObject } from "../shared/render";
-import { computeStage, sizeToPagePx, stageToPagePx, type StageRect } from "./stage";
+import {
+  computeStage,
+  placeCustomStage,
+  readCustomStage,
+  sizeToPagePx,
+  stageToPagePx,
+  type CustomStage,
+  type StageRect,
+} from "./stage";
+
+/** A size that follows the stage's content scale (--co-k): 1 unless she resized a hand-placed stage. */
+const scaled = (px: number) => `calc(${px}px * var(--co-k, 1))`;
 
 const CSS = `
   :host { all: initial; }
@@ -50,6 +62,40 @@ const CSS = `
   .co-stage.co-lost {
     box-shadow: 0 0 0 4px ${LOST_RING_COLOR}, 0 0 28px 8px ${LOST_RING_GLOW};
     transition: box-shadow 200ms ease-in;
+  }
+  /* Drag the bar to move the stage, the corner to resize it — like Venn's panel. Per device. */
+  .co-stage-bar {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    margin-bottom: 4px;
+    height: 20px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    border-radius: 6px;
+    background: rgba(20, 20, 22, 0.85);
+    color: #d0d0d0;
+    font: 600 11px/1 ${SYSTEM_FONT_STACK};
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    cursor: grab;
+    pointer-events: auto;
+    user-select: none;
+    touch-action: none;
+  }
+  .co-stage-bar.co-moving { cursor: grabbing; }
+  .co-stage-grip {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 18px;
+    height: 18px;
+    cursor: nwse-resize;
+    pointer-events: auto;
+    touch-action: none;
+    border-radius: 0 0 8px 0;
+    background: linear-gradient(135deg, transparent 0 52%, rgba(255, 255, 255, 0.85) 52% 62%, transparent 62% 72%, rgba(255, 255, 255, 0.85) 72% 82%, transparent 82%);
   }
   /* Student only: the lost button. One circle, outside the stage, always the same. */
   .co-lost-btn {
@@ -113,9 +159,9 @@ const CSS = `
     touch-action: none;
     will-change: transform;
   }
-  .co-object .co-emoji { font-size: ${EMOJI_FONT_SIZE_PX}px; line-height: 1; }
+  .co-object .co-emoji { font-size: ${scaled(EMOJI_FONT_SIZE_PX)}; line-height: 1; }
   .co-object .co-label {
-    font-size: ${OBJECT_LABEL_FONT_SIZE_PX}px;
+    font-size: ${scaled(OBJECT_LABEL_FONT_SIZE_PX)};
     font-weight: ${OBJECT_LABEL_WEIGHT};
     color: ${OBJECT_LABEL_COLOR};
   }
@@ -141,11 +187,11 @@ const CSS = `
   .co-object[data-kind="card"] .co-card-translation {
     display: none;
   }
-  .co-object[data-kind="card"].co-reveal-1 .co-card-audio-dot { display: inline-block; font-size: 16px; }
-  .co-object[data-kind="card"].co-reveal-2 .co-card-emoji { display: inline-block; font-size: 28px; }
+  .co-object[data-kind="card"].co-reveal-1 .co-card-audio-dot { display: inline-block; font-size: ${scaled(16)}; }
+  .co-object[data-kind="card"].co-reveal-2 .co-card-emoji { display: inline-block; font-size: ${scaled(28)}; }
   .co-object[data-kind="card"].co-reveal-3 .co-card-translation {
     display: inline-block;
-    font-size: 13px;
+    font-size: ${scaled(13)};
     color: #555;
   }
   .co-card-dots {
@@ -168,52 +214,52 @@ const CSS = `
   .co-object[data-variant] { min-width: 0; min-height: 0; }
   .co-object[data-variant="chip"] {
     border-radius: 8px;
-    padding: 2px 6px;
+    padding: ${scaled(2)} ${scaled(6)};
     gap: 4px;
     flex-direction: row;
   }
   .co-object[data-variant="chip"] .co-label {
-    font-size: ${CHIP_FONT_SIZE_PX}px;
+    font-size: ${scaled(CHIP_FONT_SIZE_PX)};
     line-height: 1.15;
     text-align: center;
     overflow: hidden;
     overflow-wrap: anywhere;
   }
-  .co-object[data-variant="chip"] .co-emoji { font-size: 18px; }
+  .co-object[data-variant="chip"] .co-emoji { font-size: ${scaled(18)}; }
   .co-object[data-kind="zone"][data-variant] {
     opacity: 1;
     background: ${ZONE_BG};
     border: ${DROP_ZONE_BORDER};
     justify-content: flex-start;
     align-items: stretch;
-    padding: 4px 8px;
+    padding: ${scaled(4)} ${scaled(8)};
   }
   .co-zone-label {
     color: #fff;
-    font-size: ${ZONE_LABEL_FONT_SIZE_PX}px;
+    font-size: ${scaled(ZONE_LABEL_FONT_SIZE_PX)};
     font-weight: 600;
     line-height: 1.2;
     overflow: hidden;
   }
   .co-object[data-variant="bin"] .co-zone-label { text-align: center; text-transform: uppercase; letter-spacing: 0.04em; }
-  .co-object[data-variant="slot"] .co-zone-label { font-size: 13px; color: #ddd; }
+  .co-object[data-variant="slot"] .co-zone-label { font-size: ${scaled(13)}; color: #ddd; }
   .co-object[data-kind="text"] {
     min-width: 0;
     min-height: 0;
     display: block;
-    padding: 8px 12px;
+    padding: ${scaled(8)} ${scaled(12)};
     pointer-events: none;
-    font-size: ${GAP_TEXT_FONT_SIZE_PX}px;
+    font-size: ${scaled(GAP_TEXT_FONT_SIZE_PX)};
     line-height: 1.5;
     color: ${OBJECT_LABEL_COLOR};
     overflow: hidden;
   }
-  .co-object[data-kind="text"].co-text-long { font-size: ${GAP_TEXT_FONT_SIZE_PX - 3}px; line-height: 1.4; }
+  .co-object[data-kind="text"].co-text-long { font-size: ${scaled(GAP_TEXT_FONT_SIZE_PX - 3)}; line-height: 1.4; }
   /* A slide: a heading, an optional subheading, then its lines. */
-  .co-object[data-variant="heading"] { font-size: ${SLIDE_HEADING_FONT_SIZE_PX}px; font-weight: 700; line-height: 1.2; display: flex; align-items: center; }
-  .co-object[data-variant="subheading"] { font-size: ${GAP_TEXT_FONT_SIZE_PX}px; font-style: italic; color: #333; display: flex; align-items: center; padding: 0 12px; }
-  .co-object[data-variant="line"] { font-size: ${GAP_TEXT_FONT_SIZE_PX - 1}px; line-height: 1.2; display: flex; align-items: center; justify-content: flex-start; text-align: left; padding: 0 12px; }
-  .co-object[data-variant="line"].co-text-long { font-size: ${GAP_TEXT_FONT_SIZE_PX - 4}px; line-height: 1.15; }
+  .co-object[data-variant="heading"] { font-size: ${scaled(SLIDE_HEADING_FONT_SIZE_PX)}; font-weight: 700; line-height: 1.2; display: flex; align-items: center; }
+  .co-object[data-variant="subheading"] { font-size: ${scaled(GAP_TEXT_FONT_SIZE_PX)}; font-style: italic; color: #333; display: flex; align-items: center; padding: 0 ${scaled(12)}; }
+  .co-object[data-variant="line"] { font-size: ${scaled(GAP_TEXT_FONT_SIZE_PX - 1)}; line-height: 1.2; display: flex; align-items: center; justify-content: flex-start; text-align: left; padding: 0 ${scaled(12)}; }
+  .co-object[data-variant="line"].co-text-long { font-size: ${scaled(GAP_TEXT_FONT_SIZE_PX - 4)}; line-height: 1.15; }
   .co-gap-mark {
     display: inline-block;
     min-width: 2.2em;
@@ -228,7 +274,7 @@ const CSS = `
     position: absolute;
     top: 3px;
     right: 5px;
-    font-size: 12px;
+    font-size: ${scaled(12)};
     opacity: 0.75;
   }
   .co-sentence {
@@ -236,9 +282,9 @@ const CSS = `
     left: 0;
     right: 0;
     top: 100%;
-    margin-top: ${SENTENCE_GAP_PX}px;
+    margin-top: ${scaled(SENTENCE_GAP_PX)};
     text-align: center;
-    font-size: ${SENTENCE_FONT_SIZE_PX}px;
+    font-size: ${scaled(SENTENCE_FONT_SIZE_PX)};
     color: #fff;
     text-shadow: 0 1px 4px rgba(0,0,0,0.8);
     pointer-events: none;
@@ -316,10 +362,36 @@ export function mountOverlay(): OverlayHandle {
   sentenceEl.className = "co-sentence";
   stageEl.appendChild(sentenceEl);
 
+  const bar = document.createElement("div");
+  bar.className = "co-stage-bar";
+  bar.textContent = "⠿  Realia — drag here to move · corner ◢ to resize";
+  bar.title = "Drag to move · drag the bottom-right corner to resize · double-click to put it back";
+  stageEl.appendChild(bar);
+
+  const grip = document.createElement("div");
+  grip.className = "co-stage-grip";
+  grip.title = "Drag to resize";
+  stageEl.appendChild(grip);
+
   document.body.appendChild(host);
 
   let leftInsetPx = 0;
-  let stage = computeStage(window.innerWidth, window.innerHeight, leftInsetPx);
+  // Where she put the stage by hand, if she did — null means the default
+  // place (centred in the lower band). Remembered on this device only.
+  let custom: CustomStage | null = null;
+  let contentScale = 1;
+
+  function placeStage(): StageRect {
+    if (!custom) {
+      contentScale = 1;
+      return computeStage(window.innerWidth, window.innerHeight, leftInsetPx);
+    }
+    const p = placeCustomStage(custom, window.innerWidth, window.innerHeight);
+    contentScale = p.k;
+    return { x: p.x, y: p.y, w: p.w, h: p.h };
+  }
+
+  let stage = placeStage();
   const objectEls = new Map<string, HTMLElement>();
   let lastObjects: StageObject[] = [];
   const resizeCbs: Array<(s: StageRect) => void> = [];
@@ -329,11 +401,12 @@ export function mountOverlay(): OverlayHandle {
     stageEl.style.top = `${stage.y}px`;
     stageEl.style.width = `${stage.w}px`;
     stageEl.style.height = `${stage.h}px`;
+    stageEl.style.setProperty("--co-k", String(contentScale));
   }
 
   function layoutObject(obj: StageObject, el: HTMLElement) {
     const { x, y } = stageToPagePx(stage, obj.pos);
-    const minPx = obj.variant || obj.kind === "text" ? 0 : OBJECT_MIN_SIZE_PX;
+    const minPx = obj.variant || obj.kind === "text" ? 0 : OBJECT_MIN_SIZE_PX * contentScale;
     const { w, h } = sizeToPagePx(stage, obj.size, minPx);
     // Object position is stage-relative; the stage element is itself
     // positioned in page coordinates, so children use stage-local px.
@@ -487,7 +560,7 @@ export function mountOverlay(): OverlayHandle {
   }
 
   function recomputeStage() {
-    stage = computeStage(window.innerWidth, window.innerHeight, leftInsetPx);
+    stage = placeStage();
     layoutStage();
     for (const obj of lastObjects) {
       const el = objectEls.get(obj.id);
@@ -504,6 +577,77 @@ export function mountOverlay(): OverlayHandle {
 
   layoutStage();
   window.addEventListener("resize", recomputeStage);
+
+  // --- Moving and resizing the stage by hand: the bar and the corner. ---
+  const STAGE_PLACE_KEY = "realia.stagePlacement";
+  /** A gesture starts from her last placement, or from the default place at its current size (scale 1). */
+  const startPlacement = (): CustomStage => custom ?? { x: stage.x, y: stage.y, w: stage.w, refW: stage.w };
+
+  function gesture(el: HTMLElement, next: (dx: number, dy: number, base: CustomStage) => CustomStage) {
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const base = startPlacement();
+      const x0 = e.clientX;
+      const y0 = e.clientY;
+      const id = e.pointerId;
+      try {
+        el.setPointerCapture(id);
+      } catch {
+        /* a synthetic pointer: moves still arrive while over the element */
+      }
+      el.classList.add("co-moving");
+      const move = (ev: PointerEvent) => {
+        if (ev.pointerId !== id) return;
+        custom = next(ev.clientX - x0, ev.clientY - y0, base);
+        recomputeStage();
+      };
+      const end = (ev: PointerEvent) => {
+        if (ev.pointerId !== id) return;
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerup", end);
+        el.removeEventListener("pointercancel", end);
+        el.classList.remove("co-moving");
+        try {
+          el.releasePointerCapture(id);
+        } catch {
+          /* already released */
+        }
+        if (!custom) return; // a click, not a drag
+        // Keep what she actually sees: the placement after it was kept on screen.
+        custom = { ...custom, x: stage.x, y: stage.y, w: stage.w };
+        void chrome.storage.local.set({ [STAGE_PLACE_KEY]: custom });
+      };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", end);
+      el.addEventListener("pointercancel", end);
+    });
+  }
+  gesture(bar, (dx, dy, base) => ({ ...base, x: base.x + dx, y: base.y + dy }));
+  // The stage keeps 16:9, so the corner follows whichever way she pulled further.
+  gesture(grip, (dx, dy, base) => {
+    const byHeight = dy * STAGE_ASPECT;
+    return { ...base, w: base.w + (Math.abs(dx) >= Math.abs(byHeight) ? dx : byHeight) };
+  });
+  bar.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    custom = null;
+    recomputeStage();
+    void chrome.storage.local.remove(STAGE_PLACE_KEY);
+  });
+  void chrome.storage.local
+    .get(STAGE_PLACE_KEY)
+    .then((r) => {
+      const stored = readCustomStage(r?.[STAGE_PLACE_KEY]);
+      if (stored && !custom) {
+        custom = stored;
+        recomputeStage();
+      }
+    })
+    .catch(() => {
+      /* no stored place: the default */
+    });
 
   function setZoneHighlight(zoneIds: ReadonlySet<string>) {
     for (const [id, el] of objectEls) {

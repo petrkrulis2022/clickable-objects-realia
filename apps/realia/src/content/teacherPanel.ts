@@ -10,6 +10,8 @@ const PANEL_WIDE_KEY = "realia.teacherPanelWide";
 const WIDE_PANEL_PX = 460;
 
 const PANEL_POS_KEY = "realia.teacherPanelPos";
+/** The size she dragged the floating panel to by its corner, like Venn's panel. */
+const PANEL_SIZE_KEY = "realia.teacherPanelSize";
 
 const CSS = `${NOTES_CSS}
   .co-panel {
@@ -34,9 +36,28 @@ const CSS = `${NOTES_CSS}
   .co-panel.co-floating {
     bottom: auto;
     height: auto;
-    max-height: 70vh;
+    max-height: 90vh;
     border-radius: 12px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    /* Floating, it resizes by its bottom-right corner, like Venn's panel. */
+    resize: both;
+    min-width: 240px;
+    min-height: 160px;
+    /* Made small, it scrolls: the answer key and the buttons keep their height, only the stage list gives way. */
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .co-panel.co-floating > * { flex-shrink: 0; }
+  .co-panel.co-floating > .co-items { flex-shrink: 1; min-height: 60px; }
+  .co-panel.co-floating::after {
+    content: "";
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+    background: linear-gradient(135deg, transparent 0 55%, rgba(255,255,255,0.5) 55% 65%, transparent 65% 75%, rgba(255,255,255,0.5) 75% 85%, transparent 85%);
   }
   .co-panel-header { display: flex; align-items: center; gap: 8px; }
   .co-drag-handle {
@@ -51,6 +72,7 @@ const CSS = `${NOTES_CSS}
     cursor: grab;
     touch-action: none;
   }
+  .co-panel h2.co-drag-title { flex: 1; min-width: 0; cursor: grab; user-select: none; touch-action: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .co-panel h2 { margin: 0; font-size: 13px; font-weight: 600; color: #9a9a9a; text-transform: uppercase; letter-spacing: 0.04em; }
   .co-panel .co-prompt { font-size: 18px; font-weight: 600; line-height: 1.3; }
   .co-panel .co-source { font-size: 12px; color: #9a9a9a; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -179,7 +201,9 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
   headerRow.appendChild(dragHandle);
 
   const header = document.createElement("h2");
+  header.className = "co-drag-title";
   header.textContent = lesson.title;
+  header.title = "Drag to move";
   headerRow.appendChild(header);
 
   const wideBtn = document.createElement("button");
@@ -278,6 +302,9 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
     setCollapsed(collapsed);
   }
   wideBtn.addEventListener("click", () => {
+    // A corner-resized width would override the toggle: let the toggle win.
+    panel.style.width = "";
+    void chrome.storage.local.remove(PANEL_SIZE_KEY);
     setWide(!wide);
     void chrome.storage.local.set({ [PANEL_WIDE_KEY]: wide });
   });
@@ -312,10 +339,32 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
     (pos) => void chrome.storage.local.set({ [PANEL_POS_KEY]: pos }),
     applyFloatingPosition,
   );
-  void chrome.storage.local.get(PANEL_POS_KEY).then((result) => {
+  // The title is a handle too: a bigger target than the ⠿ button.
+  const titleDragCtl = attachDragHandle(
+    panel,
+    header,
+    (pos) => void chrome.storage.local.set({ [PANEL_POS_KEY]: pos }),
+    applyFloatingPosition,
+  );
+  void chrome.storage.local.get([PANEL_POS_KEY, PANEL_SIZE_KEY]).then((result) => {
     const stored = result[PANEL_POS_KEY] as Pos | undefined;
     if (stored) applyFloatingPosition(panel, stored);
+    const size = result[PANEL_SIZE_KEY] as { w: number; h: number } | undefined;
+    if (stored && size && size.w > 0 && size.h > 0) {
+      panel.style.width = `${size.w}px`;
+      panel.style.height = `${size.h}px`;
+    }
   });
+  // Resizing by the corner sets an inline width/height (nothing else does), so only then is there a size to keep.
+  let sizeTimer: number | undefined;
+  const sizeObserver = new ResizeObserver(() => {
+    if (!floating || !panel.style.width) return;
+    clearTimeout(sizeTimer);
+    sizeTimer = window.setTimeout(() => {
+      void chrome.storage.local.set({ [PANEL_SIZE_KEY]: { w: panel.offsetWidth, h: panel.offsetHeight } });
+    }, 300);
+  });
+  sizeObserver.observe(panel);
 
   function render() {
     const item = lesson.items[currentIndex];
@@ -415,6 +464,9 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
     destroy: () => {
       window.removeEventListener("keydown", onKeydown);
       dragCtl.destroy();
+      titleDragCtl.destroy();
+      sizeObserver.disconnect();
+      clearTimeout(sizeTimer);
       clearInterval(timerId);
       overlay.setLeftInset(0);
       panel.remove();

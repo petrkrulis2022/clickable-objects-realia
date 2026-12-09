@@ -46,6 +46,49 @@ export function computeStage(viewportW: number, viewportH: number, leftInsetPx =
   return { x, y, w, h };
 }
 
+/**
+ * A stage the user placed by hand (dragged by its bar, resized by its
+ * corner): top-left corner and width in viewport px — the height always
+ * follows STAGE_ASPECT. `refW` is the stage's width when she first moved
+ * it, so the content scales by w / refW and looks unchanged until she
+ * resizes. Per device: the other side's stage is not affected, because
+ * every position on the stage is relative (0..1).
+ */
+export interface CustomStage {
+  x: number;
+  y: number;
+  w: number;
+  refW: number;
+}
+
+/** Smallest stage width she can shrink it to — below this the chips stop being readable. */
+export const MIN_STAGE_W_PX = 360;
+/** Nor below this share of its first size: the text shrinks with the stage, and must stay readable on any screen. */
+export const MIN_CONTENT_SCALE = 0.6;
+/** Room kept above the stage for its drag bar, so the bar can't be pushed off the top. */
+export const STAGE_BAR_SPACE_PX = 28;
+const EDGE_PX = 4;
+
+/** Where a hand-placed stage actually goes in this viewport — kept whole and on screen — and its content scale. */
+export function placeCustomStage(c: CustomStage, viewportW: number, viewportH: number): StageRect & { k: number } {
+  const maxW = Math.max(0, Math.min(viewportW - 2 * EDGE_PX, (viewportH - STAGE_BAR_SPACE_PX - EDGE_PX) * STAGE_ASPECT));
+  const minW = Math.max(MIN_STAGE_W_PX, MIN_CONTENT_SCALE * c.refW);
+  const w = Math.max(Math.min(c.w, maxW), Math.min(minW, maxW));
+  const h = w / STAGE_ASPECT;
+  const x = Math.min(Math.max(c.x, EDGE_PX), Math.max(EDGE_PX, viewportW - EDGE_PX - w));
+  const y = Math.min(Math.max(c.y, STAGE_BAR_SPACE_PX), Math.max(STAGE_BAR_SPACE_PX, viewportH - EDGE_PX - h));
+  const k = c.refW > 0 ? w / c.refW : 1;
+  return { x, y, w, h, k };
+}
+
+/** A stored placement, if it is one; anything else (old or damaged storage) is ignored. */
+export function readCustomStage(v: unknown): CustomStage | null {
+  if (!v || typeof v !== "object") return null;
+  const c = v as Record<string, unknown>;
+  const ok = ["x", "y", "w", "refW"].every((key) => typeof c[key] === "number" && Number.isFinite(c[key]));
+  return ok && (c.w as number) > 0 && (c.refW as number) > 0 ? { x: c.x as number, y: c.y as number, w: c.w as number, refW: c.refW as number } : null;
+}
+
 /** Normalised 0..1 stage coordinate -> absolute page pixels. */
 export function stageToPagePx(stage: StageRect, pos: Vec): { x: number; y: number } {
   return { x: stage.x + pos.x * stage.w, y: stage.y + pos.y * stage.h };
