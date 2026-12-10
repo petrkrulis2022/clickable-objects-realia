@@ -53,5 +53,6 @@ The 128 has the store's 16 px of transparent padding; the toolbar sizes fill the
 - The store build (`npm run build` and `npm run package`) leaves out everything that needs the lesson service
   on a teacher's own computer: drafting lessons and decks from materials with AI, voice notes, word recordings.
   A development build with them is `VENNMEET_LOCAL_SERVICES=1 npm run build`. The Lessons page keeps the paste
-  door and opening a lesson file, which need no service; saving the result needs the relay's upload key, and
-  the page says so up front when none is set. Built-in lessons need nothing.
+  door and opening a lesson file, which need no service; saving the result needs an upload key: each pilot
+  teacher gets their own (`deploy/teacher-key.mjs`), and the page says so up front when none is set. Built-in
+  lessons need nothing.

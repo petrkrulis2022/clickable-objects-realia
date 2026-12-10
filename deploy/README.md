@@ -63,6 +63,19 @@ The same relay serves both extensions:
 
 Saving your own lessons from the extension: the extension's popup, **Advanced**, paste the upload key.
 
+**Teachers' own keys.** Pilot teachers never get the master key. Each gets their own, which you can revoke
+without touching anyone else (the relay keeps only each key's fingerprint and the name you gave it):
+
+```bash
+npm run teacher-key -- create jana.novakova     # shown once: send it to her privately
+npm run teacher-key -- list                     # names and dates, never keys
+npm run teacher-key -- revoke jana.novakova     # her saved lessons stay; she can't save new ones
+```
+
+The command reads your master key from `~/.config/vennmeet/relay-upload-key` (or `$VENNMEET_MASTER_KEY`). A
+teacher pastes their key in the popup: **Advanced** → **Upload key** → **Save**. To replace a key, revoke it and
+create a new one.
+
 | Setting | Kind | Default | Meaning |
 |---|---|---|---|
 | `UPLOAD_KEY` | secret | none, so saving is off | needed to save a lesson |

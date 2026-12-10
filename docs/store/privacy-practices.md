@@ -32,7 +32,7 @@ for each box, with the reason; **you decide**. When unsure, the safer answer is 
 | Personally identifiable information | **Yes** | In a meeting or interview room, the name a person types to show the other side (optional; "Host" or "Guest" if they type none) goes through the relay. It is held in memory while the room is open and never stored. |
 | Health information | No | |
 | Financial and payment information | No | |
-| Authentication information | **Yes** | The upload key a teacher enters to save a lesson is sent to the relay to check it. Today only you have one. |
+| Authentication information | **Yes** | The upload key a teacher enters to save a lesson is sent to the relay to check it. Each pilot teacher gets their own; the relay keeps only its fingerprint and the name it was issued to. |
 | Personal communications | **Yes** | The text of cards put on a shared layer goes to the other person through the relay. Held in memory while the room is open, never stored or logged. |
 | Location | No | VennMeet doesn't ask for or record a location. |
 | Web history | No | It runs on meet.google.com only and records no addresses. |

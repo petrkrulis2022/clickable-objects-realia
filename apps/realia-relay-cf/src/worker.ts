@@ -5,6 +5,7 @@ import type { Env } from "./env";
 import { createPackStore, PackStoreError } from "./packStore";
 import { PROPOSE_HEADER } from "./sharedRoom";
 import { reportMarker, RETENTION_DAYS_DEFAULT, runRetention } from "./retention";
+import { createTeacherKey, isTeacherKey, KEY_NAME_RE, listTeacherKeys, revokeTeacherKey } from "./teacherKeys";
 
 export { RoomDO } from "./room";
 export { SharedRoomDO } from "./sharedRoom";
@@ -18,7 +19,8 @@ export { SharedRoomDO } from "./sharedRoom";
 //   GET  /shared/new      (WebSocket)    propose a VennMeet shared layer; the relay picks the code
 //   GET  /shared/<CODE>   (WebSocket)    join (or rejoin) a VennMeet shared layer — from Meet, Zoom or Teams
 //   GET  /packs                         ids and titles, for choosing a lesson
-//   POST /packs                         save a lesson (needs the upload key, if one is set)
+//   POST /packs                         save a lesson (needs the master upload key, or a teacher's own key)
+//   GET|POST /admin/keys, DELETE /admin/keys/<name>   list, create, revoke teacher keys (master key only)
 //   GET  /packs/<id>/audio/<file>       a generated word recording
 //   GET  /packs/<id>/<token>[/plan|/seed]  a lesson, only at its link
 //   GET  /r/<code>/<token>              a lesson report, only at its link
@@ -123,8 +125,10 @@ async function handleHttp(request: Request, env: Env): Promise<Response> {
   if (request.method === "POST" && path === "/packs") {
     // This Worker is always on the internet, so saving fails closed: no key configured means no saving.
     if (!env.UPLOAD_KEY) throw new HttpError(503, "Saving lessons is switched off until the relay has an upload key");
-    if (!sameSecret(request.headers.get("x-upload-key"), env.UPLOAD_KEY)) {
-      throw new HttpError(401, "Saving a lesson needs the upload key");
+    const given = request.headers.get("x-upload-key");
+    // The master key, or a teacher's own key that hasn't been revoked.
+    if (!sameSecret(given, env.UPLOAD_KEY) && !(await isTeacherKey(env.PACKS, given))) {
+      throw new HttpError(401, "Saving a lesson needs an upload key");
     }
     // JSON only: a page that isn't allowed can't send it without a preflight, which it would fail.
     if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
@@ -174,6 +178,33 @@ async function handleHttp(request: Request, env: Env): Promise<Response> {
     if (!seed) throw new HttpError(404, "no lesson report yet");
     headers.set("content-type", "application/json");
     return new Response(seed, { headers });
+  }
+
+  // Teacher keys (deploy/teacher-key.mjs): the master key only. A teacher's own key can save lessons, nothing here.
+  if (path === "/admin/keys" || path.startsWith("/admin/keys/")) {
+    if (!env.UPLOAD_KEY || !sameSecret(request.headers.get("x-upload-key"), env.UPLOAD_KEY)) throw new HttpError(401, "This needs the master upload key");
+    if (request.method === "GET" && path === "/admin/keys") return json(200, { keys: await listTeacherKeys(env.PACKS) }, headers);
+    if (request.method === "POST" && path === "/admin/keys") {
+      let name: unknown;
+      try {
+        name = ((await request.json()) as { name?: unknown }).name;
+      } catch {
+        throw new HttpError(400, "Send JSON: { \"name\": \"...\" }");
+      }
+      if (typeof name !== "string" || !KEY_NAME_RE.test(name)) throw new HttpError(400, "A key's name is 1-48 letters, digits, dots, dashes or underscores");
+      const key = await createTeacherKey(env.PACKS, name);
+      if (!key) throw new HttpError(409, `"${name}" already has a key. Revoke it first to issue a new one.`);
+      return json(201, { name, key }, headers);
+    }
+    const named = path.match(/^\/admin\/keys\/([^/]+)$/);
+    if (request.method === "DELETE" && named) {
+      const name = decodeURIComponent(named[1]);
+      if (!KEY_NAME_RE.test(name)) throw new HttpError(400, "Not a key name");
+      const revoked = await revokeTeacherKey(env.PACKS, name);
+      if (!revoked) throw new HttpError(404, `No key is issued to "${name}"`);
+      return json(200, { name, revoked }, headers);
+    }
+    throw new HttpError(404, "not found");
   }
 
   // The report at /r/:code/:token — an unguessable URL, no login.

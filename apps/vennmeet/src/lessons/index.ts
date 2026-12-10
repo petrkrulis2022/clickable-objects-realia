@@ -27,7 +27,7 @@ async function renderStatus(el: HTMLElement) {
     await relayReady;
     el.replaceChildren();
     if (!relayUploadKey()) {
-      el.appendChild(h("p", "co-note", "Saving a lesson you prepare needs an upload key (VennMeet popup → Advanced). During the pilot, write to contact@vennmeet.dev for one. The built-in lessons need nothing."));
+      el.appendChild(h("p", "co-note", "Saving a lesson you prepare needs your own upload key (VennMeet popup → Advanced). During the pilot, write to contact@vennmeet.dev for your own key. The built-in lessons need nothing."));
     }
     return;
   }

@@ -12,7 +12,8 @@
     "test:e2e": "node test/e2e.mjs",
     "test:e2e-shared": "node test/e2e-shared.mjs",
     "test": "tsx --test src/*.test.ts",
-    "test:e2e-retention": "node test/e2e-retention.mjs"
+    "test:e2e-retention": "node test/e2e-retention.mjs",
+    "test:e2e-keys": "node test/e2e-keys.mjs"
   },
   "dependencies": {
     "@realia/shared": "workspace:*",
