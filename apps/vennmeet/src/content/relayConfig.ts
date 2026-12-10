@@ -11,7 +11,9 @@
 // (docs/SPEC-VENNMEET.md: with no shared layer open, no socket is ever opened).
 
 export const DEFAULT_RELAY = "https://relay.vennmeet.dev";
-export const RELAY_KEY = "venn.relayUrl";
+/** One server setting for the whole extension: the lesson layer and the shared layer use the same relay. */
+export { RELAY_KEY } from "../realia/relayConfig";
+import { RELAY_KEY } from "../realia/relayConfig";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 

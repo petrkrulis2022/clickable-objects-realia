@@ -9,7 +9,7 @@
 // *reports* share state; it never tries to keep anything visible to
 // the user while excluding it from what's captured.
 
-const MARKER = "venn-share-watcher";
+const MARKER = "realia-share-watcher"; // the one share watcher, src/realia/shareWatcher.ts
 
 function post(type: "share-start" | "share-end") {
   window.postMessage({ source: MARKER, type }, "*");

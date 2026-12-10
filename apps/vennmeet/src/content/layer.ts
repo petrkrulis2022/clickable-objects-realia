@@ -296,6 +296,8 @@ export interface LayerHandle {
   onSizeChange(cb: (size: { w: number; h: number }) => void): void;
   /** Hides the layer entirely, collapsed tab included, independent of collapse state — for screen share (docs/SPEC-VENNMEET.md, "3. Hide on screen share"). */
   setSharing(sharing: boolean): void;
+  /** Show or remove the private panel. Off when no deck is chosen: then nothing of it is on screen (the shared layer, in the same root, is separate). */
+  setPanelVisible(visible: boolean): void;
   /** Called when the teacher/user clicks "End session" — the debrief prompt's trigger (docs/SPEC-VENNMEET.md, "6. Minutes, debrief and onboarding"). */
   onEndSession(cb: (debrief: Debrief | null) => void): void;
   destroy(): void;
@@ -434,7 +436,7 @@ function titleEl(text: string): HTMLElement {
  * root — never queries, reads or attaches to the host platform's DOM,
  * so identical code runs on every platform.
  */
-export function mountLayer(): LayerHandle {
+export function mountLayer(parent: HTMLElement = document.body): LayerHandle {
   const host = document.createElement("div");
   host.id = "venn-layer-root";
   const root = host.attachShadow({ mode: "open" });
@@ -521,7 +523,7 @@ export function mountLayer(): LayerHandle {
   body.className = "venn-body";
   panel.appendChild(body);
 
-  document.body.appendChild(host);
+  parent.appendChild(host);
 
   let currentDeck: Deck | null = null;
   let currentSectionIndex = 0;
@@ -706,6 +708,9 @@ export function mountLayer(): LayerHandle {
       sizeCb = cb;
     },
     setSharing,
+    setPanelVisible: (visible: boolean) => {
+      panel.style.display = visible ? "" : "none";
+    },
     onEndSession: (cb) => {
       endSessionCb = cb;
     },

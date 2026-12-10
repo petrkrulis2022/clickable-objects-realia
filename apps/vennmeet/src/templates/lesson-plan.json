@@ -1,0 +1,31 @@
+{
+  "id": "lesson-plan",
+  "name": "Lesson plan",
+  "layers": ["private"],
+  "sections": [
+    {
+      "title": "Start",
+      "visibility": "private",
+      "cards": [
+        { "kind": "goal", "title": "Aim of the lesson", "want": "By the end, the student can ..." },
+        { "kind": "phrase", "title": "What I say first", "text": "Hi! Today we're going to ..." }
+      ]
+    },
+    {
+      "title": "Practice",
+      "visibility": "private",
+      "cards": [
+        { "kind": "checklist", "title": "Steps", "items": [{ "text": "Warm-up questions", "done": false }, { "text": "New language", "done": false }, { "text": "Shared exercise", "done": false }, { "text": "Free practice", "done": false }] },
+        { "kind": "list", "title": "Words to use", "lines": ["...", "..."] }
+      ]
+    },
+    {
+      "title": "End",
+      "visibility": "private",
+      "cards": [
+        { "kind": "list", "title": "Wrap-up", "lines": ["What did you learn today?", "One sentence with today's language"] },
+        { "kind": "note", "title": "Notes for next time", "text": "" }
+      ]
+    }
+  ]
+}

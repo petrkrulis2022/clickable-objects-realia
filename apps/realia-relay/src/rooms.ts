@@ -56,9 +56,16 @@ export interface Room {
   completed: boolean;
   /** Turns the lost flag off after LOST_MS. */
   lostTimer: ReturnType<typeof setTimeout> | null;
+  /** Set when the room was made by its host (create): the key that gives the teacher's seat back. */
+  hostKey: string | null;
 }
 
 const rooms = new Map<string, Room>();
+
+/** The room with this code, if one is open. */
+export function findRoom(code: string): Room | undefined {
+  return rooms.get(code);
+}
 
 function isOpen(ws: Socket | undefined): ws is Socket {
   return !!ws && ws.readyState === OPEN;
@@ -69,9 +76,15 @@ function emptyState(code: string): RoomState {
 }
 
 /** Joins `code`, creating the room if needed. `wasCreated` tells the caller to seed it and log a session-start event. */
+/**
+ * Seats a connection in the room, making the room if it doesn't exist yet. With `want`, only that seat is taken
+ * (null if it is occupied). The deployed relay always passes `want`: roles come from the room (its creator is the
+ * teacher, everyone with the code the student). Without it, this local development relay keeps its old behaviour.
+ */
 export function joinRoom(
   code: string,
   ws: Socket,
+  want?: Role,
 ): { room: Room; role: Role; wasCreated: boolean } | null {
   let room = rooms.get(code);
   let wasCreated = false;
@@ -90,13 +103,17 @@ export function joinRoom(
       currentItem: null,
       completed: false,
       lostTimer: null,
+      hostKey: null,
     };
     rooms.set(code, room);
     wasCreated = true;
   }
 
   let role: Role;
-  if (!isOpen(room.connections.teacher)) {
+  if (want) {
+    if (isOpen(room.connections[want])) return null; // that seat is taken
+    role = want;
+  } else if (!isOpen(room.connections.teacher)) {
     role = "teacher";
   } else if (!isOpen(room.connections.student)) {
     role = "student";

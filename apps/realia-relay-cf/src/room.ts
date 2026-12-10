@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import type { ClientMessage, LessonEvent, LessonPack, Role } from "@realia/shared";
+import { newHostKey, type ClientMessage, type LessonEvent, type LessonPack, type Role } from "@realia/shared";
 import {
   applyDrop,
   applyLost,
@@ -8,6 +8,7 @@ import {
   applyReveal,
   applySetActivity,
   broadcast,
+  findRoom,
   joinRoom,
   LOST_MS,
   leaveRoom,
@@ -23,6 +24,15 @@ import { createPackStore, type PackStore } from "./packStore";
 export const DEFAULT_PACK_ID = "a2-prepositions-place";
 /** Moves and drops are tiny; anything this big is not a lesson message. */
 export const MAX_MESSAGE_CHARS = 64 * 1024;
+/** Set by the Worker on /room/new only, and stripped from anything a client sends: only that route may create a room. */
+export const CREATE_HEADER = "x-room-create";
+
+function sameKey(given: string, expected: string): boolean {
+  if (given.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
 
 /**
  * One lesson room. Every socket for a room code reaches the same object (the Worker routes by
@@ -47,7 +57,7 @@ export class RoomDO extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     server.accept();
-    this.attach(server, code);
+    this.attach(server, code, request.headers.get(CREATE_HEADER) === "1");
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -91,7 +101,7 @@ export class RoomDO extends DurableObject<Env> {
     this.log(`[relay] report ready: ${base}/r/${code}/${token}`);
   }
 
-  private attach(ws: WebSocket, code: string) {
+  private attach(ws: WebSocket, code: string, mayCreate: boolean) {
     let session: { room: Room; role: Role; code: string } | null = null;
     // One socket's messages are handled strictly in order, even though loading a lesson waits on R2.
     let queue: Promise<void> = Promise.resolve();
@@ -106,13 +116,34 @@ export class RoomDO extends DurableObject<Env> {
 
       if (msg.type === "join") {
         if (session) return; // already joined
-        if (msg.code !== code) return; // a socket joins only the room it was routed to
-        const joined = joinRoom(msg.code, ws);
+        // Roles come from the room, never from the person. The creator (through /room/new) is the teacher;
+        // everyone who joins with the code is the student; only the creator's host key gives the teacher's
+        // seat back. A join never makes a room.
+        const existing = findRoom(code);
+        let want: Role;
+        if (msg.create) {
+          if (!mayCreate) {
+            ws.close(4003, "create through /room/new");
+            return;
+          }
+          if (existing) {
+            ws.close(4409, "code in use"); // very unlikely; the client creates again and gets another code
+            return;
+          }
+          want = "teacher";
+        } else {
+          if (msg.code !== code || !existing) {
+            ws.close(4004, "room not found");
+            return;
+          }
+          want = msg.hostKey && existing.hostKey && sameKey(msg.hostKey, existing.hostKey) ? "teacher" : "student";
+        }
+        const joined = joinRoom(code, ws, want);
         if (!joined) {
           ws.close(4000, "room full");
           return;
         }
-        session = { room: joined.room, role: joined.role, code: msg.code };
+        session = { room: joined.room, role: joined.role, code };
         if (joined.wasCreated) {
           // The room starts on the pack its creator (the teacher) selected.
           this.events = [];
@@ -121,7 +152,9 @@ export class RoomDO extends DurableObject<Env> {
           const prompt = seedInitialItem(joined.room, pack, 0);
           this.append({ t: Date.now(), type: "item", index: 0, prompt });
         }
+        if (msg.create) joined.room.hostKey = newHostKey();
         ws.send(JSON.stringify({ type: "state", state: stateFor(joined.room, joined.role), yourRole: joined.role }));
+        if (msg.create && joined.room.hostKey) ws.send(JSON.stringify({ type: "hosting", code, hostKey: joined.room.hostKey }));
         if (joined.role === "teacher") await this.lessonTo(joined.room);
         broadcast(joined.room, joined.role, { type: "peer", role: joined.role, connected: true });
         return;

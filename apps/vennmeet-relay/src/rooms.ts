@@ -4,7 +4,9 @@ import type { Card, Id, Pos, ServerMessage, SharedCard, SharedRoom } from "@venn
 // releases explicitly (docs/SPEC-VENNMEET.md, "Who can move what").
 const SILENCE_LOCK_MS = 1000;
 export const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-export const CODE_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+/** A shared layer's code never starts with L: those are lesson rooms (@realia/shared, codes.ts), so a code alone says which kind of room it is. */
+const FIRST_CHARS = CODE_CHARS.replace("L", "");
+export const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789][ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
 
 /** What a room needs from a connection: the Node relay passes a `ws` WebSocket, the Cloudflare relay a Workers WebSocket. */
 export interface Socket {
@@ -25,7 +27,8 @@ export interface Room {
 const rooms = new Map<string, Room>();
 
 export function newCode(): string {
-  return Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
+  const pick = (chars: string) => chars[Math.floor(Math.random() * chars.length)];
+  return pick(FIRST_CHARS) + Array.from({ length: 5 }, () => pick(CODE_CHARS)).join("");
 }
 
 function randomCode(): string {

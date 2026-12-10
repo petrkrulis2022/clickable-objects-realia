@@ -81,6 +81,7 @@ const patchFor = (id, pred = () => true) => (m) => m.type === "patch" && m.chang
 await check("propose gives a fresh six-character code and an empty room", async () => {
   const { c, room } = await propose("Ana");
   assert.match(room.room.code, /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
+  assert.ok(!room.room.code.startsWith("L"), "an L code would be a lesson room");
   assert.equal(room.you, "Ana");
   assert.deepEqual(room.room.cards, {});
   assert.deepEqual(room.room.present.map((p) => p.name), ["Ana"]);
@@ -235,10 +236,11 @@ await check("a room holds at most eight connections", async () => {
 });
 
 await check("Realia lesson rooms still answer on the same relay", async () => {
-  const c = await client(`/room/E2ESH${Math.random().toString(36).slice(2, 5).toUpperCase()}`, MEET);
-  c.send({ type: "join", code: new URL(c.ws.url).pathname.split("/")[2], packId: "a2-prepositions-place" });
+  const c = await client("/room/new", MEET);
+  c.send({ type: "join", code: "", create: true, packId: "a2-prepositions-place" });
   const st = await c.waitFor((m) => m.type === "state");
   assert.equal(st.yourRole, "teacher");
+  assert.match((await c.waitFor((m) => m.type === "hosting")).code, /^L/, "lesson codes start with L");
   c.close();
 });
 

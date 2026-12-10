@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
 import { WebSocketServer } from "ws";
-import type { ClientMessage, LessonPack, Role } from "@realia/shared";
+import { newHostKey, newLessonCode, type ClientMessage, type LessonPack, type Role } from "@realia/shared";
 import { createEventLog } from "./eventLog.js";
 import { createPackStore, PackStoreError } from "./packs.js";
 import { buildSeed, renderReport, type SeedData } from "./report.js";
@@ -15,6 +15,7 @@ import {
   applyReveal,
   applySetActivity,
   broadcast,
+  findRoom,
   joinRoom,
   LOST_MS,
   leaveRoom,
@@ -323,21 +324,37 @@ export function createRelay(opts: RelayOptions) {
 
       if (msg.type === "join") {
         if (session) return; // already joined
-        const joined = joinRoom(msg.code, ws);
+        // Roles from the room: `create` makes a new room with this connection as its host (the teacher), under a
+        // code the relay picks; a matching hostKey gives the host the teacher's seat back. A plain join to a room
+        // made the old way keeps this local development relay's old behaviour.
+        let code = msg.code;
+        let want: Role | undefined;
+        if (msg.create) {
+          do code = newLessonCode();
+          while (findRoom(code));
+          want = "teacher";
+        } else {
+          // A room its host created follows the room's rules: only the host key gets the teacher's seat.
+          const existing = findRoom(code);
+          if (existing?.hostKey) want = msg.hostKey && sameSecret(msg.hostKey, existing.hostKey) ? "teacher" : "student";
+        }
+        const joined = joinRoom(code, ws, want);
         if (!joined) {
           ws.close(4000, "room full");
           return;
         }
-        session = { room: joined.room, role: joined.role, code: msg.code };
+        session = { room: joined.room, role: joined.role, code };
         if (joined.wasCreated) {
           // The room starts on the pack its creator (the teacher) selected.
-          events.append(msg.code, { t: Date.now(), type: "session", phase: "start" });
+          events.append(code, { t: Date.now(), type: "session", phase: "start" });
           const pack = loadPackOrDefault(msg.packId);
           const prompt = seedInitialItem(joined.room, pack, 0);
-          events.append(msg.code, { t: Date.now(), type: "item", index: 0, prompt });
+          events.append(code, { t: Date.now(), type: "item", index: 0, prompt });
         }
+        if (msg.create) joined.room.hostKey = newHostKey();
 
         ws.send(JSON.stringify({ type: "state", state: stateFor(joined.room, joined.role), yourRole: joined.role }));
+        if (msg.create && joined.room.hostKey) ws.send(JSON.stringify({ type: "hosting", code, hostKey: joined.room.hostKey }));
         if (joined.role === "teacher") sendLesson(joined.room, packs.linkFor);
         broadcast(joined.room, joined.role, { type: "peer", role: joined.role, connected: true });
         return;

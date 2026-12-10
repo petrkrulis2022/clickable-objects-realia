@@ -7,8 +7,10 @@ import projectCheckIn from "./project-check-in.json";
 import secondLanguageMeeting from "./second-language-meeting.json";
 import difficultConversation from "./difficult-conversation.json";
 import blank from "./blank.json";
+import lessonPlan from "./lesson-plan.json";
+import interviewStories from "./interview-stories.json";
 
-// All eight templates from docs/SPEC-VENNMEET.md, "Templates".
+// All eight meeting templates from docs/SPEC-VENNMEET.md, "Templates".
 export const TEMPLATES: Template[] = [
   oneToOne,
   clientMeeting,
@@ -19,3 +21,10 @@ export const TEMPLATES: Template[] = [
   difficultConversation,
   blank,
 ] as Template[];
+
+/** For a Lesson: the teacher's own plan, beside the shared Realia layer. */
+export const LESSON_TEMPLATES: Template[] = [lessonPlan] as Template[];
+/** For an Interview: your stories, which fade round by round when you practise on your own (src/content/fade.ts). */
+export const INTERVIEW_TEMPLATES: Template[] = [interviewStories] as Template[];
+/** Every template, for the deck editor. */
+export const ALL_TEMPLATES: Template[] = [...LESSON_TEMPLATES, ...TEMPLATES, ...INTERVIEW_TEMPLATES];

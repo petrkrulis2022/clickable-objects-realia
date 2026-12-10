@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Realia — lessons</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #18181a;
+        color: #f2f2f2;
+      }
+      main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 80px; }
+      h1 { font-size: 16px; }
+      h2 { font-size: 15px; margin: 0 0 8px; }
+      label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #9a9a9a; margin-bottom: 14px; }
+      textarea, input[type="text"], input[type="number"], select {
+        font: inherit;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid #3a3a3d;
+        background: #111;
+        color: #fff;
+        resize: vertical;
+      }
+
+      .co-draft-hint { font-size: 13px; color: #9a9a9a; max-width: 520px; }
+      .co-draft-file-list { list-style: none; padding: 0; margin: 4px 0 12px; font-size: 12px; color: #ccc; }
+      .co-draft-record-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+      .co-draft-record-status { font-size: 12px; color: #9a9a9a; }
+      .co-draft-status { font-size: 13px; color: #d9a441; min-height: 18px; }
+      .co-draft-btn {
+        font: inherit;
+        font-size: 14px;
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid #3a3a3d;
+        background: #2a2a2d;
+        color: #fff;
+        cursor: pointer;
+        margin-right: 8px;
+        margin-bottom: 8px;
+      }
+      .co-draft-btn:hover { background: #3a3a3d; }
+      .co-draft-btn:disabled { opacity: 0.4; cursor: default; }
+      .co-draft-btn-primary { background: #3a7afe; border-color: #3a7afe; font-weight: 600; }
+      .co-draft-btn-primary:hover { background: #4a86ff; }
+
+      .co-approval-summary { font-size: 14px; color: #ddd; background: #232326; border-radius: 8px; padding: 10px 14px; }
+      .co-approval-list { padding-left: 20px; }
+      .co-approval-item { padding: 6px 8px; border-radius: 6px; cursor: pointer; margin-bottom: 2px; }
+      .co-approval-item:hover { background: #232326; }
+      .co-approval-item.co-selected { background: #2f3f6f; }
+      .co-approval-actions { margin-top: 16px; }
+      .co-approval-done p { font-size: 14px; }
+
+      .co-field { margin-bottom: 16px; }
+      .co-field-label { color: #cfcfcf; font-weight: 600; }
+      .co-row { display: flex; gap: 8px; align-items: center; }
+      .co-row input[type="number"] { width: 80px; }
+      .co-row input[type="text"] { flex: 1; }
+      .co-doors { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 18px; }
+      .co-door { flex-direction: row; align-items: center; gap: 8px; color: #f2f2f2; font-size: 14px; margin: 0; }
+      .co-note { font-size: 13px; color: #cfcfcf; background: #232326; border-radius: 8px; padding: 8px 12px; }
+      .co-warn { color: #f0c36a; background: #2e2716; }
+      .co-error { color: #f0a0a0; background: #2e1b1b; border-radius: 8px; padding: 8px 12px; }
+      .co-error p { margin: 0 0 6px; }
+      .co-error pre { white-space: pre-wrap; max-height: 300px; overflow: auto; font-size: 11px; color: #ddd; }
+      .co-small { font-size: 12px; padding: 4px 10px; margin: 0; }
+
+      .co-lessons { list-style: none; padding: 0; margin: 0 0 8px; }
+      .co-lesson { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; }
+      .co-lesson.co-selected { background: #232c42; }
+      .co-lesson-title { flex: 1; }
+      .co-lesson-tag { font-size: 11px; color: #9a9a9a; }
+      .co-lesson-current { font-size: 12px; color: #8fb3ff; }
+      .co-plan-view { background: #1f1f22; border-radius: 8px; padding: 4px 16px; margin: 0 0 10px; }
+      .co-lessons-section, .co-work { margin-bottom: 28px; }
+
+      .co-teach-normally { background: #1f1f22; border-radius: 8px; padding: 4px 14px; }
+      .co-teach-normally h3 { font-size: 13px; color: #9a9a9a; }
+      .co-activity { background: #1f1f22; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+      .co-activity-head { display: flex; align-items: center; gap: 10px; }
+      .co-activity-num { font-weight: 700; color: #9a9a9a; }
+      .co-activity-source { flex: 1; color: #9a9a9a; font-size: 12px; }
+      .co-kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px; border-radius: 10px; background: #3a3a3d; }
+      .co-kind-sort { background: #2f4f7a; } .co-kind-gap { background: #5a3f7a; } .co-kind-match { background: #2f6f4f; } .co-kind-place { background: #6a5a2a; } .co-kind-infogap { background: #7a3f4f; }
+      .co-activity-prompt { font-size: 15px; margin: 8px 0; }
+      .co-activity-key { margin-top: 8px; }
+      .co-key-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #9a9a9a; }
+      .co-key-list { margin: 4px 0; padding-left: 18px; color: #e8e8e8; }
+      .co-key-wrong { color: #f0a0a0; }
+      .co-activity-feedback { font-size: 12px; color: #9a9a9a; margin: 4px 0 0; }
+
+      .co-preview { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #2b3440; border-radius: 8px; overflow: hidden; font-size: 11px; }
+      .co-preview-obj { position: absolute; box-sizing: border-box; border-radius: 6px; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; line-height: 1.15; padding: 2px; }
+      .co-preview-chip, .co-preview-draggable, .co-preview-label, .co-preview-card { background: #fff; color: #111; border: 1px solid #1a1a1a; font-weight: 600; }
+      .co-preview-card { background: #f4f1ff; }
+      .co-preview-bin, .co-preview-slot { background: rgba(18,18,20,0.88); border: 1px dashed rgba(255,255,255,0.75); color: #fff; align-items: flex-start; font-weight: 600; }
+      .co-preview-zone { border: 1px dashed rgba(255,255,255,0.75); }
+      .co-preview-text { background: #fff; color: #111; justify-content: flex-start; text-align: left; padding: 4px 8px; font-size: 12px; }
+      .co-preview-heading { background: #fff; color: #111; justify-content: flex-start; padding: 4px 8px; font-size: 16px; font-weight: 700; }
+      .co-preview-line { background: #fff; color: #111; justify-content: flex-start; text-align: left; padding: 0 8px; font-size: 11px; }
+      .co-preview-subheading { background: #fff; color: #333; justify-content: flex-start; padding: 4px 8px; font-size: 12px; font-style: italic; }
+      .co-preview .co-gap-mark, .co-preview-gap { display: inline-block; min-width: 2em; border-bottom: 2px solid #111; color: #3a6ee8; font-weight: 700; text-align: center; margin: 0 2px; }
+
+      .co-picker { background: #1f1f22; border-radius: 10px; padding: 4px 14px 10px; margin-bottom: 14px; }
+      .co-picker-line { border-top: 1px solid #2c2c30; padding: 8px 0; }
+      .co-picker-sentence { font-size: 15px; margin: 4px 0 6px; }
+      .co-picker-gap { display: inline-block; min-width: 3em; border-bottom: 2px solid #8a8a8f; color: #9a9a9a; text-align: center; margin: 0 3px; }
+      .co-picker-gap.co-filled { color: #8fb3ff; border-color: #8fb3ff; font-weight: 600; }
+      .co-picker-choices { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+      .co-picker-label { color: #9a9a9a; font-size: 12px; }
+      .co-chip { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 14px; border: 1px solid #3a3a3d; background: #2a2a2d; color: #fff; cursor: pointer; }
+      .co-chip.co-chosen { background: #3a7afe; border-color: #3a7afe; font-weight: 600; }
+      textarea[spellcheck="false"] { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; width: 100%; }
+      .co-plan { background: #1f1f22; border-radius: 10px; padding: 8px 16px; margin: 18px 0; }
+      .co-plan summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+      .co-markdown { font-size: 14px; line-height: 1.5; color: #e8e8e8; }
+      .co-markdown h3, .co-markdown h4, .co-markdown h5 { color: #fff; margin: 18px 0 6px; }
+      .co-markdown table { border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+      .co-markdown th, .co-markdown td { border: 1px solid #3a3a3d; padding: 4px 8px; text-align: left; vertical-align: top; }
+      .co-markdown code { background: #2a2a2d; padding: 0 4px; border-radius: 4px; }
+    
+      /* The lesson editor (docs/PRD.md, "17."). */
+      .co-stage-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-left: auto; }
+      .co-stage-tools select { font: inherit; font-size: 12px; background: #2a2a2e; color: #eee; border: 1px solid #444; border-radius: 6px; padding: 3px 6px; }
+      .co-icon-btn { font: inherit; font-size: 13px; padding: 3px 9px; border-radius: 6px; border: 1px solid #444; background: #2a2a2e; color: #eee; cursor: pointer; }
+      .co-icon-btn:disabled { opacity: 0.4; cursor: default; }
+      .co-stage-fields { display: grid; grid-template-columns: 1fr 90px; gap: 8px; margin: 8px 0; }
+      .co-stage-fields input, .co-slide-edit input, .co-slide-edit textarea, .co-notes-edit input, .co-notes-edit textarea {
+        font: inherit; font-size: 14px; width: 100%; box-sizing: border-box; background: #151517; color: #f2f2f2; border: 1px solid #3a3a3e; border-radius: 6px; padding: 6px 8px;
+      }
+      .co-slide-edit { display: grid; gap: 6px; margin: 8px 0; }
+      .co-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+      @media (max-width: 900px) { .co-split { grid-template-columns: 1fr; } }
+      .co-notes-edit { margin-top: 10px; }
+      .co-notes-edit h4, .co-split h4 { margin: 6px 0; font-size: 12px; color: #9a9a9a; text-transform: uppercase; letter-spacing: 0.05em; }
+      .co-note-edit-card { border: 1px solid #333; border-radius: 8px; padding: 8px; margin-bottom: 8px; display: grid; gap: 6px; }
+      .co-note-edit-card textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
+      .co-mark-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .co-mark-say { color: #8fd0ff; }
+      .co-mark-answer { color: #ffc46b; }
+      .co-mark-msg { font-size: 12px; color: #ffc46b; }
+      .co-notes-preview { background: rgba(20,20,22,0.92); border-radius: 8px; padding: 10px; }
+      .co-flagbar { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #3a2f17; color: #ffd98a; }
+      .co-flagbar.co-clear { background: #1f3326; color: #bfe8c9; }
+      .co-talk-note { font-size: 13px; color: #9a9a9a; margin: 6px 0; }
+      .co-add-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+      .co-add-paste { display: grid; gap: 6px; margin: 6px 0 14px; }
+      .co-add-paste textarea { font: inherit; font-size: 13px; min-height: 90px; background: #151517; color: #f2f2f2; border: 1px solid #3a3a3e; border-radius: 6px; padding: 6px 8px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Realia</h1>
+      <div id="app"></div>
+    </main>
+    <script type="module" src="/src/lessons/index.ts"></script>
+  </body>
+</html>

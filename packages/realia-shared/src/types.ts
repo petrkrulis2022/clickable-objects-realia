@@ -95,8 +95,14 @@ export interface RoomState {
 // Messages are small and one-directional in intent: the client asks, the
 // relay decides, both clients are told.
 export type ClientMessage =
-  /** `packId` is the joiner's selected pack. Used only when this join creates the room (the teacher); a later joiner gets the room's pack. */
-  | { type: "join"; code: string; packId?: string }
+  /**
+   * `packId` is the host's selected pack, used only when this join creates the room.
+   * Roles come from the room, never from the person: `create` (honoured only on the relay's create route,
+   * /room/new) makes this browser the room's host — the teacher — and the relay answers with `hosting`.
+   * Anyone who joins with the code is the student. `hostKey` (from `hosting`) gives the host the teacher's
+   * seat back after a reload or a dropped connection.
+   */
+  | { type: "join"; code: string; packId?: string; create?: boolean; hostKey?: string }
   | { type: "move"; id: string; pos: Vec }
   | { type: "drop"; id: string; zoneId: string | null }
   | { type: "reveal"; cardId: string; stage: 1 | 2 | 3 } // logged, not broadcast
@@ -106,6 +112,8 @@ export type ClientMessage =
 
 export type ServerMessage =
   | { type: "state"; state: RoomState; yourRole: Role }
+  /** To the room's creator only: its code, to give to the student, and the key that keeps the teacher's seat theirs. */
+  | { type: "hosting"; code: string; hostKey: string }
   | {
       type: "patch";
       rev: number;

@@ -16,6 +16,8 @@ export default defineConfig({
       input: {
         options: resolve(__dirname, "options.html"),
         popup: resolve(__dirname, "popup.html"),
+        lessons: resolve(__dirname, "lessons.html"),
+        welcome: resolve(__dirname, "welcome.html"),
       },
     },
   },

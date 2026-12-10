@@ -1,6 +1,6 @@
 import type { Card, CardKind, Deck, Section, Template } from "@vennmeet/shared";
 import { MAX_CARDS_PER_SECTION } from "../content/design";
-import { TEMPLATES } from "../templates/index";
+import { ALL_TEMPLATES } from "../templates/index";
 import {
   createDecksFromTemplate,
   deleteDeck,
@@ -125,7 +125,7 @@ export function mountEditor(root: HTMLElement) {
 
     const grid = document.createElement("div");
     grid.className = "venn-template-grid";
-    for (const template of TEMPLATES) {
+    for (const template of ALL_TEMPLATES) {
       const card = document.createElement("button");
       card.className = "venn-template-card";
       card.innerHTML = `<strong>${escapeHtml(template.name)}</strong><span>${template.layers.join(" + ")}</span>`;

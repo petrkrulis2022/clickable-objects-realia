@@ -14,14 +14,13 @@ const warn = (m) => console.log(`  WARN  ${m}`);
 
 function open(origin) {
   return new Promise((resolve) => {
-    const room = "CHK" + Math.random().toString(36).slice(2, 5).toUpperCase();
-    const ws = new WebSocket(`${wsBase}/room/${room}`, { origin });
+    const ws = new WebSocket(`${wsBase}/room/new`, { origin });
     const done = (r) => { try { ws.terminate(); } catch {} resolve(r); };
     const t = setTimeout(() => done({ result: "timeout" }), 8000);
     ws.on("unexpected-response", (_q, res) => { clearTimeout(t); done({ result: `refused (HTTP ${res.statusCode})` }); });
     ws.on("error", (e) => { clearTimeout(t); done({ result: `error: ${e.message}` }); });
-    ws.on("open", () => ws.send(JSON.stringify({ type: "join", code: room })));
-    ws.on("message", (raw) => { const m = JSON.parse(raw.toString()); if (m.type === "state") { clearTimeout(t); done({ result: "joined", role: m.yourRole }); } });
+    ws.on("open", () => ws.send(JSON.stringify({ type: "join", code: "", create: true })));
+    ws.on("message", (raw) => { const m = JSON.parse(raw.toString()); if (m.type === "state") { clearTimeout(t); done({ result: "joined", role: m.yourRole, code: m.state.code }); } });
   });
 }
 
@@ -31,7 +30,7 @@ health === "200 ok" ? ok(`${base}/health answers over ${base.startsWith("https")
 
 // 2. Meet's own page can open a room.
 const meet = await open("https://meet.google.com");
-meet.result === "joined" ? ok(`a socket from https://meet.google.com joins a room (${wsBase}, role: ${meet.role})`) : bad(`a socket from Meet: ${meet.result}`);
+meet.result === "joined" ? ok(`a socket from https://meet.google.com creates a lesson room (${wsBase}, code ${meet.code}, role: ${meet.role})`) : bad(`a socket from Meet: ${meet.result}`);
 
 // 3. Any other web page cannot.
 const other = await open("https://example.com");

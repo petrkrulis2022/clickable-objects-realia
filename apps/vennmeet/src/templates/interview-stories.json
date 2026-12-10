@@ -1,0 +1,24 @@
+{
+  "id": "interview-stories",
+  "name": "Interview stories",
+  "layers": ["private"],
+  "sections": [
+    {
+      "title": "Stories",
+      "visibility": "private",
+      "cards": [
+        { "kind": "list", "title": "A problem I solved", "lines": ["Situation: where it happened and what was at stake", "Task: what I had to do", "Action: what I did, in my own words", "Result: what changed, with a number if there is one"] },
+        { "kind": "list", "title": "A time I disagreed", "lines": ["Situation: ", "Task: ", "Action: ", "Result: "] },
+        { "kind": "list", "title": "Something I'm proud of", "lines": ["Situation: ", "Task: ", "Action: ", "Result: "] }
+      ]
+    },
+    {
+      "title": "About me",
+      "visibility": "private",
+      "cards": [
+        { "kind": "note", "title": "Why this job", "text": "Two sentences, in my own words." },
+        { "kind": "list", "title": "My questions for them", "lines": ["What does a good first three months look like?", "Who would I work with most?"] }
+      ]
+    }
+  ]
+}

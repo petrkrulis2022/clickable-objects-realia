@@ -1,4 +1,6 @@
+import { newLessonCode } from "@realia/shared";
 import { CODE_RE as SHARED_CODE_RE, newCode as newSharedCode } from "../../vennmeet-relay/src/rooms";
+import { CREATE_HEADER } from "./room";
 import type { Env } from "./env";
 import { createPackStore, PackStoreError } from "./packStore";
 import { PROPOSE_HEADER } from "./sharedRoom";
@@ -10,7 +12,8 @@ export { SharedRoomDO } from "./sharedRoom";
 // the same small HTTP API as the Node relay (apps/realia-relay/src/relay.ts), with lessons and reports in R2.
 //
 //   GET  /health                        ok
-//   GET  /room/<CODE>     (WebSocket)    join a Realia lesson room — from Meet only
+//   GET  /room/new        (WebSocket)    create a Realia lesson room (the creator is the teacher); the relay picks the code
+//   GET  /room/<CODE>     (WebSocket)    join a Realia lesson room (as the student, or as the teacher with the host key) — from Meet only
 //   GET  /shared/new      (WebSocket)    propose a VennMeet shared layer; the relay picks the code
 //   GET  /shared/<CODE>   (WebSocket)    join (or rejoin) a VennMeet shared layer — from Meet, Zoom or Teams
 //   GET  /packs                         ids and titles, for choosing a lesson
@@ -198,9 +201,18 @@ export default {
       const origin = request.headers.get("origin");
       if (origin && !allowedSocketOrigins(env).has(origin)) return new Response("origin not allowed", { status: 401 });
       const m = url.pathname.match(/^\/room\/([^/]+)$/);
-      const code = m ? decodeURIComponent(m[1]) : "";
-      if (!ROOM_CODE_RE.test(code)) return new Response("a room code is needed: /room/<CODE>", { status: 400 });
-      return env.ROOM.get(env.ROOM.idFromName(code)).fetch(request);
+      const headers = new Headers(request.headers);
+      headers.delete(CREATE_HEADER); // only this Worker may say "this one may create a room"
+      let code: string;
+      if (m?.[1] === "new") {
+        code = newLessonCode();
+        headers.set(CREATE_HEADER, "1");
+      } else {
+        code = m ? decodeURIComponent(m[1]) : "";
+        if (!ROOM_CODE_RE.test(code)) return new Response("a room code is needed: /room/<CODE>", { status: 400 });
+      }
+      const forward = new Request(`https://room.internal/room/${encodeURIComponent(code)}`, { method: "GET", headers });
+      return env.ROOM.get(env.ROOM.idFromName(code)).fetch(forward);
     }
 
     try {

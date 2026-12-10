@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- The VennMeet mark, interim (the logo is being redrawn). This file is the only source of the extension's icons:
+       replace it and run the build, and scripts/make-icons.mjs renders public/icons/icon-{16,32,48,128}.png from it. -->
+  <rect width="128" height="128" rx="28" fill="#ffffff"/>
+  <g transform="translate(14 14)">
+    <defs><clipPath id="vc"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath></defs>
+    <!-- only where the two capsules overlap is filled: the clip sits on an unrotated group, so it is the other capsule exactly -->
+    <g clip-path="url(#vc)"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8"/></g>
+    <g fill="none" stroke="#121829" stroke-width="7">
+      <rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/>
+      <rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/>
+    </g>
+    <circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="#121829" stroke-width="5"/>
+  </g>
+</svg>

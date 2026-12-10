@@ -72,13 +72,22 @@ await check("the lesson list has the four built-in lessons", async () => {
   }
 });
 
+/** The host's side: open /room/new and create; the relay picks the code and answers with the host key. */
+async function createRoom(packId = "a2-prepositions-place") {
+  const c = await client("new");
+  c.send({ type: "join", code: "", create: true, packId });
+  const state = await c.waitFor((m) => m.type === "state");
+  const hosting = await c.waitFor((m) => m.type === "hosting");
+  return { c, state, code: hosting.code, hostKey: hosting.hostKey };
+}
+
 let lessonCode;
-await check("a full lesson: the teacher creates the room, the student joins, a wrong drop goes back, a right one is accepted", async () => {
-  lessonCode = code();
-  const teacher = await client(lessonCode);
-  teacher.send({ type: "join", code: lessonCode, packId: "a2-prepositions-place" });
-  const ts = await teacher.waitFor((m) => m.type === "state");
-  assert.equal(ts.yourRole, "teacher");
+await check("a full lesson: the teacher creates the room, the student joins with the code, a wrong drop goes back, a right one is accepted", async () => {
+  const made = await createRoom("a2-prepositions-place");
+  const teacher = made.c;
+  lessonCode = made.code;
+  assert.match(lessonCode, /^L[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/, "a lesson room's code starts with L");
+  assert.equal(made.state.yourRole, "teacher");
   const lesson = await teacher.waitFor((m) => m.type === "lesson");
   assert.match(lesson.lesson.link, /^\/packs\/a2-prepositions-place\/[A-Za-z0-9_-]{16}$/, "the teacher gets the lesson's link");
   assert.ok(lesson.lesson.items[0].key.length > 0, "the teacher gets the answer key");
@@ -126,10 +135,50 @@ await check("a socket without a room code is refused", async () => {
 });
 
 await check("a socket only joins the room it was routed to", async () => {
-  const c = await client(code());
+  const made = await createRoom();
+  const c = await client(made.code);
   c.send({ type: "join", code: "SOMEOTHER" });
-  await assert.rejects(c.waitFor((m) => m.type === "state", 1200), /timed out/);
-  c.ws.close();
+  assert.equal((await c.waitClose()).code, 4004);
+  made.c.ws.close();
+});
+
+await check("a join never makes a room: an unknown code is refused", async () => {
+  const c = await client(code());
+  c.send({ type: "join", code: new URL(c.ws.url).pathname.split("/")[2] });
+  assert.equal((await c.waitClose()).code, 4004);
+});
+
+await check("a room is only created through /room/new, and that mark can't be forged", async () => {
+  const c = await client(code());
+  c.send({ type: "join", code: "", create: true });
+  assert.equal((await c.waitClose()).code, 4003);
+  const forged = await new Promise((resolve, reject) => {
+    const ws = new WebSocket(`${wsBase}/room/${code()}`, { origin: MEET, headers: { "x-room-create": "1" } });
+    ws.on("open", () => resolve(ws));
+    ws.on("unexpected-response", (_q, res) => reject(new Error(`HTTP ${res.statusCode}`)));
+    ws.on("error", () => {});
+  });
+  const closed = new Promise((r) => forged.on("close", (c2) => r(c2)));
+  forged.send(JSON.stringify({ type: "join", code: "", create: true }));
+  assert.equal(await closed, 4003);
+});
+
+await check("roles come from the room: the code makes a student, only the host key gives the teacher's seat back", async () => {
+  const made = await createRoom();
+  const student = await client(made.code);
+  student.send({ type: "join", code: made.code });
+  assert.equal((await student.waitFor((m) => m.type === "state")).yourRole, "student");
+  made.c.ws.close();
+  await new Promise((r) => setTimeout(r, 300));
+  const impostor = await client(made.code);
+  impostor.send({ type: "join", code: made.code, hostKey: "not-the-key" });
+  assert.equal((await impostor.waitClose()).code, 4000, "a wrong key gets no seat: the student's is taken, the teacher's isn't theirs");
+  const back = await client(made.code);
+  back.send({ type: "join", code: made.code, hostKey: made.hostKey });
+  assert.equal((await back.waitFor((m) => m.type === "state")).yourRole, "teacher");
+  await back.waitFor((m) => m.type === "lesson");
+  back.ws.close();
+  student.ws.close();
 });
 
 await check("an oversized message closes the socket", async () => {
@@ -162,9 +211,7 @@ await check("with the key, a teacher's own lesson is saved to R2, listed, readab
 });
 
 await check("a room plays the teacher's own saved lesson", async () => {
-  const c2 = code();
-  const t = await client(c2);
-  t.send({ type: "join", code: c2, packId: customId });
+  const { c: t } = await createRoom(customId);
   const lesson = await t.waitFor((m) => m.type === "lesson");
   assert.equal(lesson.lesson.title, "E2E saved lesson");
   t.ws.close();

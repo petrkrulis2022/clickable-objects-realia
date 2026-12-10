@@ -1,186 +1,324 @@
-import type { Deck, Mode } from "@vennmeet/shared";
-import { DEFAULT_RELAY, parseRelay, RELAY_KEY } from "../content/relayConfig";
+import type { Deck, Template } from "@vennmeet/shared";
+import { isMeetCallPath, looksLikeCode, normalizeCode, PENDING_CODE_KEY, type CallKind } from "../content/call";
+import { DECKS_KEY, SELECTED_DECK_KEY } from "../content/deckSource";
+import { FADE_ROUND_KEY } from "../content/fade";
+import { createDecksFromTemplate } from "../options/decks";
+import { getSelectedPackId, setSelectedPackId } from "../realia/pack";
+import { parseRelay, relayUrl, RELAY_KEY, STUDENT_GUIDE_URL, UPLOAD_KEY_KEY } from "../realia/relayConfig";
+import { INTERVIEW_TEMPLATES, LESSON_TEMPLATES, TEMPLATES } from "../templates/index";
 
-console.log("[venn] popup loaded");
+// The popup. A guest types a code and is done: no question, no role. Only Create asks one question, for this
+// room only: what kind of call is this? Roles come from the room (the creator hosts, the code-holder is the guest).
 
-const SELECTED_DECK_KEY = "venn.selectedDeckId";
-const MODE_KEY = "venn.mode";
 const NAME_KEY = "venn.myName";
+const app = document.getElementById("app")!;
 
-async function listPrivateDecks(): Promise<Deck[]> {
-  const result = await chrome.storage.local.get("venn.decks");
-  const decks = (result["venn.decks"] as Record<string, Deck> | undefined) ?? {};
-  return Object.values(decks).filter((d) => d.visibility === "private");
+type Status = { call: { kind: CallKind; code: string; role: "host" | "guest" } | null; onCall: boolean };
+type Reply = { code: string; kind: CallKind; role: "host" | "guest" } | { error: string };
+
+// ---------- small DOM helpers ----------
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { cls?: string } = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  const { cls, ...rest } = props;
+  if (cls) e.className = cls;
+  Object.assign(e, rest);
+  for (const k of kids) e.append(k);
+  return e;
+}
+const p = (text: string, cls = "") => el("p", { cls, textContent: text });
+const button = (text: string, onClick: () => void, cls = "") => {
+  const b = el("button", { cls, textContent: text });
+  b.addEventListener("click", onClick);
+  return b;
+};
+function screen(...kids: (Node | string)[]) {
+  app.replaceChildren(el("h1", {}, el("img", { src: "icons/icon-32.png", alt: "" }), "VennMeet"), ...kids, footer());
 }
 
-async function activeTabId(): Promise<number | undefined> {
+// ---------- talking to the call tab ----------
+
+async function meetTab(): Promise<chrome.tabs.Tab | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab?.id;
+  // The tab's address is visible only on meet.google.com, the one site this extension may read.
+  if (!tab?.id || !tab.url) return undefined;
+  const url = new URL(tab.url);
+  return url.hostname === "meet.google.com" ? tab : undefined;
 }
 
-async function getMyName(): Promise<string> {
-  const stored = await chrome.storage.local.get(NAME_KEY);
-  return (stored[NAME_KEY] as string | undefined) ?? "";
+async function ask<T>(msg: unknown, timeoutMs = 12000): Promise<T | undefined> {
+  const tab = await meetTab();
+  if (!tab?.id) return undefined;
+  const answer = chrome.tabs.sendMessage(tab.id, msg).catch(() => undefined) as Promise<T | undefined>;
+  const late = new Promise<undefined>((r) => setTimeout(() => r(undefined), timeoutMs));
+  return Promise.race([answer, late]);
 }
 
-async function main() {
-  const app = document.getElementById("app")!;
-  app.innerHTML = "";
+async function onMeetCall(): Promise<boolean> {
+  const tab = await meetTab();
+  return !!tab?.url && isMeetCallPath(new URL(tab.url).pathname.replace(/\/+$/, "") || "/");
+}
 
-  const heading = document.createElement("h1");
-  heading.textContent = "Venn";
-  app.appendChild(heading);
+// ---------- decks ----------
 
-  const decks = await listPrivateDecks();
-  const select = document.createElement("select");
-  const noneOpt = document.createElement("option");
-  noneOpt.value = "";
-  noneOpt.textContent = decks.length ? "No deck for this call" : "No decks yet — open options to create one";
-  select.appendChild(noneOpt);
-  for (const deck of decks) {
-    const opt = document.createElement("option");
-    opt.value = deck.id;
-    opt.textContent = deck.name;
-    select.appendChild(opt);
+async function decks(): Promise<Record<string, Deck>> {
+  return ((await chrome.storage.local.get(DECKS_KEY))[DECKS_KEY] as Record<string, Deck> | undefined) ?? {};
+}
+
+/** "Your notes": a deck for the private panel, or a new one from a template. It applies at once; none means no panel. */
+async function deckPicker(templates: Template[], onlyTemplates?: string[]): Promise<HTMLElement> {
+  const all = await decks();
+  const selected = (await chrome.storage.local.get(SELECTED_DECK_KEY))[SELECTED_DECK_KEY] as string | null | undefined;
+  const select = el("select");
+  select.append(el("option", { value: "", textContent: "No notes on screen" }));
+  for (const d of Object.values(all)) {
+    if (d.visibility !== "private") continue;
+    if (onlyTemplates && !onlyTemplates.includes(d.template)) continue;
+    select.append(el("option", { value: d.id, textContent: d.name }));
   }
-
-  const stored = await chrome.storage.local.get(SELECTED_DECK_KEY);
-  select.value = (stored[SELECTED_DECK_KEY] as string | undefined) ?? "";
-
-  select.addEventListener("change", () => {
-    void chrome.storage.local.set({ [SELECTED_DECK_KEY]: select.value || null });
+  for (const t of templates) select.append(el("option", { value: `tpl:${t.id}`, textContent: `New from template: ${t.name}` }));
+  select.value = selected && all[selected] && Array.from(select.options).some((o) => o.value === selected) ? selected : "";
+  select.addEventListener("change", async () => {
+    const v = select.value;
+    if (v.startsWith("tpl:")) {
+      const template = templates.find((t) => `tpl:${t.id}` === v)!;
+      const made = createDecksFromTemplate(template);
+      const next = { ...(await decks()) };
+      for (const d of made) next[d.id] = d;
+      const mine = made.find((d) => d.visibility === "private") ?? made[0];
+      await chrome.storage.local.set({ [DECKS_KEY]: next, [SELECTED_DECK_KEY]: mine.id });
+      void render(); // the new deck appears in the list, selected
+      return;
+    }
+    await chrome.storage.local.set({ [SELECTED_DECK_KEY]: v || null });
   });
+  return el("label", {}, "Your notes (only you see them)", select);
+}
 
-  const label = document.createElement("label");
-  label.textContent = "Deck for this call";
-  label.appendChild(select);
-  app.appendChild(label);
+async function nameField(): Promise<HTMLElement> {
+  const input = el("input", { placeholder: "Your name, shown to the other side" });
+  input.value = ((await chrome.storage.local.get(NAME_KEY))[NAME_KEY] as string | undefined) ?? "";
+  input.addEventListener("change", () => void chrome.storage.local.set({ [NAME_KEY]: input.value.trim() }));
+  return input;
+}
 
-  const nameInput = document.createElement("input");
-  nameInput.placeholder = "Your name (shown to the other side)";
-  nameInput.value = await getMyName();
-  nameInput.addEventListener("change", () => void chrome.storage.local.set({ [NAME_KEY]: nameInput.value }));
-  app.appendChild(nameInput);
+// ---------- screens ----------
 
-  const modeEl = document.createElement("p");
-  modeEl.className = "venn-mode";
-  app.appendChild(modeEl);
-  async function refreshMode() {
-    const modeResult = await chrome.storage.local.get(MODE_KEY);
-    const mode = (modeResult[MODE_KEY] as Mode | undefined) ?? "private-only";
-    modeEl.textContent = `Mode: ${mode.replace("-", " ")}`;
+async function render() {
+  const status = await ask<Status>({ type: "vm-status" }, 1500);
+  if (status?.call) return inCall(status.call);
+  home();
+}
+
+function home(message = "") {
+  const code = el("input", { cls: "code", placeholder: "CODE", maxLength: 8, autocomplete: "off" });
+  const status = p(message, "status");
+  const join = button("Join", async () => {
+    const c = normalizeCode(code.value);
+    if (!looksLikeCode(c)) return void (status.textContent = "A code has six letters and numbers.");
+    join.disabled = true;
+    if (await onMeetCall()) {
+      status.textContent = "Joining…";
+      const reply = await ask<Reply>({ type: "vm-join", code: c });
+      join.disabled = false;
+      if (!reply) return void (status.textContent = "Couldn't reach the VennMeet server. Try again in a moment.");
+      if ("error" in reply) return void (status.textContent = reply.error);
+      return inCall(reply);
+    }
+    // Not in the call yet: the call joins it by itself when it opens.
+    await chrome.storage.local.set({ [PENDING_CODE_KEY]: { code: c, at: Date.now() } });
+    join.disabled = false;
+    status.className = "status ok";
+    status.textContent = "Saved. Open your Google Meet call and you're in.";
+  }, "primary");
+  code.addEventListener("keydown", (e) => e.key === "Enter" && join.click());
+  screen(
+    p("If someone sent you a code, enter it here."),
+    el("div", { cls: "row" }, code, join),
+    status,
+    el("hr"),
+    p("Starting a call yourself?", "muted"),
+    button("Create", () => void chooseKind(), "wide"),
+  );
+  code.focus();
+}
+
+async function chooseKind() {
+  if (!(await onMeetCall())) return home("Open your Google Meet call first, then click Create there.");
+  const kind = (k: CallKind, title: string, who: string) => {
+    const b = el("button", { cls: "kind" }, el("b", { textContent: title }), el("span", { textContent: who }));
+    b.addEventListener("click", () => void (k === "lesson" ? lessonScreen() : k === "meeting" ? meetingScreen() : interviewScreen()));
+    return b;
+  };
+  screen(
+    el("h2", { textContent: "What kind of call is this?" }),
+    kind("lesson", "Lesson", "a teacher and a student"),
+    kind("meeting", "Meeting", "two sides, each with their own notes"),
+    kind("interview", "Interview", "practise with a coach, or just your notes"),
+    button("Back", () => home()),
+  );
+}
+
+async function createRoom(kind: CallKind, packId: string | undefined, status: HTMLElement, go: HTMLButtonElement) {
+  go.disabled = true;
+  status.textContent = "Creating the room…";
+  const reply = await ask<Reply>({ type: "vm-create", kind, packId });
+  go.disabled = false;
+  if (!reply) return void (status.textContent = "Couldn't reach the VennMeet server. Try again in a moment.");
+  if ("error" in reply) return void (status.textContent = reply.error);
+  inCall(reply);
+}
+
+async function lessonScreen() {
+  const status = p("", "status");
+  const lessons = el("select");
+  lessons.append(el("option", { value: "", textContent: "Loading lessons…" }));
+  const go = button("Create the room", () => void createRoom("lesson", lessons.value || undefined, status, go), "primary wide");
+  screen(
+    el("h2", { textContent: "Lesson" }),
+    el("label", {}, "The exercise you both see and move (Realia)", lessons),
+    await deckPicker(LESSON_TEMPLATES),
+    go,
+    status,
+    p("You'll get a code to give your student. They type it and are in.", "muted"),
+    button("Back", () => void chooseKind()),
+  );
+  try {
+    const res = await fetch(await relayUrl("/packs"));
+    const { packs } = (await res.json()) as { packs: { id: string; title: string; custom: boolean }[] };
+    const selected = await getSelectedPackId();
+    lessons.replaceChildren(...packs.map((pk) => el("option", { value: pk.id, textContent: pk.custom ? `${pk.title} (yours)` : pk.title })));
+    if (packs.some((pk) => pk.id === selected)) lessons.value = selected;
+    lessons.addEventListener("change", () => void setSelectedPackId(lessons.value));
+  } catch {
+    lessons.replaceChildren(el("option", { value: "", textContent: "The lesson list couldn't be loaded" }));
+    status.textContent = "Couldn't reach the VennMeet server for the lesson list. The room can still start with the standard lesson.";
   }
-  await refreshMode();
+}
 
-  const statusEl = document.createElement("p");
-  statusEl.className = "venn-status";
-  app.appendChild(statusEl);
+async function meetingScreen() {
+  const status = p("", "status");
+  const go = button("Create the room", () => void createRoom("meeting", undefined, status, go), "primary wide");
+  screen(
+    el("h2", { textContent: "Meeting" }),
+    await deckPicker(TEMPLATES),
+    el("label", {}, "Your name", await nameField()),
+    go,
+    status,
+    p("The room adds a shared layer both sides see: agenda, decisions, actions. Your notes stay yours.", "muted"),
+    button("Back", () => void chooseKind()),
+  );
+}
 
-  const proposeBtn = document.createElement("button");
-  proposeBtn.className = "venn-link-btn";
-  proposeBtn.textContent = "Propose a shared layer";
-  proposeBtn.addEventListener("click", async () => {
-    const name = nameInput.value.trim() || "Me";
-    const tabId = await activeTabId();
-    if (!tabId) return;
-    statusEl.textContent = "Proposing...";
-    const result = await chrome.tabs.sendMessage(tabId, { type: "venn-propose", name }).catch(() => undefined);
-    if (!result) {
-      statusEl.textContent = "Couldn't reach the layer — is this a supported call?";
-      return;
-    }
-    if ("error" in result) statusEl.textContent = result.error;
-    else statusEl.textContent = `Share this code: ${result.code}`;
-    await refreshMode();
+async function interviewScreen() {
+  screen(
+    el("h2", { textContent: "Interview" }),
+    (() => {
+      const b = el("button", { cls: "kind" }, el("b", { textContent: "Practise with a coach" }), el("span", { textContent: "creates a room: you and your coach" }));
+      b.addEventListener("click", () => void coachScreen());
+      return b;
+    })(),
+    (() => {
+      const b = el("button", { cls: "kind" }, el("b", { textContent: "Just my notes" }), el("span", { textContent: "no room: your notes on this computer only" }));
+      b.addEventListener("click", () => void soloScreen());
+      return b;
+    })(),
+    button("Back", () => void chooseKind()),
+  );
+}
+
+async function coachScreen() {
+  const status = p("", "status");
+  const go = button("Create the room", () => void createRoom("interview", undefined, status, go), "primary wide");
+  screen(
+    el("h2", { textContent: "Practise with a coach" }),
+    await deckPicker(INTERVIEW_TEMPLATES, INTERVIEW_TEMPLATES.map((t) => t.id)),
+    el("label", {}, "Your name", await nameField()),
+    go,
+    status,
+    p("You'll get a code to give your coach.", "muted"),
+    button("Back", () => void interviewScreen()),
+  );
+}
+
+async function soloScreen() {
+  const selectedId = (await chrome.storage.local.get(SELECTED_DECK_KEY))[SELECTED_DECK_KEY] as string | undefined;
+  const rounds = ((await chrome.storage.local.get(FADE_ROUND_KEY))[FADE_ROUND_KEY] as Record<string, number> | undefined) ?? {};
+  const round = el("select");
+  const labels = ["Round 1: my notes in full", "Round 2: a few words of each", "Round 3: the outline only", "Round 4: titles only"];
+  labels.forEach((t, i) => round.append(el("option", { value: String(i + 1), textContent: t })));
+  round.value = String(Math.min(rounds[selectedId ?? ""] ?? 1, 4));
+  round.addEventListener("change", async () => {
+    const id = (await chrome.storage.local.get(SELECTED_DECK_KEY))[SELECTED_DECK_KEY] as string | undefined;
+    if (!id) return;
+    const all = ((await chrome.storage.local.get(FADE_ROUND_KEY))[FADE_ROUND_KEY] as Record<string, number> | undefined) ?? {};
+    await chrome.storage.local.set({ [FADE_ROUND_KEY]: { ...all, [id]: Number(round.value) } });
   });
-  app.appendChild(proposeBtn);
+  screen(
+    el("h2", { textContent: "Just my notes" }),
+    await deckPicker(INTERVIEW_TEMPLATES, INTERVIEW_TEMPLATES.map((t) => t.id)),
+    el("label", {}, "How much of them to show", round),
+    p("Your stories sit under the webcam and show less each round, until you don't need them. No room, no server: nothing leaves this computer.", "muted"),
+    button("Back", () => void interviewScreen()),
+  );
+}
 
-  const joinRow = document.createElement("div");
-  joinRow.className = "venn-join-row";
-  const codeInput = document.createElement("input");
-  codeInput.placeholder = "CODE";
-  codeInput.maxLength = 6;
-  const joinBtn = document.createElement("button");
-  joinBtn.className = "venn-link-btn";
-  joinBtn.textContent = "Join";
-  joinBtn.addEventListener("click", async () => {
-    const name = nameInput.value.trim() || "Me";
-    const code = codeInput.value.trim().toUpperCase();
-    if (!code) return;
-    const tabId = await activeTabId();
-    if (!tabId) return;
-    statusEl.textContent = "Joining...";
-    const result = await chrome.tabs.sendMessage(tabId, { type: "venn-join", name, code }).catch(() => undefined);
-    if (!result) {
-      statusEl.textContent = "Couldn't reach the layer — is this a supported call?";
-      return;
+function inCall(call: { kind: CallKind; code: string; role: "host" | "guest" }) {
+  const label = call.kind === "lesson" ? "Lesson" : call.kind === "interview" ? "Interview practice" : "Shared layer";
+  const kids: (Node | string)[] = [el("h2", { textContent: `${label} · you're in` })];
+  if (call.role === "host") {
+    const who = call.kind === "lesson" ? "your student" : call.kind === "interview" ? "your coach" : "the other side";
+    kids.push(el("div", { cls: "box" }, p(`Give this code to ${who}:`, "muted"), el("div", { cls: "bigcode", textContent: call.code })));
+    if (call.kind === "lesson") {
+      const copy = button("Copy the student's link and code", async () => {
+        await navigator.clipboard.writeText(`${STUDENT_GUIDE_URL}\nCode: ${call.code}`);
+        copy.textContent = "Copied";
+      }, "wide");
+      kids.push(p(`New to VennMeet? The student installs it from ${STUDENT_GUIDE_URL.replace("https://", "")} first.`, "muted"), copy);
     }
-    if ("error" in result) statusEl.textContent = result.error;
-    else statusEl.textContent = "Joined the shared layer.";
-    await refreshMode();
-  });
-  joinRow.append(codeInput, joinBtn);
-  app.appendChild(joinRow);
+  } else {
+    kids.push(p(`Room ${call.code}. Nothing else to do.`, "muted"));
+  }
+  kids.push(button("Leave", async () => {
+    await ask({ type: "vm-leave" });
+    home();
+  }));
+  screen(...kids);
+}
 
-  const optionsLink = document.createElement("button");
-  optionsLink.className = "venn-link-btn";
-  optionsLink.textContent = "Open deck editor";
-  optionsLink.addEventListener("click", () => chrome.runtime.openOptionsPage());
-  app.appendChild(optionsLink);
+// ---------- footer: the editors, and Advanced ----------
 
-  // "Onboarding shows once and reopens from the popup"
-  // (docs/SPEC-VENNMEET.md, "6. Minutes, debrief and onboarding") —
-  // the #onboarding hash forces it regardless of the seen flag.
-  const onboardingLink = document.createElement("button");
-  onboardingLink.className = "venn-link-btn";
-  onboardingLink.textContent = "View onboarding";
-  onboardingLink.addEventListener("click", () => {
-    void chrome.tabs.create({ url: chrome.runtime.getURL("options.html#onboarding") });
-  });
-  app.appendChild(onboardingLink);
+function footer(): HTMLElement {
+  const links = el("div", { cls: "links" },
+    button("Your notes (decks)", () => chrome.runtime.openOptionsPage()),
+    button("Lessons", () => void chrome.tabs.create({ url: chrome.runtime.getURL("lessons.html") })),
+  );
 
-  // Advanced: which relay the shared layer uses. Empty means the standard one (relayConfig.ts).
-  const advanced = document.createElement("details");
-  advanced.className = "venn-advanced";
-  const summary = document.createElement("summary");
-  summary.textContent = "Advanced";
-  const relayHelp = document.createElement("p");
-  relayHelp.textContent = `Shared layer server. Leave empty for the standard one (${new URL(DEFAULT_RELAY).host}).`;
-  const relayInput = document.createElement("input");
-  relayInput.placeholder = DEFAULT_RELAY;
-  const savedRelay = await chrome.storage.local.get(RELAY_KEY);
-  relayInput.value = (savedRelay[RELAY_KEY] as string | undefined) ?? "";
-  const relayStatus = document.createElement("p");
-  const saveRelay = document.createElement("button");
-  saveRelay.className = "venn-link-btn";
-  saveRelay.textContent = "Save";
-  saveRelay.addEventListener("click", async () => {
-    const value = relayInput.value.trim();
-    if (!value) {
-      await chrome.storage.local.remove(RELAY_KEY);
-      relayStatus.textContent = "Using the standard server.";
-      return;
-    }
-    if (!parseRelay(value)) {
-      relayStatus.textContent = "That address can't be used. It must start with https:// (http:// works only for localhost).";
-      return;
-    }
-    await chrome.storage.local.set({ [RELAY_KEY]: value });
-    relayStatus.textContent = "Saved. The next shared layer uses it.";
+  const server = el("input", { placeholder: "https://relay.vennmeet.dev" });
+  const key = el("input", { placeholder: "Upload key (only to save your own lessons)", type: "password" });
+  const said = p("", "status");
+  void chrome.storage.local.get([RELAY_KEY, UPLOAD_KEY_KEY]).then((r) => {
+    server.value = (r[RELAY_KEY] as string | undefined) ?? "";
+    key.value = (r[UPLOAD_KEY_KEY] as string | undefined) ?? "";
   });
-  const resetRelay = document.createElement("button");
-  resetRelay.className = "venn-link-btn";
-  resetRelay.textContent = "Use the standard server";
-  resetRelay.addEventListener("click", async () => {
-    relayInput.value = "";
+  const save = button("Save", async () => {
+    const s = server.value.trim();
+    if (s && !parseRelay(s)) return void (said.textContent = "That address can't be used. It must start with https:// (http:// works only for localhost).");
+    const set: Record<string, string> = {};
+    const remove: string[] = [];
+    (s ? (set[RELAY_KEY] = s) : remove.push(RELAY_KEY));
+    (key.value.trim() ? (set[UPLOAD_KEY_KEY] = key.value.trim()) : remove.push(UPLOAD_KEY_KEY));
+    await chrome.storage.local.set(set);
+    if (remove.length) await chrome.storage.local.remove(remove);
+    said.textContent = "Saved. Rooms you open from now on use it.";
+  });
+  const standard = button("Use the standard server", async () => {
+    server.value = "";
     await chrome.storage.local.remove(RELAY_KEY);
-    relayStatus.textContent = "Using the standard server.";
+    said.textContent = "Using the standard server.";
   });
-  const relayRow = document.createElement("div");
-  relayRow.className = "venn-advanced-row";
-  relayRow.append(saveRelay, resetRelay);
-  advanced.append(summary, relayHelp, relayInput, relayRow, relayStatus);
-  app.appendChild(advanced);
+  const advanced = el("details", {}, el("summary", { textContent: "Advanced" }), el("label", {}, "Server", server), el("label", {}, "Upload key", key), el("div", { cls: "row" }, save, standard), said);
+  return el("div", {}, el("hr"), links, advanced);
 }
 
-void main();
+void render();

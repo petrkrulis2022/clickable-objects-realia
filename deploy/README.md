@@ -84,8 +84,8 @@ npm run verify:relay
 
 It checks the certificate and `/health`, that a connection from Meet joins a lesson room, that a connection from any
 other website is refused, that saving a lesson without the key is refused, and that a shared layer proposed from Meet
-can be joined from Teams but not opened from any other website. Each run leaves one small test report in the bucket
-(`reports/CHK…`); delete it with `npx wrangler r2 object delete vennmeet-relay-data/reports/<CODE>.html` (and `.seed.json`, `.token`).
+can be joined from Teams but not opened from any other website. Each run leaves one small test report in the bucket,
+under the lesson code it prints; delete it with `npx wrangler r2 object delete vennmeet-relay-data/reports/<CODE>.html` (and `.seed.json`, `.token`).
 
 `apps/realia-relay` and `apps/vennmeet-relay` (the Node versions) stay for local development only. Both extensions
 default to `https://relay.vennmeet.dev`; each popup's **Advanced** section can point at another relay.
@@ -157,9 +157,6 @@ Move the account to Workers Paid before the first real pilot lesson.
   The teacher doesn't see that link yet. For the pilot, find it in the dashboard: Workers & Pages, vennmeet-relay,
   Observability, search for `report ready`. The log is kept for a few days; `npx wrangler tail vennmeet-relay`
   shows it live. The real fix is for the teacher's panel to show the link when the lesson ends.
-- **Roles.** The relay does not yet ask who is the teacher and who is the student. The student page's order of
-  steps covers it for the pilot. Before a wider launch, the popup's Join should say "I am the student" and the
-  relay should honour it.
 - **Rate limits.** Rooms are capped at two people and messages at 64 KB, but there is no per-address limit. If the
   relay is abused, add a rate-limiting rule for `relay.vennmeet.dev` in the zone's Security settings.
 - **Two other services still run only on a local machine.** Until each is moved, its feature works only where
