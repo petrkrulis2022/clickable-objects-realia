@@ -8,6 +8,8 @@ import { resolve } from "node:path";
 // as ES modules via manifest.json, so they need single-file IIFE
 // output with no code-splitting.
 export default defineConfig({
+  // The store build (the default) leaves out what needs the local lesson service; see src/buildFlags.ts.
+  define: { __LOCAL_SERVICES__: JSON.stringify(process.env.VENNMEET_LOCAL_SERVICES === "1") },
   publicDir: "public",
   build: {
     outDir: "dist",

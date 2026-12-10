@@ -1,5 +1,7 @@
 import type { LessonPack } from "@realia/shared";
 import { getLessonLink, getSelectedPackId, setSelectedPackId } from "../realia/pack";
+import { LOCAL_SERVICES } from "../buildFlags";
+import { relayReady, relayUploadKey } from "../realia/relayConfig";
 import { assistStatus, fetchPack, fetchPlan, listPacks, type DraftLesson, type LessonBrief } from "./api";
 import { renderServiceError } from "./errors";
 import { newPastePackId } from "./pasteDoor";
@@ -20,6 +22,15 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text =
 let audioAvailable = false;
 
 async function renderStatus(el: HTMLElement) {
+  if (!LOCAL_SERVICES) {
+    // The store build: no lesson service to report on. Say what saving needs before anyone prepares a lesson.
+    await relayReady;
+    el.replaceChildren();
+    if (!relayUploadKey()) {
+      el.appendChild(h("p", "co-note", "Saving a lesson you prepare needs an upload key (VennMeet popup → Advanced). During the pilot, write to contact@vennmeet.dev for one. The built-in lessons need nothing."));
+    }
+    return;
+  }
   try {
     const s = await assistStatus();
     audioAvailable = s.elevenLabs;
@@ -41,7 +52,7 @@ async function renderLessons(el: HTMLElement, onEdit: OnEdit) {
   try {
     packs = (await listPacks()).packs;
   } catch {
-    el.appendChild(h("p", "co-note co-warn", "The relay isn't running (pnpm dev:relay), so lessons can't be listed."));
+    el.appendChild(h("p", "co-note co-warn", "Couldn't reach the VennMeet server, so the lessons can't be listed. Try again in a moment."));
     return;
   }
   const selected = await getSelectedPackId();

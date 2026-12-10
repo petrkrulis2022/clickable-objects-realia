@@ -12,6 +12,7 @@ import {
   saveDeck,
 } from "./decks";
 import { isLongLine, LONG_LINE_MESSAGE } from "./longLineWarning";
+import { LOCAL_SERVICES } from "../buildFlags";
 import { mountDraftForm } from "./draftFromMaterials";
 
 function genId(): string {
@@ -73,11 +74,14 @@ export function mountEditor(root: HTMLElement) {
     newBtn.addEventListener("click", () => showTemplatePicker());
     sidebar.appendChild(newBtn);
 
-    const draftBtn = document.createElement("button");
-    draftBtn.className = "venn-btn";
-    draftBtn.textContent = "✨ Draft from materials";
-    draftBtn.addEventListener("click", () => showDraftForm());
-    sidebar.appendChild(draftBtn);
+    // Drafting from materials needs the lesson service on this computer: not in the store build.
+    if (LOCAL_SERVICES) {
+      const draftBtn = document.createElement("button");
+      draftBtn.className = "venn-btn";
+      draftBtn.textContent = "✨ Draft from materials";
+      draftBtn.addEventListener("click", () => showDraftForm());
+      sidebar.appendChild(draftBtn);
+    }
 
     const importBtn = document.createElement("button");
     importBtn.className = "venn-btn";

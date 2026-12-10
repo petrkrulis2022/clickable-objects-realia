@@ -13,6 +13,7 @@ import {
 } from "./api";
 import { documentToMaterial, isPhoto, MAX_PHOTOS, photoToMaterial, recordingToMaterial } from "./images";
 import { renderServiceError } from "./errors";
+import { LOCAL_SERVICES } from "../buildFlags";
 import { newPastePackId, parsePaste, type PasteDraft } from "./pasteDoor";
 
 // One form, three doors into the one generator, five fields. Teachers
@@ -68,25 +69,34 @@ export async function mountLessonForm(root: HTMLElement, handlers: LessonFormHan
     el(
       "p",
       { className: "co-draft-hint" },
-      "Claude drafts the drag-and-drop activities and a teaching plan with the answer key. You review both before anything is used. Photos are only read for this draft — they are never saved or shown on the stage.",
+      LOCAL_SERVICES
+        ? "Claude drafts the drag-and-drop activities and a teaching plan with the answer key. You review both before anything is used. Photos are only read for this draft — they are never saved or shown on the stage."
+        : "Paste a gap exercise in your own sentences, or open a Realia lesson file. Nothing is drafted for you, and you review the lesson before anything is used.",
     ),
   );
 
   // --- The doors: three through the model, one straight from the teacher's own sentences. ---
-  const doors: Array<[Door | "paste" | "plan", string]> = [
-    ["plan", "My lesson plan (PDF, Word, text — or a lesson file)"],
-    ["coursebook", "From this week's coursebook pages"],
-    ["last-lesson", "From last lesson (its results and pack)"],
-    ["scratch", "From scratch (just my notes below)"],
-    ["paste", "Paste a gap exercise (no AI — your exact sentences)"],
-  ];
+  // The store build has only the doors that need no service: your own sentences, and a lesson file.
+  const doors: Array<[Door | "paste" | "plan", string]> = LOCAL_SERVICES
+    ? [
+        ["plan", "My lesson plan (PDF, Word, text — or a lesson file)"],
+        ["coursebook", "From this week's coursebook pages"],
+        ["last-lesson", "From last lesson (its results and pack)"],
+        ["scratch", "From scratch (just my notes below)"],
+        ["paste", "Paste a gap exercise (no AI — your exact sentences)"],
+      ]
+    : [
+        ["paste", "Paste a gap exercise (your exact sentences)"],
+        ["plan", "Open a Realia lesson file (.json)"],
+      ];
+  const firstDoor = doors[0][0];
   const doorRow = el("div", { className: "co-doors" });
   for (const [value, text] of doors) {
-    const input = el("input", { type: "radio", name: "door", value, checked: value === "plan" });
+    const input = el("input", { type: "radio", name: "door", value, checked: value === firstDoor });
     doorRow.append(el("label", { className: "co-door" }, input, text));
   }
   root.append(doorRow);
-  const selected = () => doorRow.querySelector<HTMLInputElement>("input:checked")?.value ?? "plan";
+  const selected = () => doorRow.querySelector<HTMLInputElement>("input:checked")?.value ?? firstDoor;
   const door = () => selected() as Door;
 
   // 1. Photos (and notes).
@@ -206,10 +216,12 @@ export async function mountLessonForm(root: HTMLElement, handlers: LessonFormHan
     el(
       "p",
       { className: "co-draft-hint" },
-      "Your lesson plan as a PDF or Word file (or pasted). Claude keeps your words and only splits them into stages: your notes (what you say, and the answers) and slides your student sees. Every line is checked against your file — anything not found, and any answer Claude had to write, is marked ⚑ for you to check before the lesson. A Realia lesson file (.json) opens directly, with no AI.",
+      LOCAL_SERVICES
+        ? "Your lesson plan as a PDF or Word file (or pasted). Claude keeps your words and only splits them into stages: your notes (what you say, and the answers) and slides your student sees. Every line is checked against your file — anything not found, and any answer Claude had to write, is marked ⚑ for you to check before the lesson. A Realia lesson file (.json) opens directly, with no AI."
+        : "A Realia lesson file (.json) opens directly, for you to review.",
     ),
-    field("Your lesson plan", planFile, planText),
-    field("The student's first language (for word cards)", planLang),
+    LOCAL_SERVICES ? field("Your lesson plan", planFile, planText) : field("Your lesson file", planFile),
+    ...(LOCAL_SERVICES ? [field("The student's first language (for word cards)", planLang)] : []),
     planSubmit,
     planStatus,
   );
@@ -233,6 +245,10 @@ export async function mountLessonForm(root: HTMLElement, handlers: LessonFormHan
         for (const p of problems.slice(0, 10)) list.appendChild(el("li", {}, p));
         planStatus.replaceChildren(el("p", {}, "That lesson file can't be opened — nothing was loaded:"), list);
       }
+      return;
+    }
+    if (!LOCAL_SERVICES) {
+      planStatus.replaceChildren("Only a Realia lesson file (.json) opens here.");
       return;
     }
     planSubmit.disabled = true;
