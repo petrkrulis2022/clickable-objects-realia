@@ -1,12 +1,10 @@
 import type { CardAudio } from "@realia/shared";
+import { relayHttp } from "./relayConfig";
 
 // The content script never fetches a pack: a pack holds every answer.
 // It plays from the WebSocket alone — objects through the role filter,
 // the teacher's key in a teacher-only "lesson" message.
 
-// Deployed against a real call this must be https:// with a valid
-// certificate, like the relay's wss:// (docs/PRD.md, "The relay").
-export const RELAY_HTTP_URL = "http://localhost:8787";
 export const DEFAULT_PACK_ID = "a2-prepositions-place";
 const SELECTED_PACK_KEY = "realia.selectedPackId";
 
@@ -45,5 +43,5 @@ export async function getLessonLink(packId: string): Promise<string | null> {
  */
 export function audioUrl(audio: CardAudio, speed: "normal" | "slow"): string {
   const path = audio[speed];
-  return path.startsWith("/") ? `${RELAY_HTTP_URL}${path}` : chrome.runtime.getURL(path);
+  return path.startsWith("/") ? `${relayHttp()}${path}` : chrome.runtime.getURL(path);
 }

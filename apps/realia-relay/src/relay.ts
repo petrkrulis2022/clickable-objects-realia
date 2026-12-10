@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
 import { WebSocketServer } from "ws";
 import type { ClientMessage, LessonPack, Role } from "@realia/shared";
@@ -41,6 +41,29 @@ export interface RelayOptions {
   log?: (message: string) => void;
   /** How long the lost flag stays on. Tests shorten it. */
   lostMs?: number;
+  /**
+   * Browser origins allowed to open a WebSocket (the production relay allows only https://meet.google.com).
+   * Unset means any, for tests and local work. A client that sends no Origin header is not a browser page and is not restricted.
+   */
+  allowedOrigins?: string[];
+  /** Largest WebSocket message in bytes. Moves and drops are tiny, so the default is small. */
+  maxPayload?: number;
+  /** Most simultaneous sockets; more are refused with a "busy" close. */
+  maxConnections?: number;
+  /** If set, saving a lesson (POST /packs) needs this value in the x-upload-key header. For a relay that is on the internet. */
+  uploadKey?: string;
+  /** Where this relay is reached from outside, for the links it logs. Defaults to http://localhost:<port>. */
+  publicUrl?: string;
+}
+
+export const DEFAULT_MAX_PAYLOAD = 64 * 1024;
+export const DEFAULT_MAX_CONNECTIONS = 400;
+
+function sameSecret(given: string | undefined, expected: string): boolean {
+  if (typeof given !== "string") return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /**
@@ -89,7 +112,7 @@ function applyCors(req: IncomingMessage, res: ServerResponse): boolean {
 function answerPreflight(req: IncomingMessage, res: ServerResponse) {
   res.writeHead(204, {
     "access-control-allow-methods": "GET, POST, OPTIONS",
-    "access-control-allow-headers": "content-type",
+    "access-control-allow-headers": "content-type, x-upload-key",
     "access-control-max-age": "600",
     // Chrome's private-network check: Meet (public) calling the relay (localhost).
     ...(req.headers["access-control-request-private-network"] ? { "access-control-allow-private-network": "true" } : {}),
@@ -163,7 +186,7 @@ export function createRelay(opts: RelayOptions) {
     writeReport(code, renderReport({ code, events: lessonEvents, pack }), buildSeed({ code, events: lessonEvents, pack }));
     const token = reportToken();
     reportTokens.set(code, token);
-    log(`[relay] report ready: http://localhost:${opts.port}/r/${code}/${token}`);
+    log(`[relay] report ready: ${(opts.publicUrl ?? `http://localhost:${opts.port}`).replace(/\/$/, "")}/r/${code}/${token}`);
   }
 
   /** Newest seed (last lesson's results), optionally for one pack — the "from last lesson" door's input. */
@@ -201,6 +224,9 @@ export function createRelay(opts: RelayOptions) {
 
     // An approved pack, with the mp3s generated for its new words and its teaching plan.
     if (req.method === "POST" && path === "/packs") {
+      if (opts.uploadKey && !sameSecret(req.headers["x-upload-key"] as string | undefined, opts.uploadKey)) {
+        throw new HttpError(401, "Saving a lesson needs the upload key");
+      }
       const body = (await readJsonBody(req)) as Record<string, unknown>;
       const isBare = body && typeof body === "object" && "items" in body; // the earlier client posted the pack itself
       const pack = packs.save(
@@ -270,9 +296,21 @@ export function createRelay(opts: RelayOptions) {
     });
   });
 
-  const wss = new WebSocketServer({ server });
+  const allowedOrigins = opts.allowedOrigins ? new Set(opts.allowedOrigins) : null;
+  const wss = new WebSocketServer({
+    server,
+    maxPayload: opts.maxPayload ?? DEFAULT_MAX_PAYLOAD,
+    // Only a browser sends an Origin. If there is one, it must be on the list (the production relay: Meet only).
+    verifyClient: ({ origin }: { origin: string }) => !allowedOrigins || !origin || allowedOrigins.has(origin),
+  });
 
   wss.on("connection", (ws) => {
+    // A socket error (an oversized or malformed frame, a dropped connection) closes that socket; it must never reach the process.
+    ws.on("error", () => {});
+    if (wss.clients.size > (opts.maxConnections ?? DEFAULT_MAX_CONNECTIONS)) {
+      ws.close(1013, "busy");
+      return;
+    }
     let session: { room: Room; role: Role; code: string } | null = null;
 
     ws.on("message", (raw) => {

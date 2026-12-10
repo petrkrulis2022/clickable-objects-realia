@@ -13,7 +13,15 @@ import {
   type Vec,
   type Zone,
 } from "@realia/shared";
-import type { WebSocket } from "ws";
+/**
+ * All the room logic needs from a connection: whether it is open, and to send it text. Node's `ws` and a
+ * Cloudflare Durable Object's socket both fit, so these functions run in either relay.
+ */
+export interface Socket {
+  readonly readyState: number;
+  send(data: string): void;
+}
+const OPEN = 1;
 
 // One second of silence clears the soft lock even if the holder never
 // sends an explicit drop (crash, closed laptop lid, etc).
@@ -28,8 +36,8 @@ interface Placement {
 
 export interface Room {
   state: RoomState;
-  connections: Partial<Record<Role, WebSocket>>;
-  lockTimers: Map<string, NodeJS.Timeout>;
+  connections: Partial<Record<Role, Socket>>;
+  lockTimers: Map<string, ReturnType<typeof setTimeout>>;
   /** Position an object had just before its current hold began, so a wrong drop can revert to it. */
   dragStartPos: Map<string, Vec>;
   /** Where an object sat (zone + slot) before its current hold began, restored on a wrong drop. */
@@ -47,13 +55,13 @@ export interface Room {
   /** An infogap's reveal has happened. It fires once per item. */
   completed: boolean;
   /** Turns the lost flag off after LOST_MS. */
-  lostTimer: NodeJS.Timeout | null;
+  lostTimer: ReturnType<typeof setTimeout> | null;
 }
 
 const rooms = new Map<string, Room>();
 
-function isOpen(ws: WebSocket | undefined): ws is WebSocket {
-  return !!ws && ws.readyState === ws.OPEN;
+function isOpen(ws: Socket | undefined): ws is Socket {
+  return !!ws && ws.readyState === OPEN;
 }
 
 function emptyState(code: string): RoomState {
@@ -63,7 +71,7 @@ function emptyState(code: string): RoomState {
 /** Joins `code`, creating the room if needed. `wasCreated` tells the caller to seed it and log a session-start event. */
 export function joinRoom(
   code: string,
-  ws: WebSocket,
+  ws: Socket,
 ): { room: Room; role: Role; wasCreated: boolean } | null {
   let room = rooms.get(code);
   let wasCreated = false;
@@ -130,7 +138,7 @@ export function broadcast(room: Room, exceptRole: Role | null, message: unknown)
   }
 }
 
-function send(ws: WebSocket | undefined, message: unknown) {
+function send(ws: Socket | undefined, message: unknown) {
   if (isOpen(ws)) ws.send(JSON.stringify(message));
 }
 
@@ -293,7 +301,7 @@ export function applyDrop(
   role: Role,
   id: string,
   zoneId: string | null,
-  ws: WebSocket,
+  ws: Socket,
 ): LessonEvent | null {
   const obj = room.state.objects[id];
   if (!obj || obj.heldBy !== role) return null;

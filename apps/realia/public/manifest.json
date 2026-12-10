@@ -3,23 +3,46 @@
   "name": "Clickable Objects",
   "version": "0.0.1",
   "description": "Shared clickable objects for online English lessons over Google Meet.",
-  "permissions": ["storage"],
-  "host_permissions": ["https://meet.google.com/*", "http://localhost:8787/*", "http://localhost:8790/*"],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://meet.google.com/*"
+  ],
   "action": {
     "default_popup": "popup.html"
   },
   "options_page": "options.html",
   "content_scripts": [
     {
-      "matches": ["https://meet.google.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://meet.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://meet.google.com/*"
+      ],
+      "js": [
+        "mainWorld.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["audio/*", "backdrops/*"],
-      "matches": ["https://meet.google.com/*"]
+      "resources": [
+        "audio/*",
+        "backdrops/*"
+      ],
+      "matches": [
+        "https://meet.google.com/*"
+      ]
     }
   ]
 }

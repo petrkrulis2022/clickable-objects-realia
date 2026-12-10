@@ -3,13 +3,10 @@ import { attachCardsController } from "./cards";
 import { attachDragController } from "./drag";
 import { mountOverlay } from "./overlay";
 import { getSelectedPackId, rememberLessonLink } from "./pack";
+import { relayReady, relayWs } from "./relayConfig";
+import { onShareChange } from "./shareWatcher";
 import { attachTeacherPanel, type TeacherPanelController } from "./teacherPanel";
 import { connect } from "./ws";
-
-// Deployed against a real meet.google.com session this must be wss://
-// with a valid certificate (docs/PRD.md, "The relay"). ws:// only
-// survives Chrome's mixed-content blocking on localhost.
-const RELAY_URL = "ws://localhost:8787";
 
 export interface Session {
   destroy(): void;
@@ -33,6 +30,7 @@ export function startSession(code: string): Session {
 
   (async () => {
     const selectedPackId = await getSelectedPackId();
+    await relayReady; // the relay address saved in this browser, or the production relay
     if (destroyed) return;
 
     const overlay = mountOverlay();
@@ -54,6 +52,13 @@ export function startSession(code: string): Session {
       sendReveal: (cardId, stage) => client.send({ type: "reveal", cardId, stage }),
     });
 
+    // While this browser is sharing its screen the teacher's panel (the answer key) steps out of the way, and comes back after.
+    let sharing = false;
+    const stopShareWatch = onShareChange((on) => {
+      sharing = on;
+      teacherPanel?.setSharing(on);
+    });
+
     function showTeacherPanel(lesson: TeacherLesson) {
       if (teacherPanel && panelPackId === lesson.packId) return;
       teacherPanel?.destroy();
@@ -65,6 +70,7 @@ export function startSession(code: string): Session {
         onSetActivity: (itemIndex) => client.send({ type: "setActivity", packId: lesson.packId, itemIndex }),
         onMark: (itemIndex, verdict) => client.send({ type: "mark", itemIndex, verdict }),
       });
+      teacherPanel.setSharing(sharing);
     }
 
     function handle(msg: ServerMessage) {
@@ -107,9 +113,11 @@ export function startSession(code: string): Session {
       }
     }
 
-    const client = connect({ url: RELAY_URL, code, packId: selectedPackId, onMessage: handle });
+    // The room code is in the address too: on Cloudflare it routes the socket to that room. The Node relay ignores the path.
+    const client = connect({ url: `${relayWs()}/room/${encodeURIComponent(code)}`, code, packId: selectedPackId, onMessage: handle });
 
     cleanup = () => {
+      stopShareWatch();
       client.destroy();
       teacherPanel?.destroy();
       cards.destroy();

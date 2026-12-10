@@ -33,6 +33,7 @@ const CSS = `${NOTES_CSS}
     transition: transform 160ms ease-out;
   }
   .co-panel.co-collapsed { transform: translateX(calc(-100% + 14px)); }
+  .co-panel.co-sharing { display: none; }
   .co-panel.co-floating {
     bottom: auto;
     height: auto;
@@ -164,6 +165,8 @@ export interface TeacherPanelOptions {
 
 export interface TeacherPanelController {
   destroy(): void;
+  /** True while this browser shares its screen: the panel (the answer key) is not shown, and returns when sharing stops. */
+  setSharing(on: boolean): void;
 }
 
 /**
@@ -461,6 +464,7 @@ export function attachTeacherPanel(opts: TeacherPanelOptions): TeacherPanelContr
   render();
 
   return {
+    setSharing: (on) => panel.classList.toggle("co-sharing", on),
     destroy: () => {
       window.removeEventListener("keydown", onKeydown);
       dragCtl.destroy();

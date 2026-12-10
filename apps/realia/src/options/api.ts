@@ -1,5 +1,6 @@
 import { loadValidPack, type FlagCount, type LessonPack } from "@realia/shared";
-import { getLessonLink, rememberLessonLink, RELAY_HTTP_URL } from "../content/pack";
+import { getLessonLink, rememberLessonLink } from "../content/pack";
+import { relayHttp, relayUploadKey, relayUrl } from "../content/relayConfig";
 
 // The options page's only two services. Keys live on them, never here:
 // this page sends photos and the brief to meeting-assist, and an
@@ -55,16 +56,19 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(url, init);
   } catch {
-    const service = url.startsWith(ASSIST_URL) ? "meeting-assist (pnpm dev:meeting-assist)" : "the relay (pnpm dev:relay)";
-    throw new ServiceError(`Couldn't reach ${service} — is it running?`);
+    throw new ServiceError(
+      url.startsWith(ASSIST_URL)
+        ? "Couldn't reach meeting-assist (pnpm dev:meeting-assist) — is it running?"
+        : `Couldn't reach the lesson server (${relayHttp()}). Check your internet connection and try again.`,
+    );
   }
   const body = (await res.json().catch(() => ({}))) as { error?: string; problems?: string[]; raw?: string };
   if (!res.ok) throw new ServiceError(body.error ?? `Request failed (${res.status})`, body.problems ?? [], body.raw ?? "");
   return body as T;
 }
 
-function postJson<T>(url: string, body: unknown): Promise<T> {
-  return call<T>(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+function postJson<T>(url: string, body: unknown, headers: Record<string, string> = {}): Promise<T> {
+  return call<T>(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 }
 
 export function assistStatus() {
@@ -109,12 +113,13 @@ export function recordCardAudio(pack: LessonPack): Promise<RecordedAudio> {
  * Saving over a lesson that already exists is an edit: it needs that lesson's token, and its link stays the same.
  */
 export async function savePack(pack: LessonPack, audio: Record<string, string>, plan?: string, token?: string) {
-  const saved = await postJson<{ ok: true; packId: string; link: string }>(`${RELAY_HTTP_URL}/packs`, {
-    pack,
-    audio,
-    ...(plan ? { plan } : {}),
-    ...(token ? { token } : {}),
-  });
+  const url = await relayUrl("/packs");
+  const key = relayUploadKey();
+  const saved = await postJson<{ ok: true; packId: string; link: string }>(
+    url,
+    { pack, audio, ...(plan ? { plan } : {}), ...(token ? { token } : {}) },
+    key ? { "x-upload-key": key } : {},
+  );
   await rememberLessonLink(saved.packId, saved.link);
   return saved;
 }
@@ -150,11 +155,11 @@ async function linkOrThrow(packId: string): Promise<string> {
   if (!link) {
     throw new ServiceError("This browser doesn't have this lesson's link yet. Play it once (as the teacher) or save it here, and it will.");
   }
-  return `${RELAY_HTTP_URL}${link}`;
+  return relayUrl(link);
 }
 
-export function listPacks() {
-  return call<{ packs: { id: string; title: string; custom: boolean }[] }>(`${RELAY_HTTP_URL}/packs`);
+export async function listPacks() {
+  return call<{ packs: { id: string; title: string; custom: boolean }[] }>(await relayUrl("/packs"));
 }
 
 export async function fetchPack(packId: string): Promise<LessonPack> {
@@ -173,6 +178,6 @@ export async function latestSeed(packId: string): Promise<unknown | null> {
 export async function fetchPlan(packId: string): Promise<string | null> {
   const link = await getLessonLink(packId);
   if (!link) return null;
-  const res = await fetch(`${RELAY_HTTP_URL}${link}/plan`).catch(() => null);
+  const res = await fetch(await relayUrl(`${link}/plan`)).catch(() => null);
   return res && res.ok ? res.text() : null;
 }
