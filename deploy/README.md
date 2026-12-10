@@ -9,8 +9,11 @@ Everything runs on one Cloudflare account, as two Workers deployed with wrangler
 
 Do the relay first: a teacher who installs the extension and cannot connect has nothing.
 
-**Nothing here has been deployed yet.** Both Workers were run locally with `wrangler dev`, and both deploys were
-dry-run (bundled and validated, nothing uploaded). The checks in each section prove the real thing once it is up.
+**Deployed 2026-12-10** to the Cloudflare account that holds the vennmeet.dev zone, next to (and separate from) the
+Touchstone Workers: Workers `vennmeet-site` and `vennmeet-relay`, R2 bucket `vennmeet-relay-data`. R2 is enabled, the
+upload key is set (a copy is in `~/.config/vennmeet/relay-upload-key` on the machine that deployed it), and both
+live checks pass. To update, run the deploy command of the part you changed; the steps below are also how to
+rebuild it from scratch.
 
 All commands run from the repository root unless a `cd` says otherwise. `npm run …` works everywhere; `pnpm …`
 does the same where pnpm is installed.
@@ -81,7 +84,8 @@ npm run verify:relay
 
 It checks the certificate and `/health`, that a connection from Meet joins a lesson room, that a connection from any
 other website is refused, that saving a lesson without the key is refused, and that a shared layer proposed from Meet
-can be joined from Teams but not opened from any other website.
+can be joined from Teams but not opened from any other website. Each run leaves one small test report in the bucket
+(`reports/CHK…`); delete it with `npx wrangler r2 object delete vennmeet-relay-data/reports/<CODE>.html` (and `.seed.json`, `.token`).
 
 `apps/realia-relay` and `apps/vennmeet-relay` (the Node versions) stay for local development only. Both extensions
 default to `https://relay.vennmeet.dev`; each popup's **Advanced** section can point at another relay.
