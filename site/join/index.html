@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VennMeet</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var l = null, h = location.hash.slice(1);
+    if (h === "cs" || h === "en") l = h;
+    if (!l) { try { l = localStorage.getItem("vm-lang"); } catch (e) {} }
+    if (l !== "cs" && l !== "en") { var n = (navigator.language || "").toLowerCase(); l = (n.indexOf("cs") === 0 || n.indexOf("sk") === 0) ? "cs" : "en"; }
+    document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  })();
+</script>
+<link rel="stylesheet" href="../guide.css">
+</head>
+<body>
+<div class="banner" id="placeholder-banner">NOT READY TO SEND: the Chrome Web Store link is still a placeholder. Put the real listing address in guide.js (STORE), and this bar disappears.</div>
+<div class="wrap">
+<header class="g">
+  <a class="brand" href="../" aria-label="VennMeet"><svg viewBox="0 0 100 100" role="presentation" focusable="false"><defs><clipPath id="vc"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath></defs><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8" clip-path="url(#vc)"/><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></svg>VennMeet</a>
+  <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-l="cs">CS</button><button type="button" data-l="en">EN</button></div>
+</header>
+
+<main>
+<h1><span class="cs">Připojte se k hodině</span><span class="en">Join your lesson</span></h1>
+<p class="lead"><span class="cs">Dva krátké kroky. Potřebujete počítač s Chromem nebo Edge.</span><span class="en">Two short steps. You need a computer with Chrome or Edge.</span></p>
+
+<div class="steps">
+<section class="step">
+  <h2 style="margin-top:0"><span class="cs">Nainstalujte rozšíření</span><span class="en">Install the extension</span></h2>
+  <a class="btn" data-store="shared" href="#"><span class="cs">Přidat do Chromu</span><span class="en">Add to Chrome</span></a>
+  <figure class="shot" style="--ar:1280/800;--maxw:640px">
+  <div class="frame"><div class="ph"><b>SCREENSHOT NEEDED · 1280×800 px · save as img/guide/store.png</b><span>The extension's Chrome Web Store page in a clean browser window, with the blue "Add to Chrome" button clearly visible. No personal tabs, bookmarks or profile name. Crop to the window.</span></div><img src="../img/guide/store.png" alt="" hidden></div>
+  <figcaption><span class="cs">Na stránce v Internetovém obchodu Chrome klikněte na „Přidat do prohlížeče Chrome“.</span><span class="en">On the Chrome Web Store page, click “Add to Chrome”.</span></figcaption>
+</figure>
+  <div class="box">
+  <p><span class="cs">Chrome se zeptá na povolení. Tady je, co napíše a proč:</span><span class="en">Chrome will ask you to allow the extension. Here is what it will say, and why:</span></p>
+  <ul>
+    <li><span class="cs"><b>„Čtení a změna vašich dat na webu meet.google.com“.</b> Díky tomu rozšíření může nakreslit lekci přes váš hovor v Google Meet. Týká se to jen tohoto jednoho webu.</span><span class="en"><b>“Read and change your data on meet.google.com”.</b> This lets the extension draw the lesson on top of your Google Meet call. It applies to that one website only.</span></li>
+    <li><span class="cs">Rozšíření si také uloží do počítače malou poznámku, kód místnosti, abyste ho nemuseli psát dvakrát. Na to se Chrome neptá.</span><span class="en">It also keeps a small note on your computer, the room code, so you don't have to type it twice. Chrome doesn't ask about this.</span></li>
+  </ul>
+  <p style="margin-top:10px"><span class="cs">To je vše. Rozšíření nežádá o vaše další weby, soubory, kameru ani mikrofon.</span><span class="en">That's all. It does not ask for your other websites, your files, your camera or your microphone.</span></p>
+</div>
+  <figure class="shot" style="--ar:1000/500;--maxw:560px">
+  <div class="frame"><div class="ph"><b>SCREENSHOT NEEDED · 1000×500 px · save as img/guide/permission.png</b><span>Chrome's real permission box after clicking Add to Chrome, showing the wording "Read and change your data on meet.google.com" and the Add extension / Cancel buttons. Crop to the dialog. Also capture the same box in Czech Chrome if you can: the Czech guide quotes its wording.</span></div><img src="../img/guide/permission.png" alt="" hidden></div>
+  <figcaption><span class="cs">Chrome se zeptá na povolení. Klikněte na „Přidat rozšíření“.</span><span class="en">Chrome asks for permission. Click “Add extension”.</span></figcaption>
+</figure>
+  <p><span class="cs">Klikněte na „Přidat rozšíření“. Potom klikněte na ikonu skládačky vpravo nahoře a připněte rozšíření (špendlík), ať je vždy po ruce.</span><span class="en">Click “Add extension”. Then click the puzzle-piece icon at the top right and pin the extension (the pin icon), so it is always easy to find.</span></p>
+</section>
+
+<section class="step">
+  <h2 style="margin-top:0"><span class="cs">Zadejte kód od učitele</span><span class="en">Type the code from your teacher</span></h2>
+  <p><span class="cs">Vstupte do hovoru v Google Meet; váš učitel tam už bude. Klikněte na ikonu rozšíření, napište šestimístný kód, který vám učitel poslal, a klikněte na „Join“.</span><span class="en">Join the Google Meet call; your teacher should already be there. Click the extension's icon, type the 6-character code your teacher sent you, and click “Join”.</span></p>
+  <figure class="shot" style="--ar:800/900;--maxw:360px">
+  <div class="frame"><div class="ph"><b>SCREENSHOT NEEDED · 800×900 px · save as img/guide/popup-join.png</b><span>The extension's popup (opened from the toolbar) with a 6-character code typed in the code box, the Join button visible. Crop to the popup and a little of the toolbar above it.</span></div><img src="../img/guide/popup-join.png" alt="" hidden></div>
+  <figcaption><span class="cs">Klikněte na ikonu rozšíření, napište kód od učitele a klikněte na „Join“.</span><span class="en">Click the extension's icon, type the code from your teacher, and click “Join”.</span></figcaption>
+</figure>
+  <p><span class="cs">Lekce se objeví nad hovorem. Hotovo.</span><span class="en">The lesson appears over the call. That's it.</span></p>
+  <figure class="shot" style="--ar:1280/800;--maxw:640px">
+  <div class="frame"><div class="ph"><b>SCREENSHOT NEEDED · 1280×800 px · save as img/guide/meet-student.png</b><span>A Google Meet call as the STUDENT sees it, with a lesson exercise drawn over the call (for example the gap-fill sentences with word chips). No real names or faces: use a test call.</span></div><img src="../img/guide/meet-student.png" alt="" hidden></div>
+  <figcaption><span class="cs">Lekce se objeví nad hovorem. Můžete začít.</span><span class="en">The lesson appears over the call. You can start.</span></figcaption>
+</figure>
+</section>
+</div>
+
+<h2><span class="cs">Když něco nejde</span><span class="en">If something doesn't work</span></h2>
+<details><summary><span class="cs">Nic se neobjevilo</span><span class="en">Nothing appears</span></summary>
+  <p><span class="cs">Zkontrolujte, že kód je přesně ten od učitele (6 znaků, bez mezer). Klikněte na ikonu rozšíření, na „Leave room“ a kód zadejte znovu. Pak v okně Meetu stiskněte F5; kód zůstane uložený.</span><span class="en">Check that the code is exactly the one your teacher sent (6 characters, no spaces). Click the extension's icon, click “Leave room”, and enter the code again. Then press F5 in the Meet window; the code stays saved.</span></p>
+</details>
+<details><summary><span class="cs">Učitel říká, že to nevidí</span><span class="en">My teacher says they can't see it</span></summary>
+  <p><span class="cs">Oba potřebujete rozšíření a stejný kód. Ať vám učitel kód přečte nahlas a porovnejte ho s tím svým. Pokud se liší, klikněte na „Leave room“ a zadejte správný.</span><span class="en">You both need the extension and the same code. Ask your teacher to read their code aloud and compare it with yours. If it differs, click “Leave room” and type the right one.</span></p>
+</details>
+<details><summary><span class="cs">Nepoužívám Chrome ani Edge</span><span class="en">I'm not using Chrome or Edge</span></summary>
+  <p><span class="cs">Rozšíření funguje jen v Chromu nebo v Edge na počítači (Windows, Mac, Linux). V telefonu, v tabletu, v Safari ani ve Firefoxu zatím ne. Chrome je zdarma: google.com/chrome.</span><span class="en">The extension works only in Chrome or Edge on a computer (Windows, Mac, Linux). Not on a phone or tablet, and not in Safari or Firefox yet. Chrome is free: google.com/chrome.</span></p>
+</details>
+</main>
+
+<footer class="g">VennMeet</footer>
+</div>
+<script src="../guide.js"></script>
+</body>
+</html>

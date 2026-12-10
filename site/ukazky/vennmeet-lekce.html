@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VennMeet – lesson plan demo</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: #131a2b; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #e9edf5; }
+  header { position: fixed; top: 0; left: 0; right: 0; padding: 16px 24px 0; }
+  h1 { margin: 0; font-size: 19px; font-weight: 700; }
+  p { margin: 5px 0 0; font-size: 14px; color: #a9b3c7; }
+  html[data-lang=en] .cs, html[data-lang=cs] .en { display: none; }
+</style>
+<script>document.documentElement.dataset.lang = location.hash === "#cs" ? "cs" : "en"; document.documentElement.lang = document.documentElement.dataset.lang;</script>
+</head>
+<body>
+<header>
+  <h1><span class="cs">VennMeet — plán hodiny pro lektora (ukázka)</span><span class="en">VennMeet — a teacher’s lesson plan (demo)</span></h1>
+  <p><span class="cs">Tohle během hodiny vidí jen lektor. <b style="color:#e9edf5">Bílá</b>: poznámky · <b style="color:#8fd0ff">Modrá</b>: co lektor říká · <b style="color:#ffc46b">Žlutá</b>: očekávaná odpověď · <b style="color:#ff5f5f">Červená</b>: přepni slajd · klikejte na záložky</span><span class="en">What only the teacher sees during the lesson. <b style="color:#e9edf5">White</b>: notes (in Czech) · <b style="color:#8fd0ff">Blue</b>: what the teacher says · <b style="color:#ffc46b">Amber</b>: the expected answer · <b style="color:#ff5f5f">Red</b>: change the slide · click the tabs</span></p>
+</header>
+<script>"use strict";(()=>{var ne=/^\s*change to slide\b/i,Ce=new Set(['"',"\u201C"]),Te=new Set(['"',"\u201D"]);function Ae(t){if(ne.test(t))return[{text:t,spoken:!1,cue:!0}];let i=t.indexOf("\u2192"),e=i>=0?t.slice(0,i):t,n=i>=0?t.slice(i):"",a=[],r=0,s=-1;for(let d=0;d<e.length;d++){let c=e[d];if(s<0){if(c==="\u201D")return null;Ce.has(c)&&(d>r&&a.push({text:e.slice(r,d),spoken:!1}),s=d)}else if(Te.has(c))a.push({text:e.slice(s,d+1),spoken:!0}),r=d+1,s=-1;else if(c==="\u201C")return null}return s>=0?null:(r<e.length&&a.push({text:e.slice(r),spoken:!1}),n&&a.push({text:n,spoken:!1,answer:!0}),a)}var Ne=t=>{let i=t.indexOf("\u2192");return i<0?[{text:t,spoken:!1}]:[{text:t.slice(0,i),spoken:!1},{text:t.slice(i),spoken:!1,answer:!0}]};function oe(t){switch(t.kind){case"phrase":return[ne.test(t.text)?[{text:t.text,spoken:!1,cue:!0}]:[{text:t.text,spoken:!0}]];case"note":case"list":case"checklist":{let i=t.kind==="note"?[t.text]:t.kind==="list"?t.lines:t.items.map(n=>n.text),e=i.map(Ae);return e.some(n=>n===null)?i.map(Ne):e}default:return[]}}var ae="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";var X="rgba(18,18,20,0.94)";var W="0 8px 24px rgba(0,0,0,0.5)",x="#7c5cff";var ie={S:15,M:17,L:20},S=500,z=1.35,j="#f2f2f2",se="#8fd0ff",re=650,le="#ffc46b",de="#ff5f5f",ce=12,pe="#9a9a9a",ue="0.06em",he=22,me=14,ke=11,B=20,ve=.5;var F=28;var fe={dock:"top",size:"M",opacity:1,collapsed:{private:!1,shared:!1}};var $e=`
+  :host {
+    all: initial;
+    /* the narrative colour token (design.ts) */
+    --venn-narrative: ${se};
+  }
+  .venn-root {
+    position: fixed;
+    inset: 0;
+    z-index: ${2147483647};
+    pointer-events: none;
+    font-family: ${ae};
+  }
+  .venn-root.venn-sharing { display: none; }
+  .venn-panel {
+    position: absolute;
+    box-sizing: border-box;
+    width: ${820}px;
+    max-width: calc(100vw - 24px);
+    height: ${.35*100}vh;
+    max-height: 90vh;
+    min-width: 320px;
+    min-height: 140px;
+    /* Drag the bottom-right corner to resize, like any window. */
+    resize: both;
+    background: ${X};
+    border-radius: ${14}px;
+    box-shadow: ${W};
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: opacity 120ms linear;
+  }
+  .venn-panel[data-dock="top"] { top: ${24}px; left: 50%; transform: translateX(-50%); }
+  .venn-panel[data-dock="left"] { top: 15vh; left: 24px; }
+  .venn-panel[data-dock="right"] { top: 15vh; right: 24px; }
+
+  .venn-panel.venn-collapsed {
+    /* !important: beats the size the user dragged the panel to, which is set inline. */
+    width: ${F}px !important;
+    height: ${F}px !important;
+    min-width: 0;
+    min-height: 0;
+    resize: none;
+    max-height: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .venn-panel.venn-collapsed[data-dock="top"] { transform: translateX(-50%); }
+  .venn-panel.venn-collapsed .venn-body { display: none; }
+  .venn-panel.venn-collapsed .venn-collapse-btn { width: 100%; height: 100%; }
+
+  .venn-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 10px 0;
+    flex-shrink: 0;
+  }
+  .venn-tab {
+    font-size: ${13}px;
+    font-weight: ${600};
+    color: #9a9a9a;
+    background: transparent;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .venn-tab.venn-tab-active { color: ${x}; background: rgba(124,92,255,0.12); }
+
+  .venn-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .venn-card {
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 10px 12px;
+    position: relative;
+  }
+  .venn-card.venn-shared {
+    border-left: ${3}px solid ${x};
+  }
+  .venn-card-title {
+    font-size: ${ce}px;
+    text-transform: uppercase;
+    letter-spacing: ${ue};
+    color: ${pe};
+    margin-bottom: 4px;
+  }
+  .venn-card-text, .venn-card-line {
+    font-weight: ${S};
+    line-height: ${z};
+    color: ${j};
+  }
+  .venn-card-list { margin: 0; padding-left: 18px; }
+  .venn-narrative { color: var(--venn-narrative); font-weight: ${re}; }
+  .venn-answer { color: ${le}; font-weight: 700; }
+  .venn-cue { color: ${de}; font-weight: 800; letter-spacing: 0.02em; }
+  .venn-card-list li { font-weight: ${S}; line-height: ${z}; color: ${j}; }
+
+  .venn-checklist-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    cursor: pointer;
+  }
+  .venn-checklist-item.venn-done { opacity: ${ve}; }
+  .venn-tickbox {
+    width: ${B}px;
+    height: ${B}px;
+    flex-shrink: 0;
+    border-radius: 5px;
+    border: 2px solid #777;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .venn-checklist-item.venn-done .venn-tickbox { background: ${x}; border-color: ${x}; }
+
+  .venn-number-figure { font-size: ${he}px; font-weight: 600; color: ${j}; }
+  .venn-number-spoken { font-size: ${me}px; color: #9a9a9a; margin-top: 2px; }
+
+  .venn-goal-want { font-weight: ${S}; line-height: ${z}; color: ${j}; }
+  .venn-goal-walkaway { font-size: 13px; color: #c97b7b; margin-top: 4px; }
+
+  .venn-meta { font-size: ${ke}px; color: #9a9a9a; margin-top: 4px; }
+
+  .venn-collapse-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: #ccc;
+    font-size: 11px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* The title bar: the whole strip across the top is the handle, as on any window. */
+  .venn-drag-handle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 130px 0 12px; /* room on the right for End session and collapse */
+    flex-shrink: 0;
+    background: rgba(255,255,255,0.07);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    color: #b8b8b8;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  .venn-drag-handle:hover { background: rgba(255,255,255,0.11); }
+
+  /* Marks the bottom-right corner, where the browser's own resize grip
+     sits but is nearly invisible on a dark panel. Purely a marker: it
+     lets the pointer through, so the real grip underneath does the work. */
+  .venn-resize-grip {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    background:
+      linear-gradient(135deg, transparent 45%, rgba(255,255,255,0.55) 45%, rgba(255,255,255,0.55) 55%, transparent 55%),
+      linear-gradient(135deg, transparent 70%, rgba(255,255,255,0.55) 70%, rgba(255,255,255,0.55) 80%, transparent 80%);
+  }
+  .venn-panel.venn-collapsed .venn-resize-grip { display: none; }
+  .venn-drag-handle.venn-dragging { cursor: grabbing; }
+  .venn-panel.venn-collapsed .venn-drag-handle { display: none; }
+
+  .venn-end-session-btn {
+    position: absolute;
+    top: 8px;
+    right: 32px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: #ccc;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .venn-panel.venn-collapsed .venn-end-session-btn { display: none; }
+
+  .venn-debrief-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+  }
+  .venn-debrief-overlay.venn-open { display: flex; }
+  .venn-debrief-modal {
+    width: 360px;
+    background: ${X};
+    border-radius: ${14}px;
+    box-shadow: ${W};
+    padding: 20px;
+  }
+  .venn-debrief-modal h3 { margin: 0 0 12px; font-size: 16px; color: #fff; }
+  .venn-debrief-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .venn-debrief-field span { font-size: 12px; color: #9a9a9a; }
+  .venn-debrief-field textarea {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #3a3a3d;
+    background: #111;
+    color: #fff;
+    resize: vertical;
+    min-height: 44px;
+  }
+  .venn-debrief-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .venn-btn {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: none;
+    background: #3a3a3d;
+    color: #fff;
+    cursor: pointer;
+  }
+  .venn-btn-primary { background: ${x}; }
+`;function P(t,i){for(let e of i){if(!e.spoken&&!e.answer&&!e.cue){t.appendChild(document.createTextNode(e.text));continue}let n=document.createElement("span");n.className=e.cue?"venn-cue":e.answer?"venn-answer":"venn-narrative",n.textContent=e.text,t.appendChild(n)}}function He(t){let i=oe(t),e=document.createElement("div");switch(e.className="venn-card",(t.kind==="decision"||t.kind==="action")&&e.classList.add("venn-shared"),t.kind){case"phrase":{t.title&&e.appendChild(w(t.title));let n=document.createElement("div");n.className="venn-card-text",P(n,i[0]),e.appendChild(n);break}case"list":{e.appendChild(w(t.title));let n=document.createElement("ul");n.className="venn-card-list",t.lines.forEach((a,r)=>{let s=document.createElement("li");P(s,i[r]),n.appendChild(s)}),e.appendChild(n);break}case"checklist":{e.appendChild(w(t.title)),t.items.forEach((n,a)=>{let r=document.createElement("div");r.className="venn-checklist-item"+(n.done?" venn-done":""),r.dataset.cardId=t.id,r.dataset.itemIndex=String(a);let s=document.createElement("div");s.className="venn-tickbox",s.textContent=n.done?"\u2713":"";let d=document.createElement("div");d.className="venn-card-line",P(d,i[a]),r.append(s,d),e.appendChild(r)});break}case"number":{e.appendChild(w(t.title));let n=document.createElement("div");if(n.className="venn-number-figure",n.textContent=t.value,e.appendChild(n),t.spoken){let a=document.createElement("div");a.className="venn-number-spoken",a.textContent=t.spoken,e.appendChild(a)}break}case"note":{e.appendChild(w(t.title));let n=document.createElement("div");n.className="venn-card-text",P(n,i[0]),e.appendChild(n);break}case"goal":{e.appendChild(w(t.title));let n=document.createElement("div");if(n.className="venn-goal-want",n.textContent=t.want,e.appendChild(n),t.walkAway){let a=document.createElement("div");a.className="venn-goal-walkaway",a.textContent=`Walk away: ${t.walkAway}`,e.appendChild(a)}break}case"decision":{let n=document.createElement("div");n.className="venn-card-text",n.textContent=t.text;let a=document.createElement("div");a.className="venn-meta",a.textContent=`Agreed by ${t.agreedBy} \xB7 ${new Date(t.at).toLocaleString()}`,e.append(n,a);break}case"action":{let n=document.createElement("div");n.className="venn-card-text",n.textContent=t.text;let a=document.createElement("div");a.className="venn-meta",a.textContent=`${t.owner}${t.due?` \xB7 due ${t.due}`:""}`,e.append(n,a);break}}return e}function w(t){let i=document.createElement("div");return i.className="venn-card-title",i.textContent=t,i}function be(){let t=document.createElement("div");t.id="venn-layer-root";let i=t.attachShadow({mode:"open"}),e=document.createElement("style");e.textContent=$e,i.appendChild(e);let n=document.createElement("div");n.className="venn-root",i.appendChild(n);let a=document.createElement("div");a.className="venn-panel",n.appendChild(a);let r=document.createElement("button");r.className="venn-collapse-btn",r.textContent="\u2016",a.appendChild(r);let s=document.createElement("div");s.className="venn-drag-handle",s.textContent="\u283F  VennMeet \u2014 drag here to move \xB7 corner \u25E2 to resize",s.title="Drag to move \xB7 drag the bottom-right corner to resize",a.prepend(s);let d=document.createElement("div");d.className="venn-resize-grip",d.title="Drag to resize",a.appendChild(d);let c=document.createElement("button");c.className="venn-end-session-btn",c.textContent="End session",a.appendChild(c);let m=document.createElement("div");m.className="venn-debrief-overlay";let v=document.createElement("div");v.className="venn-debrief-modal",m.appendChild(v),n.appendChild(m);let C=document.createElement("h3");C.textContent="Before you go",v.appendChild(C);function D(o){let l=document.createElement("label");l.className="venn-debrief-field";let p=document.createElement("span");p.textContent=o;let g=document.createElement("textarea");return l.append(p,g),{wrap:l,input:g}}let R=D("What surprised me"),O=D("What I'd say better"),L=D("What I need to follow up");v.append(R.wrap,O.wrap,L.wrap);let $=document.createElement("div");$.className="venn-debrief-buttons";let T=document.createElement("button");T.className="venn-btn",T.textContent="Skip";let A=document.createElement("button");A.className="venn-btn venn-btn-primary",A.textContent="Save",$.append(T,A),v.appendChild($);let N=document.createElement("div");N.className="venn-tabs",a.appendChild(N);let y=document.createElement("div");y.className="venn-body",a.appendChild(y),document.body.appendChild(t);let E=null,_=0,f=!1,Z=null,V=null,J=null;function H(){y.innerHTML="";let o=E?.sections[_];if(!o)return;let l=a.dataset.size??"M";y.style.fontSize=`${ie[l]}px`;for(let p of o.cards)y.appendChild(He(p))}function Y(){N.innerHTML="",E&&E.sections.forEach((o,l)=>{let p=document.createElement("button");p.className="venn-tab"+(l===_?" venn-tab-active":""),p.textContent=o.title,p.addEventListener("click",()=>{_=l,Y(),H()}),N.appendChild(p)})}y.addEventListener("click",o=>{let l=o.target.closest(".venn-checklist-item");if(!l)return;let p=l.dataset.cardId,g=Number(l.dataset.itemIndex);Z?.(p,g)});function b(o){let l=o!==f;f=o,a.classList.toggle("venn-collapsed",f),l&&V?.(f)}r.addEventListener("click",o=>{o.stopPropagation(),b(!f)}),a.addEventListener("click",()=>{f&&b(!1)});function q(o,l){let p=a.getBoundingClientRect(),g=Math.max(0,window.innerWidth-p.width),Ie=Math.max(0,window.innerHeight-p.height);return{x:Math.min(Math.max(o,0),g),y:Math.min(Math.max(l,0),Ie)}}function K(o){a.dataset.dock="custom",a.style.transform="none",a.style.right="auto",a.style.left=`${o.x}px`,a.style.top=`${o.y}px`}let k=null,Q=null,ee;new ResizeObserver(()=>{a.classList.contains("venn-collapsed")||!a.style.width||(clearTimeout(ee),ee=setTimeout(()=>{let o=a.getBoundingClientRect();Q?.({w:Math.round(o.width),h:Math.round(o.height)})},400))}).observe(a),s.addEventListener("pointerdown",o=>{o.stopPropagation();let l=a.getBoundingClientRect();k={x:o.clientX-l.left,y:o.clientY-l.top},s.classList.add("venn-dragging"),s.setPointerCapture(o.pointerId)}),s.addEventListener("pointermove",o=>{k&&K(q(o.clientX-k.x,o.clientY-k.y))});function te(o){if(!k)return;let l=q(o.clientX-k.x,o.clientY-k.y);K(l),k=null,s.classList.remove("venn-dragging"),s.releasePointerCapture(o.pointerId),J?.(l)}s.addEventListener("pointerup",te),s.addEventListener("pointercancel",te);let M=null;c.addEventListener("click",o=>{o.stopPropagation(),R.input.value="",O.input.value="",L.input.value="",m.classList.add("venn-open")}),T.addEventListener("click",()=>{m.classList.remove("venn-open"),M?.(null),b(!0)}),A.addEventListener("click",()=>{m.classList.remove("venn-open"),M?.({surprised:R.input.value,better:O.input.value,followUp:L.input.value,at:new Date().toISOString()}),b(!0)});function Ee(o){let l=E?.id===o.id;E=o,_=l?Math.min(_,Math.max(0,o.sections.length-1)):0,Y(),H()}function _e(o){n.classList.toggle("venn-sharing",o)}function je(o){o.posPx&&K(o.posPx),o.sizePx?(a.style.width=`${o.sizePx.w}px`,a.style.height=`${o.sizePx.h}px`):a.dataset.dock=o.dock,a.dataset.size=o.size,a.style.opacity=String(o.opacity),b(o.collapsed.private),H()}return{root:i,setDeck:Ee,setPrefs:je,toggleCollapse:()=>b(!f),onChecklistToggle:o=>{Z=o},onCollapseChange:o=>{V=o},onPositionChange:o=>{J=o},onSizeChange:o=>{Q=o},setSharing:_e,onEndSession:o=>{M=o},destroy:()=>t.remove()}}function U(){return crypto.randomUUID()}var u=class extends Error{},Ke=["phrase","list","checklist","number","note","goal"];function h(t,i,e=!0){if(typeof t=="string")return t;if(t===void 0&&!e)return"";throw new u(`${i} must be text`)}function Me(t,i){if(!Array.isArray(t)||t.some(e=>typeof e!="string"))throw new u(`${i} must be a list of text lines`);return t}function Xe(t,i){if(!t||typeof t!="object")throw new u(`${i} is not a card`);let e=t,n=U();switch(e.kind){case"phrase":return{id:n,kind:"phrase",...e.title!==void 0?{title:h(e.title,`${i} title`)}:{},text:h(e.text,`${i} text`)};case"list":return{id:n,kind:"list",title:h(e.title,`${i} title`),lines:Me(e.lines,`${i} lines`)};case"checklist":{if(!Array.isArray(e.items))throw new u(`${i} items must be a list`);let a=e.items.map((r,s)=>typeof r=="string"?{text:r,done:!1}:{text:h(r?.text,`${i} item ${s+1}`),done:r?.done===!0});return{id:n,kind:"checklist",title:h(e.title,`${i} title`),items:a}}case"number":return{id:n,kind:"number",title:h(e.title,`${i} title`),value:h(e.value,`${i} value`),...e.spoken!==void 0?{spoken:h(e.spoken,`${i} spoken`)}:{}};case"note":return{id:n,kind:"note",title:h(e.title,`${i} title`),text:h(e.text,`${i} text`)};case"goal":return{id:n,kind:"goal",title:h(e.title,`${i} title`),want:h(e.want,`${i} want`),...e.walkAway!==void 0?{walkAway:h(e.walkAway,`${i} walkAway`)}:{}};default:throw new u(`${i} has kind "${String(e.kind)}" \u2014 use one of: ${Ke.join(", ")}`)}}function ge(t){let i;try{i=JSON.parse(t)}catch(s){throw new u(`This isn't valid JSON (${s instanceof Error?s.message:String(s)})`)}if(!i||typeof i!="object")throw new u("The file must contain one deck object");let e=i;if(typeof e.name!="string"||!e.name.trim())throw new u('The deck needs a "name"');if(!Array.isArray(e.sections)||e.sections.length===0)throw new u('The deck needs "sections", with at least one');let n=e.visibility===void 0?"private":e.visibility;if(n!=="private"&&n!=="shared")throw new u('"visibility" must be "private" or "shared"');let a=e.sections.map((s,d)=>{let c=s,m=`Section ${d+1}`;if(!c||typeof c.title!="string"||!c.title.trim())throw new u(`${m} needs a "title"`);if(!Array.isArray(c.cards))throw new u(`${m} ("${c.title}") needs "cards"`);return{id:U(),title:c.title,cards:c.cards.map((v,C)=>Xe(v,`${m} ("${c.title}"), card ${C+1}`))}}),r=new Date().toISOString();return{id:U(),name:e.name,template:typeof e.template=="string"?e.template:"imported",visibility:n,sections:a,...e.debrief&&typeof e.debrief=="object"?{debrief:e.debrief}:{},createdAt:r,updatedAt:r}}var xe={name:"Uk\xE1zka: A2 firemn\xED angli\u010Dtina \u2013 p\u0159edstaven\xED v pr\xE1ci",sections:[{title:"Start",cards:[{kind:"checklist",title:"Pl\xE1n 45 minut",items:[{text:"0\u20134 Uv\xEDt\xE1n\xED, c\xEDl a pl\xE1n (slajd 0)",done:!1},{text:"4\u201310 Tv\u016Fj model + jej\xED prvn\xED pokus (slajd 0 z\u016Fst\xE1v\xE1)",done:!1},{text:"10\u201318 Jazyk A: a/an + for/at/in (slajd 1, lev\xE1 strana)",done:!1},{text:"18\u201325 Jazyk B: responsible for, for/since (slajd 1 prav\xE1 strana, na konci slajd 2)",done:!1},{text:"25\u201332 \u0158\xEDzen\xE1 praxe (slajd 2, pak slajd 3)",done:!1},{text:"32\u201338 Druh\xE9 p\u0159edstaven\xED \u2013 vrchol hodiny (slajd 4)",done:!1},{text:"Rezerva ~5 min: role-play s dodavatelem \u2013 jen kdy\u017E jsi nap\u0159ed (slajd 4)",done:!1},{text:"38\u201343 Pr\xE1ce s chybami (slajd 5 a\u017E na \xFApln\xE9m konci)",done:!1},{text:"43\u201345 Shrnut\xED a \xFAkol",done:!1}]},{kind:"list",title:"Pozad\xED",lines:["CHANGE TO SLIDE 0 \u2014 The lesson: n\xE1zev, c\xEDl a pl\xE1n. Nech\xE1\u0161 ho i b\u011Bhem modelu a jej\xEDho prvn\xEDho pokusu \u2013 \u017E\xE1dn\xE1 jazykov\xE1 n\xE1pov\u011Bda na n\u011Bm nen\xED.",`A\u017E ho p\u0159epne\u0161: "Behind me you can see what we're doing today."`]},{kind:"note",title:"Barvy v tomhle pl\xE1nu",text:'B\xEDl\xE1 = co d\u011Bl\xE1\u0161 ty (jen pro tebe). Modr\xE1 = co j\xED \u0159\xEDk\xE1\u0161 anglicky, doslova: "like this". \u017Dlut\xE1 za \u0161ipkou = odpov\u011B\u010F, kterou od n\xED \u010Dek\xE1\u0161. \u010Cerven\xE1 = p\u0159epni pozad\xED.'},{kind:"list",title:"Uv\xEDt\xE1n\xED \u2013 krok za krokem",lines:['Usm\u011Bj se, mluv pomalu: "Good morning! Nice to meet you. How are you today?"',`Kr\xE1tce zareaguj na jej\xED odpov\u011B\u010F: "Great, I'm glad to hear that."`,`Jen jedna v\u011Bta o sob\u011B (cel\xFD model p\u0159ijde za minutu): "My name is Daniel, and I'm your English teacher today."`]},{kind:"phrase",title:"C\xEDl \u2013 uka\u017E na levou stranu slajdu",text:`"Here's our aim for today. At work, you often meet new people \u2014 a client, a supplier, a new colleague, or people at a meeting. The first thing you do is introduce yourself, and the first impression is very important. That's why you need a good, clear introduction. So in 45 minutes, you'll be able to introduce yourself in about one minute \u2014 your job, your company, and what you're responsible for \u2014 without the mistakes most people make."`},{kind:"phrase",title:"Pl\xE1n \u2013 uka\u017E na pravou stranu slajdu",text:`"And here's our plan. First, introductions: I'll introduce myself, and then you'll introduce yourself \u2014 just as you are, no preparation. Then we'll look at a few small words that make a big difference \u2014 the words most people get wrong when they introduce themselves. Then you'll practise: a short exercise in the chat, and some questions about your job. After that, you'll introduce yourself again, and we'll hear the difference. And at the end, we'll look at a few mistakes together and fix them."`},{kind:"phrase",title:"Zm\xEDnka o n\xE1stroji \u2013 jen v\u011Bta, \u017E\xE1dn\xE1 volba",text:`"One more thing: I've built a small tool for exercises like this. If you're interested, I'll show it to you after the lesson \u2014 it takes two minutes."`},{kind:"list",title:"D\xE1l",lines:["Dal\u0161\xED tab: 1. model.",`P\u0159echod: "So, let's start!"`]}]},{title:"1. model",cards:[{kind:"list",title:"Co d\u011Bl\xE1\u0161",lines:["Pozad\xED z\u016Fst\xE1v\xE1 slajd 0. Model d\xE1v\xE1\u0161 ty \u2013 kr\xE1tce, pomalu, p\u0159irozen\u011B, ne 'u\u010Ditelsky'. Pak mluv\xED ona bez p\u0159\xEDpravy.",`Je to diagnostika, ne test \u2013 \u0159ekni j\xED to: "This isn't a test. I just want to hear how you introduce yourself today."`]},{kind:"phrase",title:"Uve\u010F model",text:`"Let's start with introductions. First me \u2014 just listen. Then it's your turn."`},{kind:"phrase",title:"Tv\u016Fj model \u2013 \u0159ekni nahlas",text:`"Hello, I'm Daniel. I'm an English teacher. I work for myself \u2014 I teach adults in companies, mostly online. I'm responsible for planning every lesson I teach. I've worked as a teacher for several years. I'm from the Czech Republic."`},{kind:"phrase",title:"Zad\xE1n\xED pro ni",text:`"Now you. Tell me about yourself the same way \u2014 your job, your company, what you're responsible for. Don't prepare, just talk. I won't interrupt you."`},{kind:"list",title:"Zat\xEDmco mluv\xED",lines:["Ka\u017Edou chybu si zapi\u0161 na pap\xEDr P\u0158ESN\u011A tak, jak ji \u0159ekla. Vybere\u0161 z nich p\u011Bt na minutu 38.","Nep\u0159eru\u0161uj. Ani jednou. Jen k\xFDvej a usm\xEDvej se.",'Kdy\u017E se zasekne, jen ji povzbu\u010F: "Take your time."','Kdy\u017E skon\u010D\xED moc brzy: "Anything else? What do you do on a normal day at work?"']},{kind:"list",title:"Kdy\u017E domluv\xED",lines:[`Pod\u011Bkuj: "Thank you. That's a good start \u2014 now let's make it sharper."`,`Dej tomu sm\u011Br: "At the end of the lesson you'll do it again, and we'll hear the difference."`]},{kind:"list",title:"D\xE1l",lines:["Dal\u0161\xED tab: 2. jazyk A (p\u0159epne\u0161 na slajd 1).",`P\u0159echod: "Now let's look at a few small words that make a big difference."`]}]},{title:"2. jazyk A",cards:[{kind:"list",title:"Slide 1",lines:["CHANGE TO SLIDE 1 \u2014 Which one is right? Te\u010F jen LEV\xC1 strana (r\xE1me\u010Dky 1\u20133). Pravou nech\xE1\u0161 na jazyk B.",`A\u017E ho p\u0159epne\u0161: "Look behind me, on the left. Three examples \u2014 let's look at them together."`]},{kind:"list",title:"Princip",lines:["Nic nevysv\u011Btluj dop\u0159edu a nic nepi\u0161 \u2013 v\u0161echno je na slajdu. Ona vyb\xEDr\xE1 a sama \u0159\xEDk\xE1 pravidlo, ty ho potvrd\xED\u0161 a pojmenuje\u0161.",'Po\u0159\xE1d stejn\xE1 ot\xE1zka: "A or B \u2014 which one is right? And why?"']},{kind:"list",title:"Krok 1 \u2013 a / an (r\xE1me\u010Dek 1)",lines:[`"Number one. A or B \u2014 which one is right?" \u2192 B: I'm an engineer.`,`"Why? What's missing in A?" \u2192 the little word an (an article)`,`Potvr\u010F a pojmenuj: "Exactly. A and an are articles \u2014 we call them indefinite articles. With a job, we always use a or an: I'm an engineer, I'm a manager."`,`Rozd\xEDl a/an vs. the: "The is the definite article \u2014 for one specific thing, like the Brno office. A and an are indefinite: I'm an engineer \u2014 one of many engineers."`]},{kind:"list",title:"Krok 2 \u2013 a nebo an (r\xE1me\u010Dek 2)",lines:[`"Number two. A or B?" \u2192 A: I'm a project manager.`,'"So when do we say an, and when do we say a?" \u2192 an before a vowel sound, a before a consonant sound',`Potvr\u010F a pojmenuj: "Right. We use an before a vowel sound: an engineer \u2014 engineer starts with the sound 'e', a vowel. And we use a before a consonant sound: a project manager \u2014 project starts with the sound 'p', a consonant."`,`Chyt\xE1k \u2013 zeptej se: "Now a tricky one. User \u2014 a user, or an user?" \u2192 a user (the sound 'you' is a consonant sound)`,`Vysv\u011Btli: "It's about the sound, not the letter. User starts with the letter u, but we say 'you' \u2014 and that's a consonant sound. So it's a user, not an user."`,`A naopak: "And the other way round: IT starts with the letter I, and we say 'eye' \u2014 a vowel sound. So it's an IT specialist."`]},{kind:"list",title:"Drill \u2013 8 povol\xE1n\xED, rychle (ty \u0159ekne\u0161 slovo, ona p\u0159id\xE1 a/an)",lines:[`Zad\xE1n\xED: "Now I'll say a job, and you add the article: a or an. Quickly! Ready?"`,'"Engineer." \u2192 an engineer','"Manager." \u2192 a manager','"Accountant." \u2192 an accountant','"Teacher." \u2192 a teacher','"IT specialist." \u2192 an IT specialist','"Sales assistant." \u2192 a sales assistant','"Architect." \u2192 an architect','"Lawyer." \u2192 a lawyer','Kdy\u017E se splete, jen \u0159ekni spr\xE1vn\u011B a je\u010F d\xE1l: "An engineer \u2014 vowel sound. Next one!"']},{kind:"list",title:"Krok 3 \u2013 for / at / in (r\xE1me\u010Dek 3)",lines:['"Number three. Three sentences: I work for Microsoft. I work at the Prague office. I work in sales."','"Which one is the company?" \u2192 for Microsoft','"Which one is the building?" \u2192 at the Prague office','"And which one is the department?" \u2192 in sales','Potvr\u010F a pojmenuj: "Perfect. For, at and in are prepositions. For goes with the company, at with the place, and in with the department or the field."','Kontrola: "So, can I say: I work in Siemens?" \u2192 No. I work for Siemens \u2014 Siemens is a company.','Te\u010F ona: "And you? Your company, your office, your department." \u2192 I work for\u2026, at\u2026, in\u2026']},{kind:"list",title:"Kdy\u017E to nesed\xED",lines:["Neopakuj pravidlo \u2013 dej j\xED dal\u0161\xED trojici a zeptej se znovu:",'"I work for \u0160koda. I work at the factory in Mlad\xE1 Boleslav. I work in production. Company? Place? Department?"']},{kind:"list",title:"D\xE1l",lines:["Dal\u0161\xED tab: 3. jazyk B \u2013 stejn\xFD slajd 1, te\u010F prav\xE1 strana.",'P\u0159echod: "Good. Now the right side."']}]},{title:"3. jazyk B",cards:[{kind:"list",title:"Jak na to",lines:["Stejn\xFD slajd 1, te\u010F PRAV\xC1 strana (r\xE1me\u010Dky 4\u20136). Tahle \u010D\xE1st je t\u011B\u017E\u0161\xED.","Kdy\u017E prvn\xED \u010D\xE1st je\u0161t\u011B nesed\xED, zkra\u0165 to na samotn\xE9 responsible for a for/since vynech. Lep\u0161\xED dv\u011B v\u011Bci jist\u011B ne\u017E \u010Dty\u0159i nap\u016Fl.",`Kdy\u017E vynech\xE1\u0161 for/since, \u0159ekni: "We'll look at for and since next time."`]},{kind:"phrase",title:"Uve\u010F to",text:'"On the right, three more examples. Same question: A or B?"'},{kind:"list",title:"Krok 1 \u2013 responsible for (r\xE1me\u010Dek 4)",lines:[`"Number four. A or B?" \u2192 A: I'm responsible for the team.`,'"So: responsible \u2014 which little word comes after it?" \u2192 for','Potvr\u010F a pojmenuj: "Yes. For is a preposition, and responsible always goes with the preposition for \u2014 never of."','Co n\xE1sleduje: "After responsible for, we use a noun \u2014 the team \u2014 or a verb with -ing \u2014 training new staff."',`Te\u010F ona: "And you \u2014 what are you responsible for?" \u2192 I'm responsible for\u2026`]},{kind:"list",title:"Krok 2 \u2013 for / since (r\xE1me\u010Dky 5 a 6)",lines:[`"Number five. A or B?" \u2192 B: I've worked here for six years.`,`"And number six?" \u2192 A: She's worked here since 2019.`,`"So what's the difference between for and since?" \u2192 for = how long, since = from when`,'Potvr\u010F a pojmenuj: "Exactly. For and since are prepositions of time. We use for with a period of time \u2014 six years, three months \u2014 and since with a point in time \u2014 2019, January, Monday."']},{kind:"list",title:"Rychl\xE1 kontrola \u2013 for, nebo since?",lines:['"Six years?" \u2192 for (a period of time)','"2019?" \u2192 since (a point in time)','"Three months?" \u2192 for (a period of time)','"January?" \u2192 since (a point in time)','Po ka\u017Ed\xE9 odpov\u011Bdi jen potvr\u010F: "Yes \u2014 a period of time, so for." / "Yes \u2014 a point in time, so since."',`"And you? How long have you worked at your company?" \u2192 I've worked there for\u2026 / since\u2026`]},{kind:"list",title:"Pozor \u2013 p\u0159edp\u0159\xEDtomn\xFD \u010Das",lines:["Gramatiku te\u010F NEvysv\u011Btluj \u2013 'I've worked here for\u2026' ber jako hotovou fr\xE1zi. Jen ji pojmenuj:",`"This form \u2014 I have worked \u2014 is called the present perfect. For now, just learn it as a fixed phrase. We'll look at the grammar another time."`]},{kind:"list",title:"Slide 2",lines:["CHANGE TO SLIDE 2 \u2014 The patterns: shrnut\xED v\u0161eho, co sama objevila. Nech\xE1\u0161 ho i na za\u010D\xE1tek praxe.",`A\u017E ho p\u0159epne\u0161: "Here's everything you found today, all together: the articles a and an, the prepositions for, at and in, responsible for, and for and since. You'll need it in a moment."`]},{kind:"list",title:"D\xE1l",lines:["Dal\u0161\xED tab: 4. praxe.",`P\u0159echod: "Now let's practise."`]}]},{title:"4. praxe",cards:[{kind:"list",title:"Co d\u011Bl\xE1\u0161",lines:["Pozad\xED z\u016Fst\xE1v\xE1 slajd 2 (vzorce) \u2013 je to jej\xED opora. \u0158\xEDzen\xE1 praxe, kr\xE1tk\xE1 a svi\u017En\xE1. Opravuj HNED, ale p\u0159eformulov\xE1n\xEDm (viz Recast).",`\u0158ekni: "Now it's your turn to practise. Don't worry about mistakes \u2014 that's what practice is for."`]},{kind:"note",title:"TE\u010E: vlo\u017E gap-fill do chatu",text:'Vlo\u017E p\u0159ipraven\xFD blok do chatu a \u0159ekni: "Six sentences in the chat. One word is missing in each. Read the sentence out loud, then say the missing word."'},{kind:"list",title:"DO CHATU \u2013 ozna\u010D my\u0161\xED v\u0161ech 7 \u0159\xE1dk\u016F (od Fill the gap po v\u011Btu 6), Ctrl+C, vlo\u017E do chatu, Enter",lines:["Fill the gap \u2014 one word:","1. I'm ___ accountant.","2. She works ___ a bank.","3. He works ___ IT.","4. I'm responsible ___ the budget.","5. We've been here ___ 2020.","6. I've worked here ___ three months."]},{kind:"list",title:"Dopl\u0148 v\u011Btu \u2013 kl\xED\u010D pro tebe",lines:["1. I'm ___ accountant. \u2192 an (indefinite article, vowel sound)","2. She works ___ a bank. \u2192 for (the company); at is OK too (the place)","3. He works ___ IT. \u2192 in (the field)","4. I'm responsible ___ the budget. \u2192 for (responsible for)","5. We've been here ___ 2020. \u2192 since (a point in time)","6. I've worked here ___ three months. \u2192 for (a period of time)",'Ob\u010Das se zeptej pro\u010D \u2013 a\u0165 pou\u017Eije term\xEDn: "Why an?" / "Why since?"']},{kind:"list",title:"Recast \u2013 oprava bez vysv\u011Btlov\xE1n\xED",lines:[`Ona: I'm responsible of the budget. Ty norm\xE1ln\xEDm hlasem: "Responsible FOR the budget, yes." a jede\u0161 d\xE1l.`,`Ona: I am engineer. Ty: "Ah, you're AN engineer." a jede\u0161 d\xE1l.`,`\u017D\xE1dn\xE9 'ne', \u017E\xE1dn\xE9 vysv\u011Btlen\xED, \u017E\xE1dn\xE9 zastaven\xED. Kdy\u017E se zept\xE1 pro\u010D: "That's a recast \u2014 I repeat it correctly, and you hear the right form without stopping."`]},{kind:"list",title:"Slide 3",lines:["CHANGE TO SLIDE 3 \u2014 A model introduction: opora pro odpov\u011Bdi na ot\xE1zky.",'A\u017E ho p\u0159epne\u0161: "Now some questions about you. Answer in full sentences \u2014 you can use the example behind me for ideas."']},{kind:"list",title:"Ot\xE1zky na ni \u2013 po jedn\xE9, nech ji mluvit",lines:['"What exactly are you responsible for?"','"How long have you worked there?"','"Who do you work with most?"',`"What's the best part of your job?"`,'Kdy\u017E odpov\xED jedn\xEDm slovem: "Can you say that in a full sentence?"']},{kind:"list",title:"D\xE1l",lines:["Dal\u0161\xED tab: 5. v\xFDstup.",'P\u0159echod: "Great answers. Now the most important part of the lesson."']}]},{title:"5. v\xFDstup",cards:[{kind:"list",title:"Slide 4",lines:["CHANGE TO SLIDE 4 \u2014 Your turn: \u0161ablona \u0161esti v\u011Bt na jej\xEDch 30 s p\u0159\xEDpravy.","Tohle je vrchol hodiny: stejn\xE9 zad\xE1n\xED jako na minut\u011B 6. Rozd\xEDl mezi prvn\xEDm a druh\xFDm pokusem ukazuje jej\xED pokrok.",`A\u017E ho p\u0159epne\u0161: "Behind me there's a short plan for your introduction. You can use it."`]},{kind:"phrase",title:"Zad\xE1n\xED",text:`"Now introduce yourself again \u2014 the same thing you did at the beginning. Take thirty seconds to think first. Use a or an, use for, at and in, and tell me what you're responsible for."`},{kind:"note",title:"Dej j\xED t\u0159icet sekund ticha",text:`Opravdu ml\u010D. P\u0159\xEDprava p\u0159ed mluven\xEDm zvedne kvalitu o t\u0159\xEDdu a na A2 je nezbytn\xE1. Ticho na hovoru je nep\u0159\xEDjemn\xE9 \u2013 pojmenuj ho p\u0159edem: "I'll be quiet. Tell me when you're ready."`},{kind:"list",title:"Zat\xEDmco mluv\xED",lines:["Nep\u0159eru\u0161uj a nic neopravuj. Zapi\u0161 si jednu v\u011Bc, kterou \u0159ekla L\xC9PE ne\u017E napoprv\xE9 \u2013 tu hned pochv\xE1l\xED\u0161.",`Kdy\u017E se zasekne: "Take your time \u2014 you're doing well."`]},{kind:"note",title:"Po druh\xE9m pokusu",text:`Pochval jednu konkr\xE9tn\xED v\u011Bc, ne obecn\xE9 'v\xFDborn\u011B'. Nap\u0159\xEDklad: "You said 'I work for' and 'I work in' correctly \u2014 at the start you used 'in' for both." Konkr\xE9tn\xED pochvala je d\u016Fkaz, \u017Ee jsi poslouchal.`},{kind:"list",title:"D\xE1l",lines:["Jsi nap\u0159ed (hotovo do ~34. minuty)? \u203A tab Rezerva \u2013 dodavatel. Jinak rovnou tab Chyby.",`P\u0159echod do Rezervy: "We have a few more minutes. Let's try a real situation."`,`P\u0159echod do Chyb: "Now let's look at a few mistakes together."`]}]},{title:"Rezerva \u2013 dodavatel",cards:[{kind:"list",title:"Kdy a jak dlouho",lines:["Jen kdy\u017E jsi nap\u0159ed. Max 5 minut, pak Chyby \u2013 ty se nikdy ne\u0161krtaj\xED. Pozad\xED nech na slajdu 4: jej\xED \u0161ablona j\xED poslou\u017E\xED jako opora.",`Na konci p\u0159echod: "Great. Now let's look at a few mistakes together."`]},{kind:"phrase",title:"Uve\u010F to",text:`"Let's use this in a real situation. Imagine this is our first call \u2014 I'm your new supplier. First, let's read a short example together. I'm Tom, you're Anna."`},{kind:"list",title:"DO CHATU \u2013 ozna\u010D my\u0161\xED od 1. \u0159\xE1dku po 8., Ctrl+C, vlo\u017E do chatu, Enter",lines:["First call with a new supplier:","Tom: Hello, I'm Tom. I work for Nordpack. I'm an account manager.","Anna: Nice to meet you. I'm Anna. I work for Delta Foods. I'm a buyer, so I work in purchasing.","Tom: Nice to meet you too. What are you responsible for?","Anna: I'm responsible for our suppliers. And you? How long have you worked at Nordpack?","Tom: For six years \u2014 since 2020.","Anna: Great. So you're our new contact?","Tom: Yes. I'll send you my details after the call."]},{kind:"checklist",title:"Postup",items:[{text:"Vlo\u017E dialog do chatu",done:!1},{text:`P\u0159e\u010Dt\u011Bte ho nahlas v rol\xEDch: "Let's read it. I'm Tom, you're Anna. I'll start."`,done:!1},{text:"Pak naostro: ona sama za sebe, ty dodavatel \u2013 ona za\u010D\xEDn\xE1 hovor",done:!1},{text:"Mus\xED se t\u011B zeptat aspo\u0148 na dv\u011B v\u011Bci",done:!1}]},{kind:"phrase",title:"Zad\xE1n\xED naostro",text:`"Now let's do it for real. Be yourself \u2014 your real job, your real company. I'm Tom from Nordpack. You start the call, and ask me at least two questions."`},{kind:"list",title:"Ot\xE1zky, kter\xE9 od n\xED chce\u0161 sly\u0161et",lines:["And what about you?","How long have you worked there?","What are you responsible for?","So you're our new contact?",'Kdy\u017E se nezept\xE1: ml\u010D 3 vte\u0159iny, pak "Ask me something about my job."','Pro\u010D na tom z\xE1le\u017E\xED: "When you meet someone new, always ask a question back. It shows interest, and it keeps the conversation going."']},{kind:"note",title:"Oprava a konec",text:`B\u011Bhem hovoru neopravuj \u2013 tady jde o plynulost. Jednu chybu si zapi\u0161 a p\u0159idej ji do chybov\xE9 \u0161ablony v tabu Chyby. Na konci pochval jednu konkr\xE9tn\xED v\u011Bc, nejl\xE9pe \u017Ee se ptala zp\xE1tky: "You asked me good questions \u2014 that's exactly what a real first call needs."`}]},{title:"Chyby",cards:[{kind:"note",title:"TE\u010E: vlo\u017E chybovou \u0161ablonu do chatu",text:'Vlo\u017E \u0161ablonu a dopl\u0148 do n\xED p\u011Bt JEJ\xCDCH v\u011Bt p\u0159esn\u011B tak, jak je \u0159ekla. Pak jen: "Five sentences. Something is wrong in each one. Find it."'},{kind:"list",title:"DO CHATU \u2013 zkop\xEDruj, vlo\u017E, za \u010D\xEDsla dopi\u0161 jej\xED v\u011Bty (Shift+Enter = nov\xFD \u0159\xE1dek), pak Enter",lines:["Find the mistake in each sentence:","1.","2.","3.","4.","5."]},{kind:"list",title:"Jak to pustit",lines:["Bez ozna\u010Den\xED, co je \u0161patn\u011B. \u017D\xE1dn\xE9 \u010Derven\xE9, \u017E\xE1dn\xE9 koment\xE1\u0159e, \u017E\xE1dn\xE1 jm\xE9na. A\u0165 hled\xE1 sama. Ty ml\u010D\xED\u0161, dokud se nezept\xE1.",'Kdy\u017E chce n\xE1pov\u011Bdu: "Look at the little words \u2014 the articles and the prepositions."']},{kind:"list",title:"Chyby, kter\xE9 dnes nejsp\xED\u0161 usly\u0161\xED\u0161",lines:["I am engineer. \u2192 I'm an engineer. (missing article)","I work in Siemens. \u2192 I work for Siemens. (for + company)","I am working here since five years. \u2192 I've worked here for five years. (present perfect; for + a period of time)","I'm responsible of the team. \u2192 I'm responsible for the team. (responsible for)","I'm from Czech. \u2192 I'm from the Czech Republic. / I'm Czech. (country / nationality)","I have 35 years. \u2192 I'm 35. (age: be, not have)",'Kdy\u017E chybu oprav\xED, a\u0165 \u0159ekne pro\u010D: "Good \u2014 and why?"']},{kind:"list",title:"Kdy\u017E chybu nenajde \u2013 po kroc\xEDch",lines:['1. P\u0159e\u010Dti j\xED v\u011Btu nahlas a zd\u016Frazni chybn\xE9 slovo: "I work IN Siemens\u2026 hmm?"',`2. Kdy\u017E ani te\u010F: "Look at the little word after 'work'. Is it right?"`,'3. A\u017E pak \u0159ekni spr\xE1vn\u011B: "We say: I work for Siemens."']},{kind:"list",title:"Slide 5",lines:["CHANGE TO SLIDE 5 \u2014 Watch out (Don't say / Say). A\u017E kdy\u017E svoje chyby na\u0161la \u2013 d\u0159\xEDv by j\xED prozradil odpov\u011Bdi.",'A\u017E ho p\u0159epne\u0161: "Here are the most common mistakes. And you found most of them yourself."']},{kind:"list",title:"Z\xE1v\u011Br a \xFAkol",lines:[`Kontroln\xED ot\xE1zka \u2013 kdy\u017E to \u0159ekne vlastn\xEDmi slovy, hodina vy\u0161la: "What's the difference between 'I work for' and 'I work in'?" \u2192 for = the company, in = the field or the department`,'\xDAkol (jen kdy\u017E chce\u0161): "Your homework: write your introduction \u2014 six sentences \u2014 and read it out loud three times."',`T\u0159i slova: "I'll send you three words to practise." Po\u0161li jen ta t\u0159i, ne cel\xFD seznam.`,`P\u0159\xED\u0161t\u011B: "Next time, we'll practise talking about your projects and your team."`,'Rozlu\u010D se: "Thank you, that was a great lesson. See you next time!"']}]},{title:"Kdy\u017E...",cards:[{kind:"list",title:"Kdy\u017E je zjevn\u011B nad A2",lines:["Nep\u0159id\xE1vej gramatiku. P\u0159idej hloubku.",`Ptej se na pro\u010D a jak: "What's the hardest part of that?"`,"Nech ji p\u0159edstavit se jako klientovi, ne kolegovi \u2013 jin\xFD registr.","P\u0159idej: I've been working on\u2026 / I'm currently focusing on\u2026",`Bonus a/an podle ZVUKU: "A university or an university? An hour or a hour?" \u2192 a university (it starts with the sound 'you', a consonant sound), an hour (the h is silent, so a vowel sound)`,"Ale dr\u017E strukturu hodiny. Zm\u011Bna \xFArovn\u011B, ne zm\u011Bna pl\xE1nu."]},{kind:"list",title:"Kdy\u017E odpov\xEDd\xE1 jednoslovn\u011B",lines:["Nepokl\xE1dej dal\u0161\xED ot\xE1zku. Ml\u010D a po\u010Dkej. P\u011Bt sekund.",'Pak: "Tell me more about that." nebo "Why that one?"',"Zkra\u0165 svoje repliky na polovinu \u2013 ticho vypln\xED ona.","Nep\u0159ech\xE1zej do \u010De\u0161tiny. Ani jednou."]},{kind:"list",title:"Kdy\u017E sel\u017Ee technika",lines:["Zav\u0159i to bez koment\xE1\u0159e a u\u010Dte d\xE1l. Nekomentuj, neomlouvej se.","Cel\xE1 hodina b\u011B\u017E\xED na hlase a chatu \u2013 nic z n\xED na n\xE1stroji nestoj\xED.",`Kdy\u017E se zept\xE1 na n\xE1stroj: "It's a small tool I built \u2014 I'll show you after the lesson." A vra\u0165 se k hodin\u011B.`,"Nikdy ne\u0159e\u0161 techniku d\xE9le ne\u017E 30 sekund placen\xE9ho \u010Dasu.",'Kdy\u017E nejde chat: "Let me read the sentences to you instead."']},{kind:"list",title:"Kdy\u017E ti ut\xEDk\xE1 \u010Das",lines:["Rezervu s dodavatelem vynech jako prvn\xED \u2013 je jen nav\xEDc.","\u0160krtni for/since. Nech a/an a for/at/in.",`Kdy\u017E \u0161krt\xE1\u0161 for/since: "We'll look at for and since next time."`,"Nikdy ne\u0161krtej druh\xE9 p\u0159edstaven\xED na minut\u011B 32 \u2013 to je cel\xE1 pointa.","Nikdy ne\u0161krtej pr\xE1ci s chybami.","Rad\u0161i t\u0159i minuty ticha nav\xEDc ne\u017E sp\u011Bch na konci."]}]}]};var G=ge(JSON.stringify(xe)),I=be(),we=Math.min(1040,window.innerWidth-48),Be=Math.max(380,window.innerHeight-120);I.setPrefs({...fe,collapsed:{private:!1,shared:!1},posPx:{x:Math.round((window.innerWidth-we)/2),y:92},sizePx:{w:we,h:Be}});I.setDeck(G);I.onChecklistToggle((t,i)=>{for(let e of G.sections)for(let n of e.cards)n.id===t&&n.kind==="checklist"&&(n.items[i].done=!n.items[i].done);I.setDeck(G)});I.onEndSession(()=>{});})();
+</script>
+</body>
+</html>

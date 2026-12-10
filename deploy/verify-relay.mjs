@@ -1,0 +1,45 @@
+// Checks a deployed relay from the outside, the way a teacher's extension and a stranger would reach it.
+//   node deploy/verify-relay.mjs https://relay.vennmeet.dev
+// Needs: node 18+, and `pnpm install` done in the repo (it uses the ws package installed for the relay).
+import { createRequire } from "node:module";
+const WebSocket = createRequire(import.meta.url)("../apps/realia-relay-cf/node_modules/ws");
+
+const base = (process.argv[2] || "").replace(/\/$/, "");
+if (!base) { console.error("usage: node deploy/verify-relay.mjs https://relay.vennmeet.dev"); process.exit(2); }
+const wsBase = base.replace(/^http/, "ws");
+let failures = 0;
+const ok = (m) => console.log(`  ok    ${m}`);
+const bad = (m) => { failures += 1; console.log(`  FAIL  ${m}`); };
+const warn = (m) => console.log(`  WARN  ${m}`);
+
+function open(origin) {
+  return new Promise((resolve) => {
+    const room = "CHK" + Math.random().toString(36).slice(2, 5).toUpperCase();
+    const ws = new WebSocket(`${wsBase}/room/${room}`, { origin });
+    const done = (r) => { try { ws.terminate(); } catch {} resolve(r); };
+    const t = setTimeout(() => done({ result: "timeout" }), 8000);
+    ws.on("unexpected-response", (_q, res) => { clearTimeout(t); done({ result: `refused (HTTP ${res.statusCode})` }); });
+    ws.on("error", (e) => { clearTimeout(t); done({ result: `error: ${e.message}` }); });
+    ws.on("open", () => ws.send(JSON.stringify({ type: "join", code: room })));
+    ws.on("message", (raw) => { const m = JSON.parse(raw.toString()); if (m.type === "state") { clearTimeout(t); done({ result: "joined", role: m.yourRole }); } });
+  });
+}
+
+// 1. A valid certificate and a live process.
+const health = await fetch(`${base}/health`).then((r) => r.text().then((t) => `${r.status} ${t}`)).catch((e) => `no answer: ${e.cause?.code ?? e.message}`);
+health === "200 ok" ? ok(`${base}/health answers over ${base.startsWith("https") ? "https with a valid certificate" : "http"}`) : bad(`/health: ${health}`);
+
+// 2. Meet's own page can open a room.
+const meet = await open("https://meet.google.com");
+meet.result === "joined" ? ok(`a socket from https://meet.google.com joins a room (${wsBase}, role: ${meet.role})`) : bad(`a socket from Meet: ${meet.result}`);
+
+// 3. Any other web page cannot.
+const other = await open("https://example.com");
+other.result.startsWith("refused") ? ok(`a socket from another website is ${other.result}`) : bad(`a socket from another website was not refused: ${other.result}`);
+
+// 4. Saving lessons is not open to the internet.
+const save = await fetch(`${base}/packs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pack: { id: "verify" } }) }).then((r) => r.status).catch(() => 0);
+save === 401 ? ok("saving a lesson without the upload key is refused (401)") : warn(`saving a lesson without a key answered ${save}: set UPLOAD_KEY, or anyone can write lessons to this relay`);
+
+console.log(failures ? `\n${failures} problem(s).` : "\nRelay checks passed.");
+process.exit(failures ? 1 : 0);

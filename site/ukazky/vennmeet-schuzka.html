@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VennMeet – client call demo</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: #131a2b; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #e9edf5; }
+  header { position: fixed; top: 0; left: 0; right: 0; padding: 16px 24px 0; }
+  h1 { margin: 0; font-size: 19px; font-weight: 700; }
+  p { margin: 5px 0 0; font-size: 14px; color: #a9b3c7; }
+  html[data-lang=en] .cs, html[data-lang=cs] .en { display: none; }
+</style>
+<script>document.documentElement.dataset.lang = location.hash === "#cs" ? "cs" : "en"; document.documentElement.lang = document.documentElement.dataset.lang;</script>
+</head>
+<body>
+<header>
+  <h1><span class="cs">VennMeet — vaše soukromá vrstva (ukázka)</span><span class="en">VennMeet — your private layer (demo)</span></h1>
+  <p><span class="cs">Tohle během hovoru vidíte jen vy. <b style="color:#e9edf5">Bílá</b>: poznámky · <b style="color:#8fd0ff">Modrá</b>: co řeknete · <b style="color:#ffc46b">Žlutá</b>: vaše odpověď · klikejte na záložky</span><span class="en">What only you see during the call. <b style="color:#e9edf5">White</b>: your notes · <b style="color:#8fd0ff">Blue</b>: what you say · <b style="color:#ffc46b">Amber</b>: your answer · click the tabs</span></p>
+</header>
+<script>"use strict";(()=>{var ne=/^\s*change to slide\b/i,Ae=new Set(['"',"\u201C"]),Se=new Set(['"',"\u201D"]);function Ne(t){if(ne.test(t))return[{text:t,spoken:!1,cue:!0}];let s=t.indexOf("\u2192"),e=s>=0?t.slice(0,s):t,n=s>=0?t.slice(s):"",i=[],r=0,a=-1;for(let c=0;c<e.length;c++){let d=e[c];if(a<0){if(d==="\u201D")return null;Ae.has(d)&&(c>r&&i.push({text:e.slice(r,c),spoken:!1}),a=c)}else if(Se.has(d))i.push({text:e.slice(a,c+1),spoken:!0}),r=c+1,a=-1;else if(d==="\u201C")return null}return a>=0?null:(r<e.length&&i.push({text:e.slice(r),spoken:!1}),n&&i.push({text:n,spoken:!1,answer:!0}),i)}var Ie=t=>{let s=t.indexOf("\u2192");return s<0?[{text:t,spoken:!1}]:[{text:t.slice(0,s),spoken:!1},{text:t.slice(s),spoken:!1,answer:!0}]};function oe(t){switch(t.kind){case"phrase":return[ne.test(t.text)?[{text:t.text,spoken:!1,cue:!0}]:[{text:t.text,spoken:!0}]];case"note":case"list":case"checklist":{let s=t.kind==="note"?[t.text]:t.kind==="list"?t.lines:t.items.map(n=>n.text),e=s.map(Ne);return e.some(n=>n===null)?s.map(Ie):e}default:return[]}}var ie="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";var F="rgba(18,18,20,0.94)";var W="0 8px 24px rgba(0,0,0,0.5)",E="#7c5cff";var se={S:15,M:17,L:20},D=500,R=1.35,y="#f2f2f2",ae="#8fd0ff",re=650,le="#ffc46b",ce="#ff5f5f",de=12,pe="#9a9a9a",ue="0.06em",me=22,he=14,fe=11,K=20,xe=.5;var G=28;var ge={dock:"top",size:"M",opacity:1,collapsed:{private:!1,shared:!1}};var ze=`
+  :host {
+    all: initial;
+    /* the narrative colour token (design.ts) */
+    --venn-narrative: ${ae};
+  }
+  .venn-root {
+    position: fixed;
+    inset: 0;
+    z-index: ${2147483647};
+    pointer-events: none;
+    font-family: ${ie};
+  }
+  .venn-root.venn-sharing { display: none; }
+  .venn-panel {
+    position: absolute;
+    box-sizing: border-box;
+    width: ${820}px;
+    max-width: calc(100vw - 24px);
+    height: ${.35*100}vh;
+    max-height: 90vh;
+    min-width: 320px;
+    min-height: 140px;
+    /* Drag the bottom-right corner to resize, like any window. */
+    resize: both;
+    background: ${F};
+    border-radius: ${14}px;
+    box-shadow: ${W};
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: opacity 120ms linear;
+  }
+  .venn-panel[data-dock="top"] { top: ${24}px; left: 50%; transform: translateX(-50%); }
+  .venn-panel[data-dock="left"] { top: 15vh; left: 24px; }
+  .venn-panel[data-dock="right"] { top: 15vh; right: 24px; }
+
+  .venn-panel.venn-collapsed {
+    /* !important: beats the size the user dragged the panel to, which is set inline. */
+    width: ${G}px !important;
+    height: ${G}px !important;
+    min-width: 0;
+    min-height: 0;
+    resize: none;
+    max-height: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .venn-panel.venn-collapsed[data-dock="top"] { transform: translateX(-50%); }
+  .venn-panel.venn-collapsed .venn-body { display: none; }
+  .venn-panel.venn-collapsed .venn-collapse-btn { width: 100%; height: 100%; }
+
+  .venn-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 10px 0;
+    flex-shrink: 0;
+  }
+  .venn-tab {
+    font-size: ${13}px;
+    font-weight: ${600};
+    color: #9a9a9a;
+    background: transparent;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .venn-tab.venn-tab-active { color: ${E}; background: rgba(124,92,255,0.12); }
+
+  .venn-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .venn-card {
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 10px 12px;
+    position: relative;
+  }
+  .venn-card.venn-shared {
+    border-left: ${3}px solid ${E};
+  }
+  .venn-card-title {
+    font-size: ${de}px;
+    text-transform: uppercase;
+    letter-spacing: ${ue};
+    color: ${pe};
+    margin-bottom: 4px;
+  }
+  .venn-card-text, .venn-card-line {
+    font-weight: ${D};
+    line-height: ${R};
+    color: ${y};
+  }
+  .venn-card-list { margin: 0; padding-left: 18px; }
+  .venn-narrative { color: var(--venn-narrative); font-weight: ${re}; }
+  .venn-answer { color: ${le}; font-weight: 700; }
+  .venn-cue { color: ${ce}; font-weight: 800; letter-spacing: 0.02em; }
+  .venn-card-list li { font-weight: ${D}; line-height: ${R}; color: ${y}; }
+
+  .venn-checklist-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    cursor: pointer;
+  }
+  .venn-checklist-item.venn-done { opacity: ${xe}; }
+  .venn-tickbox {
+    width: ${K}px;
+    height: ${K}px;
+    flex-shrink: 0;
+    border-radius: 5px;
+    border: 2px solid #777;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .venn-checklist-item.venn-done .venn-tickbox { background: ${E}; border-color: ${E}; }
+
+  .venn-number-figure { font-size: ${me}px; font-weight: 600; color: ${y}; }
+  .venn-number-spoken { font-size: ${he}px; color: #9a9a9a; margin-top: 2px; }
+
+  .venn-goal-want { font-weight: ${D}; line-height: ${R}; color: ${y}; }
+  .venn-goal-walkaway { font-size: 13px; color: #c97b7b; margin-top: 4px; }
+
+  .venn-meta { font-size: ${fe}px; color: #9a9a9a; margin-top: 4px; }
+
+  .venn-collapse-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: #ccc;
+    font-size: 11px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* The title bar: the whole strip across the top is the handle, as on any window. */
+  .venn-drag-handle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 130px 0 12px; /* room on the right for End session and collapse */
+    flex-shrink: 0;
+    background: rgba(255,255,255,0.07);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    color: #b8b8b8;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  .venn-drag-handle:hover { background: rgba(255,255,255,0.11); }
+
+  /* Marks the bottom-right corner, where the browser's own resize grip
+     sits but is nearly invisible on a dark panel. Purely a marker: it
+     lets the pointer through, so the real grip underneath does the work. */
+  .venn-resize-grip {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    background:
+      linear-gradient(135deg, transparent 45%, rgba(255,255,255,0.55) 45%, rgba(255,255,255,0.55) 55%, transparent 55%),
+      linear-gradient(135deg, transparent 70%, rgba(255,255,255,0.55) 70%, rgba(255,255,255,0.55) 80%, transparent 80%);
+  }
+  .venn-panel.venn-collapsed .venn-resize-grip { display: none; }
+  .venn-drag-handle.venn-dragging { cursor: grabbing; }
+  .venn-panel.venn-collapsed .venn-drag-handle { display: none; }
+
+  .venn-end-session-btn {
+    position: absolute;
+    top: 8px;
+    right: 32px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    border: none;
+    background: rgba(255,255,255,0.08);
+    color: #ccc;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .venn-panel.venn-collapsed .venn-end-session-btn { display: none; }
+
+  .venn-debrief-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+  }
+  .venn-debrief-overlay.venn-open { display: flex; }
+  .venn-debrief-modal {
+    width: 360px;
+    background: ${F};
+    border-radius: ${14}px;
+    box-shadow: ${W};
+    padding: 20px;
+  }
+  .venn-debrief-modal h3 { margin: 0 0 12px; font-size: 16px; color: #fff; }
+  .venn-debrief-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .venn-debrief-field span { font-size: 12px; color: #9a9a9a; }
+  .venn-debrief-field textarea {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #3a3a3d;
+    background: #111;
+    color: #fff;
+    resize: vertical;
+    min-height: 44px;
+  }
+  .venn-debrief-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .venn-btn {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: none;
+    background: #3a3a3d;
+    color: #fff;
+    cursor: pointer;
+  }
+  .venn-btn-primary { background: ${E}; }
+`;function O(t,s){for(let e of s){if(!e.spoken&&!e.answer&&!e.cue){t.appendChild(document.createTextNode(e.text));continue}let n=document.createElement("span");n.className=e.cue?"venn-cue":e.answer?"venn-answer":"venn-narrative",n.textContent=e.text,t.appendChild(n)}}function Me(t){let s=oe(t),e=document.createElement("div");switch(e.className="venn-card",(t.kind==="decision"||t.kind==="action")&&e.classList.add("venn-shared"),t.kind){case"phrase":{t.title&&e.appendChild(C(t.title));let n=document.createElement("div");n.className="venn-card-text",O(n,s[0]),e.appendChild(n);break}case"list":{e.appendChild(C(t.title));let n=document.createElement("ul");n.className="venn-card-list",t.lines.forEach((i,r)=>{let a=document.createElement("li");O(a,s[r]),n.appendChild(a)}),e.appendChild(n);break}case"checklist":{e.appendChild(C(t.title)),t.items.forEach((n,i)=>{let r=document.createElement("div");r.className="venn-checklist-item"+(n.done?" venn-done":""),r.dataset.cardId=t.id,r.dataset.itemIndex=String(i);let a=document.createElement("div");a.className="venn-tickbox",a.textContent=n.done?"\u2713":"";let c=document.createElement("div");c.className="venn-card-line",O(c,s[i]),r.append(a,c),e.appendChild(r)});break}case"number":{e.appendChild(C(t.title));let n=document.createElement("div");if(n.className="venn-number-figure",n.textContent=t.value,e.appendChild(n),t.spoken){let i=document.createElement("div");i.className="venn-number-spoken",i.textContent=t.spoken,e.appendChild(i)}break}case"note":{e.appendChild(C(t.title));let n=document.createElement("div");n.className="venn-card-text",O(n,s[0]),e.appendChild(n);break}case"goal":{e.appendChild(C(t.title));let n=document.createElement("div");if(n.className="venn-goal-want",n.textContent=t.want,e.appendChild(n),t.walkAway){let i=document.createElement("div");i.className="venn-goal-walkaway",i.textContent=`Walk away: ${t.walkAway}`,e.appendChild(i)}break}case"decision":{let n=document.createElement("div");n.className="venn-card-text",n.textContent=t.text;let i=document.createElement("div");i.className="venn-meta",i.textContent=`Agreed by ${t.agreedBy} \xB7 ${new Date(t.at).toLocaleString()}`,e.append(n,i);break}case"action":{let n=document.createElement("div");n.className="venn-card-text",n.textContent=t.text;let i=document.createElement("div");i.className="venn-meta",i.textContent=`${t.owner}${t.due?` \xB7 due ${t.due}`:""}`,e.append(n,i);break}}return e}function C(t){let s=document.createElement("div");return s.className="venn-card-title",s.textContent=t,s}function be(){let t=document.createElement("div");t.id="venn-layer-root";let s=t.attachShadow({mode:"open"}),e=document.createElement("style");e.textContent=ze,s.appendChild(e);let n=document.createElement("div");n.className="venn-root",s.appendChild(n);let i=document.createElement("div");i.className="venn-panel",n.appendChild(i);let r=document.createElement("button");r.className="venn-collapse-btn",r.textContent="\u2016",i.appendChild(r);let a=document.createElement("div");a.className="venn-drag-handle",a.textContent="\u283F  VennMeet \u2014 drag here to move \xB7 corner \u25E2 to resize",a.title="Drag to move \xB7 drag the bottom-right corner to resize",i.prepend(a);let c=document.createElement("div");c.className="venn-resize-grip",c.title="Drag to resize",i.appendChild(c);let d=document.createElement("button");d.className="venn-end-session-btn",d.textContent="End session",i.appendChild(d);let h=document.createElement("div");h.className="venn-debrief-overlay";let x=document.createElement("div");x.className="venn-debrief-modal",h.appendChild(x),n.appendChild(h);let A=document.createElement("h3");A.textContent="Before you go",x.appendChild(A);function L(o){let l=document.createElement("label");l.className="venn-debrief-field";let p=document.createElement("span");p.textContent=o;let k=document.createElement("textarea");return l.append(p,k),{wrap:l,input:k}}let P=L("What surprised me"),$=L("What I'd say better"),X=L("What I need to follow up");x.append(P.wrap,$.wrap,X.wrap);let z=document.createElement("div");z.className="venn-debrief-buttons";let S=document.createElement("button");S.className="venn-btn",S.textContent="Skip";let N=document.createElement("button");N.className="venn-btn venn-btn-primary",N.textContent="Save",z.append(S,N),x.appendChild(z);let I=document.createElement("div");I.className="venn-tabs",i.appendChild(I);let v=document.createElement("div");v.className="venn-body",i.appendChild(v),document.body.appendChild(t);let _=null,w=0,g=!1,Z=null,j=null,J=null;function M(){v.innerHTML="";let o=_?.sections[w];if(!o)return;let l=i.dataset.size??"M";v.style.fontSize=`${se[l]}px`;for(let p of o.cards)v.appendChild(Me(p))}function Y(){I.innerHTML="",_&&_.sections.forEach((o,l)=>{let p=document.createElement("button");p.className="venn-tab"+(l===w?" venn-tab-active":""),p.textContent=o.title,p.addEventListener("click",()=>{w=l,Y(),M()}),I.appendChild(p)})}v.addEventListener("click",o=>{let l=o.target.closest(".venn-checklist-item");if(!l)return;let p=l.dataset.cardId,k=Number(l.dataset.itemIndex);Z?.(p,k)});function b(o){let l=o!==g;g=o,i.classList.toggle("venn-collapsed",g),l&&j?.(g)}r.addEventListener("click",o=>{o.stopPropagation(),b(!g)}),i.addEventListener("click",()=>{g&&b(!1)});function Q(o,l){let p=i.getBoundingClientRect(),k=Math.max(0,window.innerWidth-p.width),Te=Math.max(0,window.innerHeight-p.height);return{x:Math.min(Math.max(o,0),k),y:Math.min(Math.max(l,0),Te)}}function H(o){i.dataset.dock="custom",i.style.transform="none",i.style.right="auto",i.style.left=`${o.x}px`,i.style.top=`${o.y}px`}let f=null,q=null,ee;new ResizeObserver(()=>{i.classList.contains("venn-collapsed")||!i.style.width||(clearTimeout(ee),ee=setTimeout(()=>{let o=i.getBoundingClientRect();q?.({w:Math.round(o.width),h:Math.round(o.height)})},400))}).observe(i),a.addEventListener("pointerdown",o=>{o.stopPropagation();let l=i.getBoundingClientRect();f={x:o.clientX-l.left,y:o.clientY-l.top},a.classList.add("venn-dragging"),a.setPointerCapture(o.pointerId)}),a.addEventListener("pointermove",o=>{f&&H(Q(o.clientX-f.x,o.clientY-f.y))});function te(o){if(!f)return;let l=Q(o.clientX-f.x,o.clientY-f.y);H(l),f=null,a.classList.remove("venn-dragging"),a.releasePointerCapture(o.pointerId),J?.(l)}a.addEventListener("pointerup",te),a.addEventListener("pointercancel",te);let B=null;d.addEventListener("click",o=>{o.stopPropagation(),P.input.value="",$.input.value="",X.input.value="",h.classList.add("venn-open")}),S.addEventListener("click",()=>{h.classList.remove("venn-open"),B?.(null),b(!0)}),N.addEventListener("click",()=>{h.classList.remove("venn-open"),B?.({surprised:P.input.value,better:$.input.value,followUp:X.input.value,at:new Date().toISOString()}),b(!0)});function _e(o){let l=_?.id===o.id;_=o,w=l?Math.min(w,Math.max(0,o.sections.length-1)):0,Y(),M()}function we(o){n.classList.toggle("venn-sharing",o)}function ye(o){o.posPx&&H(o.posPx),o.sizePx?(i.style.width=`${o.sizePx.w}px`,i.style.height=`${o.sizePx.h}px`):i.dataset.dock=o.dock,i.dataset.size=o.size,i.style.opacity=String(o.opacity),b(o.collapsed.private),M()}return{root:s,setDeck:_e,setPrefs:ye,toggleCollapse:()=>b(!g),onChecklistToggle:o=>{Z=o},onCollapseChange:o=>{j=o},onPositionChange:o=>{J=o},onSizeChange:o=>{q=o},setSharing:we,onEndSession:o=>{B=o},destroy:()=>t.remove()}}function U(){return crypto.randomUUID()}var u=class extends Error{},He=["phrase","list","checklist","number","note","goal"];function m(t,s,e=!0){if(typeof t=="string")return t;if(t===void 0&&!e)return"";throw new u(`${s} must be text`)}function Be(t,s){if(!Array.isArray(t)||t.some(e=>typeof e!="string"))throw new u(`${s} must be a list of text lines`);return t}function Fe(t,s){if(!t||typeof t!="object")throw new u(`${s} is not a card`);let e=t,n=U();switch(e.kind){case"phrase":return{id:n,kind:"phrase",...e.title!==void 0?{title:m(e.title,`${s} title`)}:{},text:m(e.text,`${s} text`)};case"list":return{id:n,kind:"list",title:m(e.title,`${s} title`),lines:Be(e.lines,`${s} lines`)};case"checklist":{if(!Array.isArray(e.items))throw new u(`${s} items must be a list`);let i=e.items.map((r,a)=>typeof r=="string"?{text:r,done:!1}:{text:m(r?.text,`${s} item ${a+1}`),done:r?.done===!0});return{id:n,kind:"checklist",title:m(e.title,`${s} title`),items:i}}case"number":return{id:n,kind:"number",title:m(e.title,`${s} title`),value:m(e.value,`${s} value`),...e.spoken!==void 0?{spoken:m(e.spoken,`${s} spoken`)}:{}};case"note":return{id:n,kind:"note",title:m(e.title,`${s} title`),text:m(e.text,`${s} text`)};case"goal":return{id:n,kind:"goal",title:m(e.title,`${s} title`),want:m(e.want,`${s} want`),...e.walkAway!==void 0?{walkAway:m(e.walkAway,`${s} walkAway`)}:{}};default:throw new u(`${s} has kind "${String(e.kind)}" \u2014 use one of: ${He.join(", ")}`)}}function ke(t){let s;try{s=JSON.parse(t)}catch(a){throw new u(`This isn't valid JSON (${a instanceof Error?a.message:String(a)})`)}if(!s||typeof s!="object")throw new u("The file must contain one deck object");let e=s;if(typeof e.name!="string"||!e.name.trim())throw new u('The deck needs a "name"');if(!Array.isArray(e.sections)||e.sections.length===0)throw new u('The deck needs "sections", with at least one');let n=e.visibility===void 0?"private":e.visibility;if(n!=="private"&&n!=="shared")throw new u('"visibility" must be "private" or "shared"');let i=e.sections.map((a,c)=>{let d=a,h=`Section ${c+1}`;if(!d||typeof d.title!="string"||!d.title.trim())throw new u(`${h} needs a "title"`);if(!Array.isArray(d.cards))throw new u(`${h} ("${d.title}") needs "cards"`);return{id:U(),title:d.title,cards:d.cards.map((x,A)=>Fe(x,`${h} ("${d.title}"), card ${A+1}`))}}),r=new Date().toISOString();return{id:U(),name:e.name,template:typeof e.template=="string"?e.template:"imported",visibility:n,sections:i,...e.debrief&&typeof e.debrief=="object"?{debrief:e.debrief}:{},createdAt:r,updatedAt:r}}var Ee={name:"Client call \u2013 supplier pilot (demo)",sections:[{title:"Goal",cards:[{kind:"goal",title:"This call",want:"A signed pilot: three sites from January",walkAway:"No January start"},{kind:"checklist",title:"Before we start",items:["Agenda in the chat","Decision maker on the call?","Last call's notes open"]},{kind:"note",title:"Remember",text:"They lost two deliveries in November. Start there, not with our product."}]},{title:"Open",cards:[{kind:"phrase",title:"Opener",text:'"Thanks for making time today. Can I check we still have thirty minutes?"'},{kind:"phrase",title:"Agenda",text:`"I'd suggest three things: your November deliveries, the pilot, and next steps."`}]},{title:"Ask",cards:[{kind:"list",title:"Questions",lines:['"What happens if nothing changes?"','"Who else signs off on this?"','"What did the last supplier get wrong?"','"What would make January a success?"']}]},{title:"Numbers",cards:[{kind:"number",title:"Pilot sites",value:"3",spoken:"three sites"},{kind:"number",title:"Late deliveries",value:"0.45%",spoken:"zero point four five per cent"},{kind:"number",title:"Start",value:"Q1 2027",spoken:"the first quarter of twenty twenty-seven"}]},{title:"Objections",cards:[{kind:"list",title:"If they say\u2026",lines:["Too expensive \u2192 per site, less than one lost delivery","Not now \u2192 one site in January, two more in March","IT must agree \u2192 who exactly? Can they join next call?"]}]},{title:"Close",cards:[{kind:"checklist",title:"Before we hang up",items:["Next step and date agreed","Who sends the summary?","Decision maker confirmed"]},{kind:"phrase",title:"Close",text:'"So the next step is the pilot contract. Can you confirm by Friday?"'},{kind:"note",title:"After the call",text:"Debrief: what surprised me, what I'd say better, what to follow up."}]}]};var V=ke(JSON.stringify(Ee)),T=be(),Ce=Math.min(1040,window.innerWidth-48),Ke=Math.max(380,window.innerHeight-120);T.setPrefs({...ge,collapsed:{private:!1,shared:!1},posPx:{x:Math.round((window.innerWidth-Ce)/2),y:92},sizePx:{w:Ce,h:Ke}});T.setDeck(V);T.onChecklistToggle((t,s)=>{for(let e of V.sections)for(let n of e.cards)n.id===t&&n.kind==="checklist"&&(n.items[s].done=!n.items[s].done);T.setDeck(V)});T.onEndSession(()=>{});})();
+</script>
+</body>
+</html>

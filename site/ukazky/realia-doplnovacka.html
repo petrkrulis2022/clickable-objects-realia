@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Realia – Fill the gap</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #2e3832;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #e9ece9;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; -webkit-user-select: none;
+  }
+  .stage {
+    width: min(1060px, 94vw);
+    background: #222824; border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+    padding: 24px 36px 20px;
+  }
+  .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; color: #aab4ad; font-size: 15px; }
+  .brand { font-weight: 700; letter-spacing: .03em; color: #e9ece9; font-size: 16px; }
+  .task { font-size: 20px; font-weight: 600; color: #e9ece9; margin: 0 0 12px; }
+  .sheet { background: #fff; color: #111; border-radius: 14px; padding: 14px 28px; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+  .row {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 27px; line-height: 1; min-height: 58px;
+    border-bottom: 1px solid #eceff1;
+    transition: background .25s;
+  }
+  .row:last-child { border-bottom: none; }
+  .row .n { width: 58px; flex-shrink: 0; white-space: nowrap; color: #8a949a; font-size: 20px; font-weight: 600; }
+  .row.done .n { color: #3fb37f; }
+  .row.done .n::after { content: " ✓"; }
+  .blank {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 104px; height: 46px; padding: 0 6px;
+    border-bottom: 3px solid #111; border-radius: 4px;
+    transition: background .15s, box-shadow .15s;
+  }
+  .blank.hover { background: #eaf1ff; box-shadow: 0 0 0 2px #2f6fe4 inset; }
+  .blank .chip { font-size: 23px; padding: 7px 18px; min-width: 0; box-shadow: none; cursor: default; }
+  .row.done .blank { border-bottom-color: #3fb37f; }
+  .bank { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; min-height: 58px; margin: 26px 0 22px; }
+  .chip {
+    position: relative; min-width: 76px; padding: 10px 18px;
+    background: #fff; color: #111; border: 2px solid #1a1a1a; border-radius: 12px;
+    font-size: 24px; font-weight: 600; text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,.45);
+    cursor: grab; touch-action: none;
+  }
+  .chip.held { cursor: grabbing; box-shadow: 0 10px 24px rgba(0,0,0,.55); z-index: 10; scale: 1.05; }
+  .slot { opacity: 0; pointer-events: none; }
+  .bottom { display: flex; justify-content: space-between; align-items: center; color: #8f9a93; font-size: 15px; }
+  #done { color: #6fd3a3; font-weight: 600; }
+  .bottom button {
+    font: inherit; font-size: 14px; color: #dfe4e0; background: transparent;
+    border: 1px solid #4a554e; border-radius: 8px; padding: 6px 14px; cursor: pointer;
+  }
+  @keyframes shake { 0%, 100% { translate: 0; } 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+  .shake { animation: shake .14s ease-in-out 2; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="top"><span class="brand">Realia</span><span>A2 – Introducing yourself at work · practice</span></div>
+  <p class="task">Fill the gap — one word.</p>
+  <div class="sheet" id="sheet"></div>
+  <div class="bank" id="bank"></div>
+  <div class="bottom">
+    <span id="done">Drag each word into its gap.</span>
+    <button id="reset" type="button">Start again (r)</button>
+  </div>
+</div>
+<script>
+// The six chat sentences from the lesson's practice stage, as a drag-and-drop exercise.
+// A wrong word just goes back (no red, no "wrong"); a right one snaps in. Sentence 2 takes for or at.
+const SENTENCES = [
+  { pre: "I'm", post: "accountant.", accept: ["an"] },
+  { pre: "She works", post: "a bank.", accept: ["for", "at"] },
+  { pre: "He works", post: "IT.", accept: ["in"] },
+  { pre: "I'm responsible", post: "the budget.", accept: ["for"] },
+  { pre: "We've been here", post: "2020.", accept: ["since"] },
+  { pre: "I've worked here", post: "three months.", accept: ["for"] },
+];
+const BANK = ["for", "a", "since", "at", "in", "of", "an", "for", "ago", "for"];
+
+const $ = (id) => document.getElementById(id);
+const sheet = $("sheet"), bank = $("bank"), doneEl = $("done");
+let drag = null;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function render() {
+  drag = null;
+  sheet.replaceChildren();
+  SENTENCES.forEach((s, i) => {
+    const row = el("div", "row");
+    const blank = el("span", "blank");
+    blank.dataset.i = String(i);
+    row.append(el("span", "n", `${i + 1}.`), el("span", "", s.pre), blank, el("span", "", s.post));
+    sheet.append(row);
+  });
+  bank.replaceChildren();
+  BANK.forEach((w) => {
+    const c = el("div", "chip", w);
+    c.dataset.word = w;
+    c.addEventListener("pointerdown", onDown);
+    bank.append(c);
+  });
+  doneEl.textContent = "Drag each word into its gap.";
+}
+
+function blankAt(x, y) {
+  const pad = 14;
+  for (const b of sheet.querySelectorAll(".blank")) {
+    const r = b.getBoundingClientRect();
+    if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return b;
+  }
+  return null;
+}
+
+function highlight(b) {
+  sheet.querySelectorAll(".blank").forEach((x) => x.classList.toggle("hover", x === b && !x.firstChild));
+}
+
+function onDown(e) {
+  const chip = e.currentTarget;
+  if (drag || chip.closest(".blank")) return;
+  e.preventDefault();
+  chip.classList.remove("shake");
+  chip.style.transition = "none";
+  chip.classList.add("held");
+  drag = { chip, x0: e.clientX, y0: e.clientY };
+  try { chip.setPointerCapture(e.pointerId); } catch (_) {}
+}
+
+function onMove(e) {
+  if (!drag) return;
+  drag.chip.style.transform = `translate(${e.clientX - drag.x0}px, ${e.clientY - drag.y0}px)`;
+  highlight(blankAt(e.clientX, e.clientY));
+}
+
+function onUp(e) {
+  if (!drag) return;
+  const chip = drag.chip;
+  drag = null;
+  chip.classList.remove("held");
+  highlight(null);
+  const b = e.type === "pointerup" ? blankAt(e.clientX, e.clientY) : null;
+  const ok = b && !b.firstChild && SENTENCES[Number(b.dataset.i)].accept.includes(chip.dataset.word);
+  if (ok) place(chip, b); else goBack(chip);
+}
+
+function place(chip, b) {
+  const before = chip.getBoundingClientRect();
+  chip.replaceWith(el("div", "chip slot", chip.textContent));
+  b.append(chip);
+  chip.style.transition = "none";
+  chip.style.transform = "none";
+  const after = chip.getBoundingClientRect();
+  chip.style.transform = `translate(${before.left - after.left}px, ${before.top - after.top}px)`;
+  chip.getBoundingClientRect();
+  chip.style.transition = "transform 180ms cubic-bezier(0.2, 0, 0, 1)";
+  chip.style.transform = "none";
+  b.closest(".row").classList.add("done");
+  const left = sheet.querySelectorAll(".row:not(.done)").length;
+  doneEl.textContent = left ? `${6 - left} of 6 done.` : "All six done — well done!";
+}
+
+function goBack(chip) {
+  chip.style.transition = "transform 280ms cubic-bezier(0.2, 0, 0, 1)";
+  chip.style.transform = "none";
+  setTimeout(() => {
+    chip.classList.add("shake");
+    chip.addEventListener("animationend", () => chip.classList.remove("shake"), { once: true });
+  }, 280);
+}
+
+window.addEventListener("pointermove", onMove);
+window.addEventListener("pointerup", onUp);
+window.addEventListener("pointercancel", onUp);
+$("reset").addEventListener("click", render);
+window.addEventListener("keydown", (e) => {
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "r") render();
+});
+render();
+</script>
+</body>
+</html>

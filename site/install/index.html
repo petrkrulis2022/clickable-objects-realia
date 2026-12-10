@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VennMeet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var l = null, h = location.hash.slice(1);
+    if (h === "cs" || h === "en") l = h;
+    if (!l) { try { l = localStorage.getItem("vm-lang"); } catch (e) {} }
+    if (l !== "cs" && l !== "en") { var n = (navigator.language || "").toLowerCase(); l = (n.indexOf("cs") === 0 || n.indexOf("sk") === 0) ? "cs" : "en"; }
+    document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  })();
+</script>
+<link rel="stylesheet" href="../guide.css">
+</head>
+<body>
+<div class="banner" id="placeholder-banner">NOT READY TO SEND: the Chrome Web Store link is still a placeholder. Put the real listing address in guide.js (STORE), and this bar disappears.</div>
+<div class="wrap">
+<header class="g">
+  <a class="brand" href="../" aria-label="VennMeet"><svg viewBox="0 0 100 100" role="presentation" focusable="false"><defs><clipPath id="vc"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath></defs><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8" clip-path="url(#vc)"/><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></svg>VennMeet</a>
+  <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-l="cs">CS</button><button type="button" data-l="en">EN</button></div>
+</header>
+
+<main>
+<h1><span class="cs">Návod pro lektory</span><span class="en">Install guide for teachers</span></h1>
+<p class="lead"><span class="cs">Instalace, první místnost a to, co uvidí váš student. Studentovi pošlete jeho vlastní, kratší návod (je dole).</span><span class="en">Installing, your first room, and what your student sees. Your student gets their own, shorter page (the link is below).</span></p>
+
+<section class="layers">
+  <h2><span class="cs">Co vidí student a co jen vy</span><span class="en">What your student sees, and what only you see</span></h2>
+  <svg viewBox="0 0 1000 420" role="img" aria-label="Videohovor se třemi vrstvami: soukromá jen pro vás, soukromá jen pro druhou stranu a společná uprostřed / A video call with three layers: private to you, private to them, and one shared between you">
+  <g fill="none" stroke="#2f62e8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 80V50a14 14 0 0 1 14-14h32"/><path d="M894 36h32a14 14 0 0 1 14 14v30"/><path d="M940 340v30a14 14 0 0 1-14 14h-32"/><path d="M106 384H74a14 14 0 0 1-14-14v-30"/>
+  </g>
+  <rect x="90" y="60" width="820" height="300" rx="22" fill="#121829" style="stroke:#3a466a;stroke-width:2"/>
+  <circle cx="116" cy="82" r="6" fill="#2c3552"/><circle cx="136" cy="82" r="6" fill="#2c3552"/><circle cx="156" cy="82" r="6" fill="#2c3552"/>
+  <rect x="114" y="102" width="374" height="150" rx="14" fill="#1d2640"/>
+  <rect x="512" y="102" width="374" height="150" rx="14" fill="#1d2640"/>
+  <circle cx="301" cy="170" r="30" fill="#4a5a80"/><rect x="247" y="204" width="108" height="48" rx="40" fill="#3a4a6e"/>
+  <circle cx="699" cy="170" r="30" fill="#55658c"/><rect x="645" y="204" width="108" height="48" rx="40" fill="#43537a"/>
+  <rect x="128" y="112" width="150" height="62" rx="10" fill="#fbfaf7" stroke="#e5b45a" stroke-width="4" stroke-dasharray="8 6"/>
+  <rect x="140" y="126" width="100" height="8" rx="4" fill="#2f62e8"/><rect x="140" y="142" width="118" height="8" rx="4" fill="#c9ccd5"/><rect x="140" y="158" width="80" height="8" rx="4" fill="#e5b45a"/>
+  <g font-family="Manrope,sans-serif" font-size="19" font-weight="800" fill="#e5b45a">
+    <text x="128" y="240" class="cs">Soukromé: jen vy</text><text x="128" y="240" class="en">Private: only you</text>
+  </g>
+  <rect x="740" y="112" width="132" height="62" rx="10" fill="none" stroke="#e5b45a" stroke-width="3" stroke-dasharray="8 6" opacity=".55"/>
+  <g font-family="Manrope,sans-serif" font-size="17" font-weight="700" fill="#e5b45a" opacity=".75">
+    <text x="526" y="240" class="cs">Soukromé: jen druhá strana</text><text x="526" y="240" class="en">Private: only them</text>
+  </g>
+  <rect x="114" y="272" width="772" height="74" rx="14" fill="#f3f1ec"/>
+  <g font-family="Manrope,sans-serif" font-size="19" font-weight="800" fill="#1f4cc2">
+    <text x="134" y="316" class="cs">Společné: oba</text><text x="134" y="316" class="en">Shared: both of you</text>
+  </g>
+  <g fill="#fff" stroke="#121829" stroke-width="3">
+    <rect x="410" y="296" width="82" height="28" rx="8"/><rect x="506" y="296" width="82" height="28" rx="8"/><rect x="602" y="296" width="82" height="28" rx="8"/><rect x="698" y="296" width="82" height="28" rx="8"/>
+  </g>
+  <rect x="780" y="296" width="82" height="28" rx="8" fill="#2f62e8" stroke="#121829" stroke-width="3" transform="translate(-86 -2)"/>
+  <ellipse cx="500" cy="396" rx="330" ry="9" fill="#121829" opacity=".14"/>
+</svg>
+  <div class="three">
+    <div class="box"><h3><span class="dot pr"></span><span class="cs">Soukromé: jen vy</span><span class="en">Private: only you</span></h3>
+      <p><span class="cs">Váš plán, váš klíč s odpověďmi, vaše poznámky. Prohlížeč druhého člověka je nikdy nedostane, takže není co omylem prozradit.</span><span class="en">Your plan, your answer key, your notes. The other person's browser never receives it, so there is nothing to accidentally reveal.</span></p></div>
+    <div class="box"><h3><span class="dot sh"></span><span class="cs">Společné: oba</span><span class="en">Shared: both of you</span></h3>
+      <p><span class="cs">Cvičení, předměty, agenda. Hýbat věcmi můžete oba a oba vždy vidíte totéž.</span><span class="en">The exercise, the objects, the agenda. Both can move things; both always see the same state.</span></p></div>
+  </div>
+  <p style="margin-top:16px"><span class="cs"><b>Když sdílíte obrazovku, soukromé vrstvy zmizí a po skončení se vrátí.</b></span><span class="en"><b>When you share your screen, the private layers disappear and come back when you stop.</b></span></p>
+  <p><span class="cs">Vy místnost vytvoříte; student se do ní připojí kódem.</span><span class="en">You create the room; your student joins it with the code.</span></p>
+</section>
+
+<div class="steps">
+<section class="step">
+  <h2 style="margin-top:0"><span class="cs">Nainstalujte rozšíření</span><span class="en">Install the extension</span></h2>
+  <a class="btn" data-store="shared" href="#"><span class="cs">Přidat do Chromu</span><span class="en">Add to Chrome</span></a>
+  <figure class="shot" style="--ar:1280/800;--maxw:640px">
+  <div class="frame"><div class="ph"><b>SCREENSHOT NEEDED · 1280×800 px · save as img/guide/store.png</b><span>The extension's Chrome Web Store page in a clean browser window, with the blue "Add to Chrome" button clearly visible. No personal tabs, bookmarks or profile name. Crop to the window.</span></div><img src="../img/guide/store.png" alt="" hidden></div>
+  <figcaption><span class="cs">Na stránce v Internetovém obchodu Chrome klikněte na „Přidat do prohlížeče Chrome“.</span><span class="en">On the Chrome Web Store page, click “Add to Chrome”.</span></figcaption>
+</figure>
+  <div class="box">
+  <p><span class="cs">Chrome se zeptá na povolení. Tady je, co napíše a proč:</span><span class="en">Chrome will ask you to allow the extension. Here is what it will say, and why:</span></p>
+  <ul>
+    <li><span class="cs"><b>„Čtení a změna vašich dat na webu meet.google.com“.</b> Díky tomu rozšíření může nakreslit lekci přes váš hovor v Google Meet. Týká se to jen tohoto jednoho webu.</span><span class="en"><b>“Read and change your data on meet.google.com”.</b> This lets the extension draw the lesson on top of your Google Meet call. It applies to that one website only.</span></li>
+    <li><span class="cs">Rozšíření si také uloží do počítače malou poznámku, kód místnosti, abyste ho nemuseli psát dvakrát. Na to se Chrome neptá.</span><span class="en">It also keeps a small note on your computer, the room code, so you don't have to type it twice. Chrome doesn't ask about this.</span></li>
+  </ul>
+  <p style="margin-top:10px"><span class="cs">To je vše. Rozšíření nežádá o vaše další weby, soubory, kameru ani mikrofon.</span><span class="en">That's all. It does not ask for your other websites, your files, your camera or your microphone.</span></p>
+</div>
+  <figure class="shot" style="--ar:1000/500;--maxw:560px">
+  <div class="frame"><div class="ph"><b>SCREENSHOT NEEDED · 1000×500 px · save as img/guide/permission.png</b><span>Chrome's real permission box after clicking Add to Chrome, showing the wording "Read and change your data on meet.google.com" and the Add extension / Cancel buttons. Crop to the dialog. Also capture the same box in Czech Chrome if you can: the Czech guide quotes its wording.</span></div><img src="../img/guide/permission.png" alt="" hidden></div>
+  <figcaption><span class="cs">Chrome se zeptá na povolení. Klikněte na „Přidat rozšíření“.</span><span class="en">Chrome asks for permission. Click “Add extension”.</span></figcaption>
+</figure>
+  <p><span class="cs">Potom klikněte na ikonu skládačky vpravo nahoře a rozšíření připněte.</span><span class="en">Then click the puzzle-piece icon at the top right and pin the extension.</span></p>
+  <p class="note" style="margin-top:14px"><span class="cs">Chcete mít plán hodiny i pod kamerou? Nainstalujte ještě panel s plánem (jen pro vás, student ho nepotřebuje):</span><span class="en">Want your lesson plan under the webcam too? Add the plan panel as well (only for you; your student doesn't need it):</span></p>
+  <a class="note" data-store="plan" href="#"><span class="cs">Panel s plánem v Internetovém obchodu Chrome</span><span class="en">The plan panel on the Chrome Web Store</span></a>
+</section>
+
+<section class="step">
+  <h2 style="margin-top:0"><span class="cs">Vyberte lekci</span><span class="en">Choose the lesson</span></h2>
+  <p><span class="cs">Klikněte na ikonu rozšíření, na „Prepare a lesson“ a u lekce na „Use this lesson“. Udělejte to <b>před</b> vytvořením místnosti: místnost začne s lekcí, která je vybraná v tu chvíli.</span><span class="en">Click the extension's icon, then “Prepare a lesson”, then “Use this lesson” next to the lesson. Do this <b>before</b> you create the room: a room starts with the lesson chosen at that moment.</span></p>
+  <figure class="shot" style="--ar:1280/800;--maxw:640px">
+  <div class="frame"><div class="ph"><b>SCREENSHOT NEEDED · 1280×800 px · save as img/guide/lessons.png</b><span>The extension's options page, "My lessons — and the one the next room plays", with one lesson marked "next room plays this" and a "Use this lesson" button visible on another.</span></div><img src="../img/guide/lessons.png" alt="" hidden></div>
+  <figcaption><span class="cs">V „Prepare a lesson“ vyberte lekci tlačítkem „Use this lesson“.</span><span class="en">In “Prepare a lesson”, choose a lesson with “Use this lesson”.</span></figcaption>
+</figure>
+</section>
+
+<section class="step">
+  <h2 style="margin-top:0"><span class="cs">Vytvořte místnost a pošlete kód</span><span class="en">Create the room and send the code</span></h2>
+  <p><span class="cs">Klikněte na ikonu rozšíření a na „Create a room“. Objeví se šestimístný kód. Pošlete ho studentovi spolu s odkazem na jeho návod; ten najdete i přímo v okně rozšíření pod kódem, s tlačítkem Copy.</span><span class="en">Click the extension's icon, then “Create a room”. A 6-character code appears. Send it to your student together with the link to their instructions; you'll also find that link in the extension window under the code, with a Copy button.</span></p>
+  <figure class="shot" style="--ar:800/900;--maxw:360px">
+  <div class="frame"><div class="ph"><b>SCREENSHOT NEEDED · 800×900 px · save as img/guide/popup-created.png</b><span>The popup right after pressing "Create a room": the 6-character code shown large, the "Leave room" button, and the "Send your student these instructions" box with the link and the Copy button. Crop to the popup.</span></div><img src="../img/guide/popup-created.png" alt="" hidden></div>
+  <figcaption><span class="cs">Po „Create a room“ se zobrazí kód a odkaz, který pošlete studentovi.</span><span class="en">After “Create a room” the code appears, with the link to send your student.</span></figcaption>
+</figure>
+  <div class="box" style="margin-top:14px">
+    <p style="margin-top:0"><span class="cs"><b>Odkaz pro studenta</b> (vložte ho do e-mailu):</span><span class="en"><b>The student link</b> (paste it into your e-mail):</span></p>
+    <div class="copyrow"><input readonly data-student-url aria-label="Student link"><button type="button" data-copy><span class="cs">Kopírovat</span><span class="en">Copy</span></button></div>
+  </div>
+</section>
+
+<section class="step">
+  <h2 style="margin-top:0"><span class="cs">Otevřete Meet</span><span class="en">Open Meet</span></h2>
+  <p><span class="cs">Vstupte do hovoru v Google Meet jako první. Student se připojí potom, kódem. Lekce se objeví nad hovorem u vás obou; vlevo máte svůj panel s klíčem.</span><span class="en">Join your Google Meet call first. Your student joins afterwards, with the code. The lesson appears over the call for you both; your panel with the key is on the left.</span></p>
+  <figure class="shot" style="--ar:1280/800;--maxw:640px">
+  <div class="frame"><div class="ph"><b>SCREENSHOT NEEDED · 1280×800 px · save as img/guide/meet-teacher.png</b><span>A Google Meet call as the TEACHER sees it: the lesson over the call and the teacher's panel on the left (current exercise, answer key, Next button). Use a test call and a harmless lesson.</span></div><img src="../img/guide/meet-teacher.png" alt="" hidden></div>
+  <figcaption><span class="cs">Váš pohled: lekce nad hovorem a vlevo váš panel s klíčem.</span><span class="en">Your view: the lesson over the call, and your panel with the key on the left.</span></figcaption>
+</figure>
+</section>
+</div>
+
+<h2><span class="cs">Když něco nejde</span><span class="en">If something doesn't work</span></h2>
+<details><summary><span class="cs">Nic se neobjevilo</span><span class="en">Nothing appears</span></summary>
+  <p><span class="cs">Zkontrolujte, že je rozšíření zapnuté a připnuté. Zkontrolujte, že kód je přesně ten od vás (6 znaků, bez mezer). Klikněte na ikonu rozšíření, na „Leave room“ a kód zadejte znovu. Pak v okně Meetu stiskněte F5; kód zůstane uložený. Ve škole zkuste jinou síť: některé školní sítě tohle spojení blokují.</span><span class="en">Check that the extension is switched on and pinned. Check that the code is exactly the one you created (6 characters, no spaces). Click the extension's icon, click “Leave room”, and enter the code again. Then press F5 in the Meet window; the code stays saved. At a school, try another network: some school networks block this connection.</span></p>
+</details>
+<details><summary><span class="cs">Druhá strana to nevidí</span><span class="en">The other person can't see it</span></summary>
+  <p><span class="cs">Student potřebuje rozšíření a stejný kód. Pošlete mu odkaz na návod pro studenty: vennmeet.dev/join. Ať si kód porovná s tím vaším; pokud se liší, použije „Leave room“ a zadá správný.</span><span class="en">Your student needs the extension and the same code. Send them the student instructions: vennmeet.dev/join. Ask them to compare their code with yours; if it differs, they use “Leave room” and type the right one.</span></p>
+</details>
+<details><summary><span class="cs">Já nebo student nepoužíváme Chrome ani Edge</span><span class="en">I or my student don't use Chrome or Edge</span></summary>
+  <p><span class="cs">Rozšíření funguje jen v Chromu nebo v Edge na počítači (Windows, Mac, Linux). V telefonu, v tabletu, v Safari ani ve Firefoxu zatím ne. Chrome je zdarma: google.com/chrome.</span><span class="en">The extension works only in Chrome or Edge on a computer (Windows, Mac, Linux). Not on a phone or tablet, and not in Safari or Firefox yet. Chrome is free: google.com/chrome.</span></p>
+</details>
+</main>
+
+<footer class="g">VennMeet</footer>
+</div>
+<script src="../guide.js"></script>
+</body>
+</html>

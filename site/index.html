@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VennMeet</title>
+<meta name="claude:search" content="Bilingual Czech and English website for VennMeet, a Google Meet extension that puts a teacher's or meeting host's notes, plan and materials under the webcam inside the video call. Three views: teaching, meetings and interviews, with live demos in embedded frames. Calm navy and blue on warm paper, with a drawn call window showing three layers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var l = null;
+    try { l = localStorage.getItem("vm-lang"); } catch (e) {}
+    if (l !== "cs" && l !== "en") { var n = (navigator.language || "").toLowerCase(); l = (n.indexOf("cs") === 0 || n.indexOf("sk") === 0) ? "cs" : "en"; }
+    document.documentElement.dataset.lang = l;
+    document.documentElement.lang = l;
+  })();
+</script>
+<style>
+/* VOICE one product explained calmly and exactly, as a studio's own page
+   IDEA a paper construction grid: three layers of one call, one product with three uses
+   PICTURE a drawn call window holding the layers; on the teaching page, a plan under the webcam beside a glance away
+   COLOUR warm paper, navy ink, brand blue; the night version is the navy inversion band
+   TYPE Manrope 800 for titles, Manrope 400-600 for text
+   LAYOUT laptop: title row across the top, picture full width beneath; phone: title, picture, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#0e1320);--ink:light-dark(#121829,#edf0f6);--soft:light-dark(#4b5265,#aeb6c8);--card:light-dark(#fbfaf7,#161d2e);--line:light-dark(#d9d5cc,#273049);--grid:light-dark(#e2ded5,#182036);--blue:light-dark(#2f62e8,#6b8fff);--blue-ink:light-dark(#1f4cc2,#9db4ff);--deep:#121829;--chip:light-dark(#e6ecfc,#1d2847)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,"Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+html[data-lang=en] .cs,html[data-lang=cs] .en{display:none!important}
+img{max-width:100%;height:auto;display:block}
+.off{display:none!important}
+a{color:var(--blue-ink)}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,54px);font-weight:800}
+h2{font-size:clamp(27px,3.4vw,38px);font-weight:800}
+h3{font-size:19px;font-weight:700;line-height:1.25}
+p{margin:0}
+.band{padding-block:clamp(36px,5vw,76px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;color:var(--soft);max-width:62ch}
+.muted{color:var(--soft)}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .in{display:flex;align-items:center;gap:20px;min-height:64px;padding:8px max(5vw,16px);max-width:none}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:20px;letter-spacing:-.01em}
+.brand svg{width:30px;height:30px}
+nav.main{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav.main a{display:flex;align-items:center;gap:7px;padding:9px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav.main a svg{width:20px;height:20px}
+nav.main a:hover,nav.main a[aria-current=page]{background:var(--chip)}
+.lang{display:flex;border:1px solid var(--line);border-radius:10px;overflow:clip}
+.lang button{font:600 14px Manrope,sans-serif;padding:8px 12px;min-height:40px;border:0;background:transparent;color:var(--soft);cursor:pointer}
+html[data-lang=cs] .lang [data-l=cs],html[data-lang=en] .lang [data-l=en]{background:var(--ink);color:var(--bg)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:12px 20px;border-radius:12px;font:700 16px Manrope,sans-serif;text-decoration:none;cursor:pointer;border:2px solid var(--blue);background:var(--blue);color:#fff}
+.btn.line{background:transparent;color:var(--blue-ink)}
+.btn:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.hero{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px;background-position:-1px -1px}
+.hero-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.stage{margin-top:clamp(24px,3vw,40px);position:relative}
+.stage svg{width:100%;height:auto;display:block}
+.legend{display:flex;justify-content:center;gap:10px 22px;flex-wrap:wrap;margin-top:14px;font-weight:600;font-size:15px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend svg{width:26px;height:26px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:30px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.pcard .mk{display:flex;align-items:center;gap:12px}
+.pcard .mk svg{width:52px;height:52px}
+.pcard .mk b{font-size:26px;letter-spacing:-.02em}
+.state{font-size:14px;color:var(--blue-ink);font-weight:700}
+.who{font-weight:600}
+.pcard p.d{color:var(--soft);flex:1}
+.status{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;font-size:14px;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--chip);color:var(--blue-ink)}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.dark{background:var(--deep);color:#edf0f6}
+.dark .muted,.dark .lead{color:#aeb6c8}
+.dark .pcard{background:#182036;border-color:#2a3452}
+.lnk{font-weight:700;color:var(--blue-ink);text-underline-offset:3px}
+.dark .lnk{color:#9db4ff}
+.soon{border:2px dashed var(--blue);border-radius:14px;padding:14px 18px;font-weight:700;margin-top:18px}
+.soon.small{padding:6px 12px;font-size:14px;display:inline-block;align-self:flex-start;margin-top:0;border-width:1.5px}
+.gaze{width:100%;height:auto;color:var(--ink)}
+.dark .pcard p.d,.dark .pcard .muted{color:#aeb6c8}
+.dark .state{color:#9db4ff}
+.dark .status{background:#1d2847;color:#c9d6ff}
+.dark ul.pts li{border-color:#2a3452}
+.line-box .lead,.line-box ul.pts li{color:#c9d2e6}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px);margin-top:28px;align-items:start}
+.tile{border-top:3px solid var(--blue);padding-top:14px}
+.tile h3{margin-bottom:6px}
+.phead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.pmark{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.pmark svg{width:64px;height:64px}
+.pmark b{font-size:34px;letter-spacing:-.03em}
+.shot{border-radius:16px;box-shadow:0 18px 44px rgba(10,16,32,.22);border:1px solid var(--line)}
+ul.pts{list-style:none;margin:14px 0 0;padding:0}
+ul.pts li{padding:10px 0 10px 28px;border-top:1px solid var(--line);position:relative}
+ul.pts li::before{content:"";position:absolute;left:4px;top:19px;width:10px;height:10px;border-radius:3px;background:var(--blue)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+td b{white-space:nowrap}
+.demo{margin-top:24px;background:#131a2b;border-radius:18px;overflow:clip;border:1px solid #2a3452}
+.demo .tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px;background:#0f1523}
+.demo .tabs button{font:600 15px Manrope,sans-serif;color:#c9d2e6;background:transparent;border:1px solid #2a3452;border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer}
+.demo .tabs button[aria-selected=true]{background:#edf0f6;color:#121829;border-color:#edf0f6}
+.demo iframe{display:block;width:100%;height:min(660px,80vh);min-height:480px;border:0;background:#131a2b}
+.note{font-size:14px;color:var(--soft);margin-top:10px}
+.steps{counter-reset:s}
+.steps .tile::before{counter-increment:s;content:counter(s);display:flex;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;align-items:center;justify-content:center;margin-bottom:10px}
+details{border-top:1px solid var(--line);padding:14px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{font-weight:700;cursor:pointer;font-size:17px}
+details p{margin-top:8px;color:var(--soft)}
+.fade{display:grid;gap:10px;margin-top:22px}
+.fade .r{display:grid;grid-template-columns:minmax(0,8.5em) auto minmax(0,1fr);gap:14px;align-items:center}
+.fade .lbl{font-weight:700}
+.star{display:flex;gap:6px}
+.star i{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:14px;border:2px solid var(--blue);color:#fff;background:var(--blue)}
+.star.s2 i{background:color-mix(in srgb,var(--blue) 55%,transparent)}
+.star.s3 i{background:transparent;color:var(--blue-ink)}
+.star.s4 i{background:transparent;color:transparent;border-style:dashed;opacity:.6}
+.star.s5 i{opacity:0}
+.line-box{background:var(--deep);color:#edf0f6;border-radius:18px;padding:clamp(22px,4vw,40px)}
+.line-box h2{color:#fff}
+.line-box ul.pts li{border-color:#2a3452}
+.contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+footer{border-top:1px solid var(--line);padding:24px max(5vw,16px) 40px;font-size:14px;color:var(--soft)}
+footer .in{display:flex;gap:12px 28px;flex-wrap:wrap;align-items:center}
+footer .brand{font-size:17px}
+footer .brand svg{width:24px;height:24px}
+.m-ink{stroke:currentColor}
+@media (max-width:980px){.cards,.grid3{grid-template-columns:minmax(0,1fr)}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.hero-head,.phead,.grid2,.contact{grid-template-columns:minmax(0,1fr)}nav.main a span.nm{display:none}}
+@media (max-width:600px){.grid4{grid-template-columns:minmax(0,1fr)}.top .in{gap:10px}.brand span.wm{display:none}nav.main a{padding:9px}.fade .r{grid-template-columns:minmax(0,1fr) auto}.fade .r .d{grid-column:1/-1}th,td{padding:8px 6px}table{font-size:14px}}
+@media (prefers-reduced-motion:no-preference){.pill{animation:float 3.6s ease-in-out infinite}@keyframes float{50%{transform:translateY(-6px)}}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" role="presentation" focusable="false">
+  <defs>
+    <clipPath id="vclip"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath>
+    <symbol id="m-realia" viewBox="0 0 120 100"><rect x="12" y="8" width="36" height="84" rx="18" fill="none" stroke="currentColor" stroke-width="8"/><rect x="72" y="8" width="36" height="84" rx="18" fill="none" stroke="currentColor" stroke-width="8"/><rect x="30" y="35" width="60" height="30" rx="15" fill="#2f62e8"/></symbol>
+    <symbol id="m-venn" viewBox="0 0 100 100"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8" clip-path="url(#vclip)"/><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></symbol>
+    <symbol id="m-sv" viewBox="0 0 112 100"><rect x="10" y="8" width="40" height="84" rx="20" fill="#2f62e8"/><rect x="66" y="12" width="36" height="76" rx="18" fill="none" stroke="currentColor" stroke-width="8"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="in">
+    <a class="brand" href="#" aria-label="VennMeet"><svg role="presentation" focusable="false"><use href="#m-venn"/></svg><span class="wm">VennMeet</span></a>
+    <nav class="main" aria-label="Využití / Use cases">
+      <a href="#teaching" data-v="teaching"><svg role="presentation" focusable="false"><use href="#m-realia"/></svg><span class="nm"><span class="cs">Výuka</span><span class="en">Teaching</span></span></a>
+      <a href="#meetings" data-v="meetings"><svg role="presentation" focusable="false"><use href="#m-venn"/></svg><span class="nm"><span class="cs">Schůzky</span><span class="en">Meetings</span></span></a>
+      <a href="#interviews" data-v="interviews"><svg role="presentation" focusable="false"><use href="#m-sv"/></svg><span class="nm"><span class="cs">Pohovory</span><span class="en">Interviews</span></span></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-l="cs">CS</button><button type="button" data-l="en">EN</button></div>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ HOME ============ -->
+<div class="view" data-view="home">
+  <section class="band hero">
+    <div class="in">
+      <div class="hero-head">
+        <div><h1 class="cs">Všechno, co potřebujete, na stejné obrazovce jako jejich tvář.</h1><h1 class="en">Everything you need, on the same screen as their face.</h1></div>
+        <div>
+          <p class="lead cs">VennMeet dává vaše poznámky, plán i materiály přímo do videohovoru – pod kameru, kam se stejně díváte. Žádná druhá obrazovka, žádné papíry, a pohled zůstává na druhém člověku.</p><p class="lead en">VennMeet puts your notes, your plan and your materials inside the video call itself – under the webcam, where you are already looking. No second screen, no paper, no looking away mid-sentence.</p>
+          <p class="isnt cs" style="margin-top:14px;font-weight:600">Tohle není další aplikace na kalendář, faktury nebo seznam studentů. Na to si nechte, co používáte. VennMeet je pro těch šedesát minut, kdy opravdu učíte.</p><p class="isnt en" style="margin-top:14px;font-weight:600">This isn't another app for your calendar, your invoices or your student list. Keep whatever you use for those. VennMeet is for the sixty minutes you're actually teaching.</p>
+          <p class="muted cs" style="margin-top:10px">Vzniklo pro lektory jazyků. Stejně dobře slouží obchodním schůzkám a pohovorům, od nácviku až po ten ostrý.</p><p class="muted en" style="margin-top:10px">Made for language teachers. It works just as well for business meetings and job interviews, from practice to the day itself.</p>
+          <div class="row"><a class="btn" data-book href="https://example.com/BOOKING-LINK-PLACEHOLDER" target="_blank" rel="noopener"><span class="cs">Domluvit 20minutový hovor</span><span class="en">Book a 20-minute call</span></a><span class="status"><span class="cs">Bezplatný pilot se školami a lektory</span><span class="en">Free pilot with schools and teachers</span></span></div>
+          <p style="margin-top:14px"><a class="lnk" href="#teaching"><span class="cs">Vyzkoušet ukázky →</span><span class="en">Try the demos →</span></a></p>
+        </div>
+      </div>
+      <div class="stage">
+        <svg viewBox="0 0 1000 440" role="img" aria-label="Videohovor se třemi vrstvami / A video call with three layers">
+          <g fill="none" stroke="#2f62e8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M96 92V60a14 14 0 0 1 14-14h32"/><path d="M858 46h32a14 14 0 0 1 14 14v32"/><path d="M904 348v32a14 14 0 0 1-14 14h-32"/><path d="M142 394h-32a14 14 0 0 1-14-14v-32"/>
+          </g>
+          <rect x="126" y="70" width="748" height="300" rx="22" fill="#121829" style="stroke:var(--line);stroke-width:2"/>
+          <circle cx="152" cy="92" r="6" fill="#2c3552"/><circle cx="172" cy="92" r="6" fill="#2c3552"/><circle cx="192" cy="92" r="6" fill="#2c3552"/>
+          <rect x="150" y="112" width="340" height="160" rx="14" fill="#1d2640"/>
+          <rect x="510" y="112" width="340" height="160" rx="14" fill="#1d2640"/>
+          <clipPath id="t1"><rect x="150" y="112" width="340" height="160" rx="14"/></clipPath>
+          <clipPath id="t2"><rect x="510" y="112" width="340" height="160" rx="14"/></clipPath>
+          <g clip-path="url(#t1)"><circle cx="320" cy="186" r="34" fill="#4a5a80"/><rect x="256" y="230" width="128" height="80" rx="60" fill="#3a4a6e"/></g>
+          <g clip-path="url(#t2)"><circle cx="680" cy="186" r="34" fill="#55658c"/><rect x="616" y="230" width="128" height="80" rx="60" fill="#43537a"/></g>
+          <g>
+            <rect x="166" y="124" width="150" height="72" rx="10" fill="#fbfaf7"/>
+            <rect x="178" y="138" width="104" height="8" rx="4" fill="#2f62e8"/>
+            <rect x="178" y="154" width="124" height="8" rx="4" fill="#c9ccd5"/>
+            <rect x="178" y="170" width="86" height="8" rx="4" fill="#e5b45a"/>
+          </g>
+          <g>
+            <rect x="702" y="126" width="30" height="30" rx="8" fill="#2f62e8"/>
+            <rect x="738" y="126" width="30" height="30" rx="8" fill="#2f62e8"/>
+            <rect x="774" y="126" width="30" height="30" rx="8" fill="none" stroke="#6b8fff" stroke-width="3"/>
+            <rect x="810" y="126" width="30" height="30" rx="8" fill="none" stroke="#6b8fff" stroke-width="3" stroke-dasharray="5 5"/>
+          </g>
+          <rect x="150" y="286" width="700" height="70" rx="14" fill="#f3f1ec"/>
+          <rect x="176" y="304" width="150" height="10" rx="5" fill="#c4c8d2"/>
+          <rect x="336" y="298" width="76" height="22" rx="6" fill="none" stroke="#2f62e8" stroke-width="3" stroke-dasharray="7 5"/>
+          <rect x="422" y="304" width="190" height="10" rx="5" fill="#c4c8d2"/>
+          <g fill="#fff" stroke="#121829" stroke-width="3">
+            <rect x="482" y="326" width="62" height="22" rx="7"/><rect x="556" y="326" width="62" height="22" rx="7"/><rect x="630" y="326" width="62" height="22" rx="7"/><rect x="704" y="326" width="62" height="22" rx="7"/>
+          </g>
+          <g class="pill"><rect x="430" y="246" width="140" height="44" rx="22" fill="#2f62e8"/><rect x="430" y="246" width="140" height="44" rx="22" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/></g>
+          <ellipse cx="500" cy="412" rx="330" ry="10" fill="#121829" opacity=".12"/>
+        </svg>
+        <div class="legend">
+          <span><svg role="presentation" focusable="false"><use href="#m-venn"/></svg><span class="cs">váš plán pod kamerou</span><span class="en">your plan under the webcam</span></span>
+          <span><svg role="presentation" focusable="false"><use href="#m-realia"/></svg><span class="cs">společné věci mezi oběma</span><span class="en">shared objects between you both</span></span>
+          <span><svg role="presentation" focusable="false"><use href="#m-sv"/></svg><span class="cs">opora, která postupně mizí</span><span class="en">support that fades</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band dark" id="uses">
+    <div class="in">
+      <h2 class="cs">Jedna vrstva, tři využití</h2><h2 class="en">One layer, three uses</h2>
+      <p class="lead cs" style="margin-top:12px">Stejný produkt, jiná šablona. Seřazeno podle toho, jak je které ověřené.</p><p class="lead en" style="margin-top:12px">The same product, a different template. In the order of how proven each one is.</p>
+      <div class="cards">
+        <article class="pcard">
+          <div class="mk"><svg role="presentation" focusable="false"><use href="#m-realia"/></svg><b><span class="cs">Výuka</span><span class="en">Teaching</span></b></div>
+          <p class="who cs">Pro lektory a jazykové školy</p><p class="who en">For teachers and language schools</p>
+          <p class="d cs">Plán hodiny pod kamerou a Realia: společná vrstva, ve které student přetahuje a lektor drží klíč soukromě.</p><p class="d en">Your lesson plan under the webcam, and Realia: the shared layer where students drag and the teacher keeps the answer key private.</p>
+          <p class="muted cs">Ověřeno ve skutečných hodinách.</p><p class="muted en">Proven in real lessons.</p>
+          <a class="lnk" href="#teaching"><span class="cs">Více o výuce →</span><span class="en">More about teaching →</span></a>
+        </article>
+        <article class="pcard">
+          <div class="mk"><svg role="presentation" focusable="false"><use href="#m-venn"/></svg><b><span class="cs">Schůzky</span><span class="en">Meetings</span></b></div>
+          <p class="who cs">Pro klientské a obchodní hovory</p><p class="who en">For client and sales calls</p>
+          <p class="d cs">Váš plán pod kamerou: cíl, otázky, čísla, námitky. A společná vrstva pro agendu, rozhodnutí a úkoly.</p><p class="d en">Your plan under the webcam: goal, questions, numbers, objections. And a shared layer for the agenda, decisions and actions.</p>
+          <p class="muted cs">Používáme ve vlastních hovorech.</p><p class="muted en">Used in our own calls.</p>
+          <a class="lnk" href="#meetings"><span class="cs">Více o schůzkách →</span><span class="en">More about meetings →</span></a>
+        </article>
+        <article class="pcard">
+          <div class="mk"><svg role="presentation" focusable="false"><use href="#m-sv"/></svg><b><span class="cs">Pohovory</span><span class="en">Interviews</span></b></div>
+          <p class="who cs">Pro uchazeče, kouče a kariérní centra</p><p class="who en">For candidates, coaches and career services</p>
+          <p class="d cs">Nácvik s koučem nebo učitelem. Poznámky jsou s každým nácvikem tenčí, až je nepotřebujete. Na ostrém pohovoru pak leží vaše vlastní poznámky pod kamerou.</p><p class="d en">Practice with a coach or teacher. Your notes get thinner with each session until you don't need them. On the day itself, your own notes sit under the camera.</p>
+          <span class="soon small"><span class="cs">Zatím nevytvořeno</span><span class="en">Not built yet</span></span>
+          <a class="lnk" href="#interviews"><span class="cs">Co plánujeme →</span><span class="en">What we plan →</span></a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in">
+      <h2 class="cs">Co platí pro všechna tři využití</h2><h2 class="en">What holds for all three uses</h2>
+      <div class="grid4">
+        <div class="tile"><h3 class="cs">Přímo v Google Meet</h3><h3 class="en">Inside Google Meet</h3><p class="muted cs">Nic nového se neotvírá. Běží uvnitř hovoru v Google Meet, který byste měli tak jako tak.</p><p class="muted en">Nothing new to open. It runs inside the Google Meet call you were going to have anyway.</p></div>
+        <div class="tile"><h3 class="cs">Nic neposlouchá</h3><h3 class="en">Nothing listens</h3><p class="muted cs">VennMeet nepoužívá váš mikrofon a hovor neposlouchá. Všechno na vrstvě napsal člověk předem.</p><p class="muted en">VennMeet doesn't use your microphone and doesn't listen to the call. Everything on the layer was written by a person beforehand.</p></div>
+        <div class="tile"><h3 class="cs">Soukromé zůstane soukromé</h3><h3 class="en">Private stays private</h3><p class="muted cs">Poznámky a odpovědi druhá strana nevidí. Když sdílíte obrazovku, soukromá vrstva zmizí a po skončení se vrátí.</p><p class="muted en">The other side never sees your notes or the answers. When you share your screen, your private layer disappears and comes back when you stop.</p></div>
+        <div class="tile"><h3 class="cs">Opora, která postupně mizí</h3><h3 class="en">Support that fades</h3><p class="muted cs">Kartičky v Realii se odkrývají po krocích a poznámky lze s časem zkracovat. Cílem je zvládnout to bez opory.</p><p class="muted en">Realia's word cards reveal step by step, and notes can be cut down over time. The goal is to manage without support.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" style="background:var(--card);border-block:1px solid var(--line)">
+    <div class="in grid2" style="margin-top:0;align-items:center">
+      <div><h2 class="cs">Kdo za tím stojí</h2><h2 class="en">Who is behind it</h2></div>
+      <div><p class="lead cs">Učím angličtinu online, hlavně dospělé ve firmách. VennMeet jsem postavil pro vlastní hodiny, protože jsem potřeboval mít plán a materiály před sebou, aniž bych odvracel pohled od studenta. Používám ho ve svých hodinách a hovorech a teď hledám školy a lektory, kteří by ho vyzkoušeli se mnou.</p><p class="lead en">I teach English online, mostly to adults in companies. I built VennMeet for my own lessons, because I needed my plan and my materials in front of me without looking away from the student. I use it in my own lessons and calls, and now I'm looking for schools and teachers to try it with me.</p></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ TEACHING (#teaching, also #realia) ============ -->
+<div class="view off" data-view="teaching">
+  <section class="band hero">
+    <div class="in phead">
+      <div>
+        <div class="pmark"><svg role="presentation" focusable="false"><use href="#m-realia"/></svg><b><span class="cs">Výuka</span><span class="en">Teaching</span></b></div>
+        <h1 class="cs">Dívejte se na studenta, ne do poznámek</h1><h1 class="en">Look at your student, not at your notes</h1>
+        <p class="lead cs" style="margin-top:16px">Každý pohled na druhou obrazovku nebo do papírů přeruší oční kontakt. VennMeet drží plán vaší hodiny pod kamerou, takže pohled do něj vypadá jako pohled na studenta. A student přitom přetahuje slova a věci přímo v hovoru.</p><p class="lead en" style="margin-top:16px">Every glance at a second screen or a sheet of paper breaks eye contact. VennMeet keeps your lesson plan under the webcam, so looking at it looks like looking at your student. And your student drags words and objects right inside the call.</p>
+        <p class="isnt cs" style="margin-top:14px;font-weight:600">Tohle není další aplikace na kalendář, faktury nebo seznam studentů. Na to si nechte, co používáte. VennMeet je pro těch šedesát minut, kdy opravdu učíte.</p><p class="isnt en" style="margin-top:14px;font-weight:600">This isn't another app for your calendar, your invoices or your student list. Keep whatever you use for those. VennMeet is for the sixty minutes you're actually teaching.</p>
+        <div class="row"><a class="btn" data-book href="https://example.com/BOOKING-LINK-PLACEHOLDER" target="_blank" rel="noopener"><span class="cs">Domluvit 20minutový hovor</span><span class="en">Book a 20-minute call</span></a><span class="status"><span class="cs">Bezplatný pilot se školami a lektory</span><span class="en">Free pilot with schools and teachers</span></span></div>
+        <p style="margin-top:14px"><a class="lnk" href="#demo-teaching" data-go="demo-teaching"><span class="cs">Vyzkoušet ukázky ↓</span><span class="en">Try the demos ↓</span></a></p>
+      </div>
+      <div><svg class="gaze" viewBox="0 0 560 310" role="img" aria-label="Pohled mimo obrazovku proti pohledu pod kamerou / Looking away versus a plan under the webcam">
+  <defs><marker id="arA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e5b45a"/></marker><marker id="arB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b8fff"/></marker></defs>
+  <rect x="14" y="22" width="248" height="190" rx="16" fill="#1a2338" stroke="#3a466a" stroke-width="2"/>
+  <circle cx="138" cy="38" r="5" fill="#6b8fff"/>
+  <circle cx="138" cy="102" r="30" fill="#4a5a80"/><rect x="82" y="138" width="112" height="74" rx="50" fill="#3a4a6e"/>
+  <rect x="22" y="228" width="120" height="50" rx="8" fill="#fbfaf7" stroke="#d9d5cc"/><rect x="34" y="242" width="70" height="7" rx="3" fill="#c4c8d2"/><rect x="34" y="256" width="92" height="7" rx="3" fill="#c4c8d2"/>
+  <path d="M112 128 C 80 190, 78 214, 80 224" fill="none" stroke="#e5b45a" stroke-width="3" stroke-dasharray="6 5" marker-end="url(#arA)"/>
+  <rect x="298" y="22" width="248" height="190" rx="16" fill="#1a2338" stroke="#6b8fff" stroke-width="2"/>
+  <circle cx="422" cy="38" r="5" fill="#6b8fff"/>
+  <rect x="352" y="50" width="140" height="48" rx="9" fill="#fbfaf7"/><rect x="364" y="62" width="84" height="7" rx="3" fill="#2f62e8"/><rect x="364" y="76" width="104" height="7" rx="3" fill="#c4c8d2"/>
+  <circle cx="422" cy="136" r="30" fill="#4a5a80"/><rect x="366" y="170" width="112" height="42" rx="30" fill="#3a4a6e"/>
+  <path d="M410 108 L 410 102" fill="none" stroke="#6b8fff" stroke-width="3" marker-end="url(#arB)"/>
+  <g font-size="15" font-weight="700" fill="currentColor" font-family="Manrope,sans-serif">
+    <text x="152" y="258" class="cs">Pohled stranou</text><text x="152" y="258" class="en">Looking away</text>
+    <text x="298" y="246" class="cs">Pohled zůstává</text><text x="298" y="246" class="en">Eye contact kept</text>
+  </g>
+</svg></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in">
+      <h2 class="cs">Poznámky tam, kde je jeho tvář</h2><h2 class="en">Your notes, right where their face is</h2>
+      <div class="grid3">
+        <div class="tile"><h3 class="cs">Plán je tam, kam se díváte</h3><h3 class="en">The plan is where you look</h3><p class="muted cs">Panel sedí hned pod kamerou. Student vidí, že se díváte jeho směrem.</p><p class="muted en">The panel sits just under the webcam. Your student sees you looking their way.</p></div>
+        <div class="tile"><h3 class="cs">Žádná druhá obrazovka</h3><h3 class="en">No second screen</h3><p class="muted cs">Plán, klíč i materiály jsou v hovoru. Nehledáte okna a nepřepínáte záložky.</p><p class="muted en">The plan, the key and the materials are in the call. No hunting for windows, no switching tabs.</p></div>
+        <div class="tile"><h3 class="cs">Při sdílení zmizí</h3><h3 class="en">Gone when you share</h3><p class="muted cs">Sdílíte obrazovku? Soukromá vrstva zmizí sama a po skončení se vrátí.</p><p class="muted en">Sharing your screen? Your private layer disappears by itself and returns when you stop.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" style="background:var(--card);border-block:1px solid var(--line)">
+    <div class="in phead">
+      <div>
+        <h2 class="cs">Realia: společná vrstva, kterou oba vidí</h2><h2 class="en">Realia: the shared layer you both see</h2>
+        <p class="lead cs" style="margin-top:12px">Student nic neotevírá ani nekopíruje. Cvičení se objeví v hovoru u obou a oba vidí totéž: student přetahuje, lektor vede hodinu a klíč zůstává jen u něj.</p><p class="lead en" style="margin-top:12px">Students open nothing and copy nothing. The exercise appears in the call for both of you, and you both see the same thing: the student drags, the teacher runs the lesson, and the key stays with the teacher.</p>
+      </div>
+      <img class="shot" src="img/realia-predlozky.jpg" width="1100" height="825" alt="Realia: klíče přetažené na stůl a pod plochou věta The keys are on the table. / Realia: the keys dragged onto the table, with the sentence The keys are on the table.">
+    </div>
+    <div class="in grid2">
+      <div>
+        <h3 class="cs">Co dělá student</h3><h3 class="en">What the student does</h3>
+        <ul class="pts">
+          <li class="cs"><b>Přetahuje místo psaní:</b> slova do mezer ve větách, věci na místa, třídí do skupin, spojuje dvojice.</li><li class="en"><b>Drags instead of typing:</b> words into gaps, objects into place, sorting into groups, matching pairs.</li>
+          <li class="cs"><b>Bez červené a bez „špatně“:</b> správná odpověď zapadne, špatná se tiše vrátí a zkusí to znovu.</li><li class="en"><b>No red, no “wrong”:</b> a right answer snaps into place, a wrong one quietly slides back for another try.</li>
+          <li class="cs"><b>Kartičky slovíček:</b> kliknutím postupně výslovnost, obrázek a překlad.</li><li class="en"><b>Word cards:</b> click by click, the pronunciation, a picture and a translation.</li>
+          <li class="cs"><b>Ozve se, aniž by přerušil:</b> tlačítkem „?“ dá najevo, že se ztratil.</li><li class="en"><b>Speaks up without interrupting:</b> a “?” button says they're lost.</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="cs">Co vidí lektor</h3><h3 class="en">What the teacher sees</h3>
+        <ul class="pts">
+          <li class="cs"><b>Klíč a špatné možnosti</b> ke každému cvičení – student je nikdy nevidí.</li><li class="en"><b>The answer key and wrong options</b> for every exercise – the student never sees them.</li>
+          <li class="cs"><b>Plán hodiny s časy</b> každé části a přechod na další cvičení jednou klávesou.</li><li class="en"><b>The lesson plan with timings</b> for each stage, and the next exercise on one key.</li>
+          <li class="cs"><b>Jemný rámeček,</b> když student zmáčkne „?“. Žádný zvuk, žádný text.</li><li class="en"><b>A soft ring</b> when the student taps “?”. No sound, no text.</li>
+          <li class="cs"><b>Přehled po hodině:</b> kde student chyboval, u kterých slov potřeboval víc než zvuk a jak dlouho váhal.</li><li class="en"><b>A report after the lesson:</b> where the student went wrong, which words needed more than the sound, and how long they hesitated.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in grid2" style="margin-top:0">
+      <div>
+        <h2 class="cs">Plán hodiny pod kamerou</h2><h2 class="en">The lesson plan under the webcam</h2>
+        <p class="lead cs" style="margin-top:12px">Celá hodina v záložkách, napsaná předem. Barvy se čtou na první pohled:</p><p class="lead en" style="margin-top:12px">The whole lesson in tabs, written beforehand. The colours read at a glance:</p>
+        <ul class="pts colours">
+          <li class="cs"><b>Bílá:</b> vaše poznámky.</li><li class="en"><b>White:</b> your notes.</li>
+          <li class="cs"><b>Modrá:</b> co přesně říkáte.</li><li class="en"><b>Blue:</b> exactly what you say.</li>
+          <li class="cs"><b>Žlutá:</b> odpověď, kterou čekáte.</li><li class="en"><b>Amber:</b> the answer you expect.</li>
+          <li class="cs"><b>Červená:</b> kdy přepnout slajd.</li><li class="en"><b>Red:</b> when to change the slide.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="cs">Lekce z vaší učebnice</h2><h2 class="en">Lessons from your own textbook</h2>
+        <p class="lead cs" style="margin-top:12px">Nahrajete PDF a dostanete návrh lekce, který upravíte a schválíte. Věty se berou z vaší učebnice; co v PDF není, je výrazně označené a musíte to potvrdit. Nebo vložíte vlastní věty.</p><p class="lead en" style="margin-top:12px">Upload a PDF and get a draft lesson to edit and approve. The sentences come from your own textbook; anything that isn't in the PDF is clearly flagged and needs your confirmation. Or paste your own sentences.</p>
+        <h3 class="cs" style="margin-top:26px">Pro školy s mezinárodními studenty</h3><h3 class="en" style="margin-top:26px">For schools with international students</h3>
+        <p class="muted cs" style="margin-top:6px">Cvičení mohou být v angličtině i v dalších jazycích a kartičky slovíček nabízejí překlad. Hodí se pro české třídy i pro studenty, kteří přijeli studovat ze zahraničí.</p><p class="muted en" style="margin-top:6px">Exercises can be in English or in other languages, and word cards offer a translation. It works for Czech classes and for students who have come from abroad to study.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band dark" id="demo-teaching">
+    <div class="in">
+      <h2 class="cs">Vyzkoušejte si to</h2><h2 class="en">Try it yourself</h2>
+      <p class="lead cs" style="margin-top:10px">Ukázky běží přímo v prohlížeči. Ve skutečné hodině je Realia přímo v Google Meet, u lektora i u studenta.</p><p class="lead en" style="margin-top:10px">The demos run right in your browser. In a real lesson Realia is inside Google Meet, for the teacher and the student.</p>
+      <div class="demo" data-demo>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-src="ukazky/realia-doplnovacka.html"><span class="cs">Doplňovačka · 6 vět</span><span class="en">Gap-fill · 6 sentences</span></button>
+          <button type="button" role="tab" aria-selected="false" data-src="ukazky/realia-predlozky.html"><span class="cs">Předložky místa (se zvukem)</span><span class="en">Prepositions of place (with sound)</span></button>
+          <button type="button" role="tab" aria-selected="false" data-src="ukazky/vennmeet-lekce.html" data-hash><span class="cs">Plán hodiny lektora</span><span class="en">The teacher's lesson plan</span></button>
+        </div>
+        <iframe title="VennMeet demo" loading="lazy"></iframe>
+      </div>
+      <p class="note cs" style="color:#aeb6c8">Nejlépe na počítači. Zkuste schválně i špatnou odpověď.</p><p class="note en" style="color:#aeb6c8">Best on a computer. Try a wrong answer on purpose, too.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in">
+      <h2 class="cs">Jak to funguje</h2><h2 class="en">How it works</h2>
+      <div class="grid4 steps">
+        <div class="tile"><h3 class="cs">Připravíte</h3><h3 class="en">Prepare</h3><p class="muted cs">Lekci z PDF nebo z vlastních vět a plán hodiny.</p><p class="muted en">A lesson from a PDF or your own sentences, and your lesson plan.</p></div>
+        <div class="tile"><h3 class="cs">Otevřete Meet</h3><h3 class="en">Open Meet</h3><p class="muted cs">Student zadá jednou krátký kód. Cvičení se objeví u obou. <a class="lnk" href="install/">Návod k instalaci →</a></p><p class="muted en">The student types a short code once. The exercise appears for both. <a class="lnk" href="install/">Install guide →</a></p></div>
+        <div class="tile"><h3 class="cs">Učíte</h3><h3 class="en">Teach</h3><p class="muted cs">Student přetahuje, vy vidíte klíč, plán i čas.</p><p class="muted en">The student drags; you see the key, the plan and the time.</p></div>
+        <div class="tile"><h3 class="cs">Po hodině</h3><h3 class="en">After the lesson</h3><p class="muted cs">Krátký přehled: víte, čím začít příště.</p><p class="muted en">A short report: you know where to start next time.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" style="background:var(--card);border-block:1px solid var(--line)">
+    <div class="in">
+      <h2 class="cs">Bezplatný pilot se školami a lektory</h2><h2 class="en">A free pilot with schools and teachers</h2>
+      <p class="lead cs" style="margin-top:10px">Hledáme 3–5 škol a lektorů. Čtyři týdny ve vašich skutečných hodinách, zdarma a k ničemu nezavazuje.</p><p class="lead en" style="margin-top:10px">We're looking for 3–5 schools and teachers. Four weeks in your real lessons, free, with no commitment.</p>
+      <div class="grid3">
+        <div class="tile"><h3 class="cs">Co dostanete</h3><h3 class="en">What you get</h3><ul class="pts"><li class="cs">Nastavení spolu s vámi (30 minut)</li><li class="en">Setup together with you (30 minutes)</li><li class="cs">Až 3 lekce z vašich materiálů</li><li class="en">Up to 3 lessons from your materials</li><li class="cs">Podporu, odpověď do druhého dne</li><li class="en">Support, with an answer by the next day</li></ul></div>
+        <div class="tile"><h3 class="cs">Co prosíme od vás</h3><h3 class="en">What we ask</h3><ul class="pts"><li class="cs">Používat VennMeet aspoň ve 2 hodinách týdně</li><li class="en">Use VennMeet in at least 2 lessons a week</li><li class="cs">10 minut zpětné vazby týdně</li><li class="en">10 minutes of feedback a week</li><li class="cs">Upřímnost – co nefunguje, je nejcennější</li><li class="en">Honesty – what doesn't work matters most</li></ul></div>
+        <div class="tile"><h3 class="cs">Dobré vědět předem</h3><h3 class="en">Good to know</h3><ul class="pts"><li class="cs">Zatím jen Google Meet v Chromu na počítači</li><li class="en">Google Meet in Chrome on a computer, for now</li><li class="cs">Student si přidá malé rozšíření do Chromu</li><li class="en">The student adds a small Chrome extension</li><li class="cs">Jsme na začátku; chyby opravujeme rychle</li><li class="en">It's early days; we fix bugs fast</li></ul></div>
+      </div>
+      <div class="row"><a class="btn" data-book href="https://example.com/BOOKING-LINK-PLACEHOLDER" target="_blank" rel="noopener"><span class="cs">Domluvit 20minutový hovor</span><span class="en">Book a 20-minute call</span></a></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in" style="max-width:860px">
+      <h2 class="cs">Časté otázky</h2><h2 class="en">Questions</h2>
+      <div style="margin-top:18px">
+        <details><summary><span class="cs">Funguje to v Zoomu nebo Teams?</span><span class="en">Does it work in Zoom or Teams?</span></summary><p class="cs">Zatím ne, jen v Google Meet.</p><p class="en">Not yet – Google Meet only.</p></details>
+        <details><summary><span class="cs">Musí si student něco instalovat?</span><span class="en">Does the student need to install anything?</span></summary><p class="cs">Ano, malé rozšíření do Chromu. Pak jen zadá krátký kód.</p><p class="en">Yes, a small Chrome extension. Then they type a short code.</p></details>
+        <details><summary><span class="cs">Funguje to na tabletu nebo telefonu?</span><span class="en">Does it work on a tablet or phone?</span></summary><p class="cs">Zatím ne. VennMeet běží v Chromu na počítači.</p><p class="en">Not yet. VennMeet runs in Chrome on a computer.</p></details>
+        <details><summary><span class="cs">Kolik to stojí?</span><span class="en">What does it cost?</span></summary><p class="cs">Pilot je zdarma. Cenu nastavíme podle zkušeností z pilotu.</p><p class="en">The pilot is free. We'll set the price from what the pilot teaches us.</p></details>
+        <details><summary><span class="cs">Jaká data se ukládají?</span><span class="en">What data is stored?</span></summary><p class="cs">Jen to, co potřebují cvičení a přehled po hodině: co student kam přetáhl a kdy. Žádný zvuk ani obraz z hovoru.</p><p class="en">Only what the exercises and the report need: what the student dragged where, and when. No sound or video from the call.</p></details>
+        <details><summary><span class="cs">Jde to i pro jiné jazyky?</span><span class="en">Does it work for other languages?</span></summary><p class="cs">Ano, cvičení i plán mohou být v jakémkoliv jazyce.</p><p class="en">Yes, exercises and plans can be in any language.</p></details>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ MEETINGS (#meetings, also #vennmeet) ============ -->
+<div class="view off" data-view="meetings">
+  <section class="band hero">
+    <div class="in phead">
+      <div>
+        <div class="pmark"><svg role="presentation" focusable="false"><use href="#m-venn"/></svg><b><span class="cs">Schůzky</span><span class="en">Meetings</span></b></div>
+        <h1 class="cs">Váš plán pod kamerou a společná vrstva pro dohody</h1><h1 class="en">Your plan under the camera, and a shared layer for what you agree</h1>
+        <p class="lead cs" style="margin-top:16px">Stejný VennMeet, jiná šablona. Cíl, otázky, čísla a námitky máte před sebou, aniž byste odvraceli pohled. A agenda, rozhodnutí a úkoly leží ve společné vrstvě, kterou vidíte oba.</p><p class="lead en" style="margin-top:16px">The same VennMeet, a different template. Your goal, questions, numbers and objections are in front of you without looking away. And the agenda, decisions and actions sit in a shared layer you both see.</p>
+        <div class="row"><a class="btn" data-book href="https://example.com/BOOKING-LINK-PLACEHOLDER" target="_blank" rel="noopener"><span class="cs">Domluvit 20minutový hovor</span><span class="en">Book a 20-minute call</span></a><span class="status"><span class="cs">Bezplatný pilot se školami a lektory</span><span class="en">Free pilot with schools and teachers</span></span></div>
+        <p style="margin-top:14px"><a class="lnk" href="#demo-meetings" data-go="demo-meetings"><span class="cs">Vyzkoušet ukázku ↓</span><span class="en">Try the demo ↓</span></a></p>
+      </div>
+      <img class="shot" src="img/vennmeet-cil.jpg" width="1088" height="450" alt="VennMeet: soukromá vrstva s cílem hovoru, checklistem a poznámkou / VennMeet: a private layer with the call's goal, a checklist and a note">
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in grid2" style="margin-top:0">
+      <div>
+        <h2 class="cs">Vaše soukromá vrstva</h2><h2 class="en">Your private layer</h2>
+        <p class="lead cs" style="margin-top:12px">Sedí hned pod kamerou, takže pohled do ní vypadá jako pohled na druhého člověka. Karty jsou na pohled, ne na čtení: nejvýš osm slov na řádek.</p><p class="lead en" style="margin-top:12px">It sits just under the webcam, so a glance at it reads as looking at the other person. Cards are for glancing, not reading: eight words a line at most.</p>
+        <div class="scroll" style="margin-top:18px"><table>
+          <tr><th><span class="cs">Karta</span><span class="en">Card</span></th><th><span class="cs">Co obsahuje</span><span class="en">What it holds</span></th></tr>
+          <tr><td><b><span class="cs">Fráze</span><span class="en">Phrase</span></b></td><td><span class="cs">Jedna věta po ruce: úvod, zdvořilé odmítnutí, jak si získat pět vteřin</span><span class="en">One line to hand: an opener, a way to decline, a way to buy five seconds</span></td></tr>
+          <tr><td><b><span class="cs">Seznam</span><span class="en">List</span></b></td><td><span class="cs">Krátký seznam o třech až šesti řádcích</span><span class="en">A short titled list, three to six lines</span></td></tr>
+          <tr><td><b>Checklist</b></td><td><span class="cs">Co probrat, odškrtáváte za chodu</span><span class="en">Things to get through, ticked off as you go</span></td></tr>
+          <tr><td><b><span class="cs">Číslo</span><span class="en">Number</span></b></td><td><span class="cs">Číslo i to, jak ho vyslovit: „0.45%“ a pod ním „zero point four five per cent“</span><span class="en">A figure and how to say it: “0.45%” with “zero point four five per cent” underneath</span></td></tr>
+          <tr><td><b><span class="cs">Poznámka</span><span class="en">Note</span></b></td><td><span class="cs">Pár vět, které možná přečtete doslova</span><span class="en">A couple of sentences you may need verbatim</span></td></tr>
+          <tr><td><b><span class="cs">Cíl</span><span class="en">Goal</span></b></td><td><span class="cs">Co chcete z hovoru získat a kde je vaše hranice</span><span class="en">What you want from the call, and your walk-away point</span></td></tr>
+        </table></div>
+      </div>
+      <div>
+        <img class="shot" src="img/vennmeet-cisla.jpg" width="1088" height="450" alt="VennMeet: čísla napsaná tak, jak se vyslovují / VennMeet: numbers written the way they are said">
+        <p class="note cs">Čísla jako řeč: pomůže hlavně těm, kdo jednají v druhém jazyce. Bez AI, jen pravidla.</p><p class="note en">Numbers written as speech: it helps most when you negotiate in a second language. No AI, just rules.</p>
+        <h3 class="cs" style="margin-top:26px">Po hovoru</h3><h3 class="en" style="margin-top:26px">After the call</h3>
+        <p class="muted cs" style="margin-top:6px">Tři políčka: co mě překvapilo, co bych řekl lépe, co musím dotáhnout. Uloží se k plánu, takže příprava příště začne tam, kde jste skončili. Jedním kliknutím se dá přeskočit.</p><p class="muted en" style="margin-top:6px">Three fields: what surprised me, what I'd say better, what I need to follow up. Saved with the plan, so next time's prep starts from this time's lessons. One click skips it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band dark">
+    <div class="in">
+      <h2 class="cs">Společná vrstva: to, co schůzky ztrácejí</h2><h2 class="en">The shared layer: what meetings keep losing</h2>
+      <p class="lead cs" style="margin-top:10px">Agenda, kterou nikdo nevidí. Rozhodnutí, které nikdo nezapsal. Číslo, které každý slyšel jinak. Společná vrstva leží níž než soukromá, pod oběma tvářemi – je to věc mezi vámi.</p><p class="lead en" style="margin-top:10px">The agenda nobody can see. The decision nobody wrote down. The number everybody heard differently. The shared layer sits lower than the private ones, below both faces – it's the thing between you.</p>
+      <div class="grid3">
+        <div class="pcard"><h3 class="cs">Jen soukromé</h3><h3 class="en">Private only</h3><p class="muted cs">Každý má svou vrstvu. Nic neopouští váš počítač. Výchozí stav.</p><p class="muted en">Each side has their own layer. Nothing leaves either machine. The default.</p></div>
+        <div class="pcard"><h3 class="cs">Jen společná</h3><h3 class="en">Shared only</h3><p class="muted cs">Jedna společná vrstva: agenda, kterou procházíte spolu.</p><p class="muted en">One shared layer: an agenda you work through together.</p></div>
+        <div class="pcard"><h3 class="cs">Obojí</h3><h3 class="en">Both</h3><p class="muted cs">Dvě soukromé vrstvy a jedna společná. Celý VennMeet.</p><p class="muted en">Two private layers and a shared one. The full VennMeet.</p></div>
+      </div>
+      <div class="grid2">
+        <ul class="pts">
+          <li class="cs"><b>Pozvání, nikdy vnucení.</b> Jedna strana pošle šestiznakový kód, druhá ho přijme. Oba vždy vidí, že je společná vrstva otevřená a kdo v ní je.</li><li class="en"><b>Invited, never imposed.</b> One side sends a six-character code, the other accepts. Both always see that a shared layer is open, and who is in it.</li>
+          <li class="cs"><b>Rozhodnutí a úkoly.</b> Karta rozhodnutí zapíše, co a kdo odsouhlasil, s časem. Úkol má vlastníka a termín.</li><li class="en"><b>Decisions and actions.</b> A decision card records what was agreed and by whom, with a timestamp. An action has an owner and a date.</li>
+        </ul>
+        <ul class="pts">
+          <li class="cs"><b>Hýbou oba.</b> Kartu agendy může autor připnout, aby ji druhý nepřesunul ani nesmazal.</li><li class="en"><b>Both can move things.</b> The creator can pin an agenda card so the other side can't drag or delete it.</li>
+          <li class="cs"><b>Zápis bez zapisovatele.</b> Na konci zkopírujete společnou vrstvu jako text: probrané body, rozhodnutí s časem, úkoly s vlastníky. Nic se nikam nenahrává.</li><li class="en"><b>Minutes without a minute-taker.</b> At the end, copy the shared layer as text: items covered, decisions with times, actions with owners. Nothing is uploaded anywhere.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in grid2" style="margin-top:0">
+      <div>
+        <h2 class="cs">Pravidla vestavěná v kódu</h2><h2 class="en">Rules built into the code</h2>
+        <ul class="pts">
+          <li class="cs"><b>Jen vlastní slova.</b> Všechno napsal člověk před hovorem. VennMeet nic negeneruje a nic nenapovídá.</li><li class="en"><b>Self-written only.</b> Everything was typed by a person before the call. VennMeet generates nothing and suggests nothing.</li>
+          <li class="cs"><b>Nic neposlouchá.</b> Žádné oprávnění k mikrofonu, žádný záznam zvuku, žádný přepis. Ověříte si to při instalaci.</li><li class="en"><b>Nothing listens.</b> No microphone permission, no audio capture, no transcription. The install prompt is the proof.</li>
+          <li class="cs"><b>Při sdílení obrazovky zmizí</b> celá vrstva, soukromá i společná, a po skončení se vrátí.</li><li class="en"><b>It disappears when you share your screen</b> – private and shared alike – and comes back when you stop.</li>
+          <li class="cs"><b>Soukromé je soukromé.</b> Ve společné vrstvě oba vždy vidí totéž.</li><li class="en"><b>Private is private.</b> In the shared layer, both people always see the same thing.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="cs">Šablony</h2><h2 class="en">Templates</h2>
+        <div class="scroll" style="margin-top:14px"><table>
+          <tr><th><span class="cs">Šablona</span><span class="en">Template</span></th><th><span class="cs">Co v ní je</span><span class="en">What's in it</span></th></tr>
+          <tr><td><b><span class="cs">Hovor 1:1</span><span class="en">One to one</span></b></td><td><span class="cs">Co chci otevřít · agenda, rozhodnutí, úkoly</span><span class="en">What I want to raise · agenda, decisions, actions</span></td></tr>
+          <tr><td><b><span class="cs">Klient</span><span class="en">Client meeting</span></b></td><td><span class="cs">Cíl, hranice, co neslibovat · agenda, novinky, další kroky</span><span class="en">Goal, limits, what not to promise · agenda, updates, follow-ups</span></td></tr>
+          <tr><td><b><span class="cs">Obchodní hovor</span><span class="en">Sales call</span></b></td><td><span class="cs">Cíl, otázky, námitky a odpovědi, další krok</span><span class="en">Goal, discovery questions, objections and answers, next step</span></td></tr>
+          <tr><td><b><span class="cs">Vyjednávání</span><span class="en">Negotiation</span></b></td><td><span class="cs">Hranice, cíl, ústupky v pořadí · podmínky na stole</span><span class="en">Walk-away, target, concessions in order · the terms on the table</span></td></tr>
+          <tr><td><b><span class="cs">Výuka</span><span class="en">Teaching</span></b></td><td><span class="cs">Plán hodiny a Realia – viz </span><span class="en">A lesson plan and Realia – see </span><a class="lnk" href="#teaching"><span class="cs">Výuka</span><span class="en">Teaching</span></a></td></tr>
+        </table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band dark" id="demo-meetings">
+    <div class="in">
+      <h2 class="cs">Vyzkoušejte si to</h2><h2 class="en">Try it yourself</h2>
+      <p class="lead cs" style="margin-top:10px">Skutečný panel VennMeet, jak ho vidíte během hovoru. Klikejte na záložky, odškrtávejte checklist, panel můžete přesunout i zvětšit.</p><p class="lead en" style="margin-top:10px">The real VennMeet panel, as you see it during a call. Click the tabs, tick the checklist, move the panel and resize it.</p>
+      <div class="demo" data-demo>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-src="ukazky/vennmeet-schuzka.html" data-hash><span class="cs">Hovor s klientem</span><span class="en">Client call</span></button>
+          <button type="button" role="tab" aria-selected="false" data-src="ukazky/vennmeet-lekce.html" data-hash><span class="cs">Plán hodiny lektora</span><span class="en">A teacher's lesson plan</span></button>
+        </div>
+        <iframe title="VennMeet demo" loading="lazy"></iframe>
+      </div>
+      <div class="row"><a class="btn" data-book href="https://example.com/BOOKING-LINK-PLACEHOLDER" target="_blank" rel="noopener"><span class="cs">Domluvit 20minutový hovor</span><span class="en">Book a 20-minute call</span></a></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ INTERVIEWS (#interviews, also #screenview) ============ -->
+<div class="view off" data-view="interviews">
+  <section class="band hero">
+    <div class="in phead">
+      <div>
+        <div class="pmark"><svg role="presentation" focusable="false"><use href="#m-sv"/></svg><b><span class="cs">Pohovory</span><span class="en">Interviews</span></b></div>
+        <h1 class="cs">Nácvik i ostrý pohovor.</h1><h1 class="en">Practice, and the day itself.</h1>
+        <div class="soon"><span class="cs">Zatím nevytvořeno. Tohle popisuje, co plánujeme; zatím si z toho nemůžete nic vyzkoušet.</span><span class="en">Not built yet. This describes what we plan; there is nothing to try yet.</span></div>
+        <p class="lead cs" style="margin-top:16px">Většina lidí si to nacvičuje: vlastní příběhy pod kamerou, které jsou s každým nácvikem kratší, až je nepotřebujete. Trénujete ve skutečném hovoru v Google Meet, s koučem, učitelem nebo kolegou, který hraje tazatele.</p><p class="lead en" style="margin-top:16px">Most people use it to rehearse: your own stories under the webcam, getting shorter each session until you don't need them. You practise in a real Google Meet call, with a coach, a teacher or a colleague playing the interviewer.</p>
+        <div class="row"><a class="btn" data-book href="https://example.com/BOOKING-LINK-PLACEHOLDER" target="_blank" rel="noopener"><span class="cs">Domluvit 20minutový hovor</span><span class="en">Book a 20-minute call</span></a></div>
+      </div>
+      <div class="panel">
+        <h3 class="cs">Jak se poznámky zmenšují (koncept)</h3><h3 class="en">How the notes thin out (concept)</h3>
+        <div class="fade">
+          <div class="r"><span class="lbl"><span class="cs">Nácvik 1</span><span class="en">Session 1</span></span><span class="star "><i>S</i><i>T</i><i>A</i><i>R</i></span><span class="d muted"><span class="cs">vaše poznámky v blocích</span><span class="en">your notes in the blocks</span></span></div>
+          <div class="r"><span class="lbl"><span class="cs">Nácvik 2</span><span class="en">Session 2</span></span><span class="star s2"><i>S</i><i>T</i><i>A</i><i>R</i></span><span class="d muted"><span class="cs">jen pár slov</span><span class="en">a few words each</span></span></div>
+          <div class="r"><span class="lbl"><span class="cs">Nácvik 3</span><span class="en">Session 3</span></span><span class="star s3"><i>S</i><i>T</i><i>A</i><i>R</i></span><span class="d muted"><span class="cs">prázdné obrysy</span><span class="en">empty outlines</span></span></div>
+          <div class="r"><span class="lbl"><span class="cs">Nácvik 4</span><span class="en">Session 4</span></span><span class="star s4"><i>S</i><i>T</i><i>A</i><i>R</i></span><span class="d muted"><span class="cs">bloky až po odpovědi</span><span class="en">blocks only after the answer</span></span></div>
+          <div class="r"><span class="lbl"><span class="cs">Nácvik 5</span><span class="en">Session 5</span></span><span class="star s5"><i>S</i><i>T</i><i>A</i><i>R</i></span><span class="d muted"><span class="cs">bez poznámek</span><span class="en">no notes</span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="the-day">
+    <div class="in grid2" style="margin-top:0">
+      <div>
+        <h2 class="cs">Na ostrém pohovoru</h2><h2 class="en">On the day itself</h2>
+        <p class="lead cs" style="margin-top:14px">Ani na ostrém pohovoru není co skrývat. Jsou to poznámky, které jste napsali vy, o vlastní zkušenosti – stejné, jaké byste měli na papíře vedle klávesnice. Rozdíl je jen v tom, že leží pod kamerou, takže se díváte na člověka, který s vámi mluví, a ne dolů na stůl.</p><p class="lead en" style="margin-top:14px">There's also nothing to hide on the day. These are notes you wrote, about your own experience – the same ones you'd have on paper beside your keyboard. The difference is that they sit under the camera, so you're looking at the person interviewing you instead of down at your desk.</p>
+        <p class="cs" style="margin-top:14px;font-weight:600">Funguje to jako teleprompter: drží slova, která jste napsali vy, abyste se při mluvení mohli dívat na člověka na druhé straně.</p><p class="en" style="margin-top:14px;font-weight:600">Think of a teleprompter: it holds words you wrote, so you can look at the person while you say them.</p>
+      </div>
+      <div>
+        <div class="tile" style="margin-top:18px"><h3 class="cs">Jen vaše slova</h3><h3 class="en">Only your words</h3><p class="muted cs" style="margin-top:6px">Během pohovoru neběží žádná AI. Nic neposlouchá, nic se negeneruje, nic nenapovídá. Každé slovo na vaší obrazovce jste napsali vy, ještě před hovorem.</p><p class="muted en" style="margin-top:6px">No AI runs during an interview. Nothing listens, nothing is generated, nothing is suggested. Every word on your screen was typed by you, before the call started.</p></div>
+        <div class="tile" style="margin-top:18px"><h3 class="cs">Pravidla zaměstnavatele</h3><h3 class="en">The employer's rules</h3><p class="muted cs" style="margin-top:6px">Pokud zaměstnavatel stanoví pro svůj test nebo pohovor pravidla, dodržujte je.</p><p class="muted en" style="margin-top:6px">If an employer sets rules for their assessment, follow them.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in grid2" style="margin-top:0">
+      <div>
+        <h2 class="cs">Jak by to fungovalo</h2><h2 class="en">How it would work</h2>
+        <ul class="pts">
+          <li class="cs"><b>Příběhy píšete vy.</b> Každý příběh ve čtyřech krátkých polích: situace, úkol, akce, výsledek.</li><li class="en"><b>You write the stories.</b> Each one in four short fields: situation, task, action, result.</li>
+          <li class="cs"><b>Nácvik ve skutečném hovoru.</b> Kouč nebo učitel klade otázky jako při skutečném pohovoru a vaše karty leží pod kamerou.</li><li class="en"><b>Practice in a real call.</b> A coach or teacher asks questions as in a real interview, and your cards sit under the webcam.</li>
+          <li class="cs"><b>Opora ubývá podle plánu.</b> Plné poznámky, pár slov, prázdné obrysy, nic. A víte, že se to děje.</li><li class="en"><b>The support comes off on a schedule.</b> Full notes, a few words, empty outlines, nothing. And you're told it's happening.</li>
+          <li class="cs"><b>Nic nevymýšlí za vás.</b> Všechno na vrstvě napsal člověk.</li><li class="en"><b>Nothing is made up for you.</b> Everything on the layer was written by a person.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="cs">Pro koho</h2><h2 class="en">Who it is for</h2>
+        <div class="tile" style="margin-top:18px"><h3 class="cs">Pro uchazeče</h3><h3 class="en">For candidates</h3><p class="muted cs" style="margin-top:6px">Hlavně pro ty, kdo jdou na pohovor v druhém jazyce: trénují tam, kde bude skutečný hovor.</p><p class="muted en" style="margin-top:6px">Especially for interviews in a second language: you practise where the real call will be.</p></div>
+        <div class="tile" style="margin-top:18px"><h3 class="cs">Pro kouče, učitele a kariérní centra</h3><h3 class="en">For coaches, teachers and career services</h3><p class="muted cs" style="margin-top:6px">Vedete nácvik se svým studentem nebo klientem a vidíte, jak jeho opora postupně mizí.</p><p class="muted en" style="margin-top:6px">You run the practice with your student or client, and watch their support fade.</p></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ CONTACT (all views) ============ -->
+<section class="band dark" id="contact">
+  <div class="in contact">
+    <div>
+      <h2 class="cs">Domluvme si 20 minut</h2><h2 class="en">Let's talk for 20 minutes</h2>
+      <p class="lead cs" style="margin-top:12px">Ukážu vám, jak vypadá hodina nebo schůzka z pohledu lektora i druhé strany. Pilot je zdarma.</p><p class="lead en" style="margin-top:12px">I'll show you what a lesson or a meeting looks like from the host's side and from the other side. The pilot is free.</p>
+    </div>
+    <div>
+      <div class="row" style="margin-top:0"><a class="btn" data-book href="https://example.com/BOOKING-LINK-PLACEHOLDER" target="_blank" rel="noopener"><span class="cs">Domluvit 20minutový hovor</span><span class="en">Book a 20-minute call</span></a></div>
+      <p class="note cs" style="color:#aeb6c8">Rezervační odkaz je zatím zástupný – doplníme ho.</p><p class="note en" style="color:#aeb6c8">The booking link is a placeholder for now – to be added.</p>
+      <p class="note" style="color:#aeb6c8"><span class="cs">Nebo napište:</span><span class="en">Or write to:</span> <a class="lnk" href="mailto:contact@placeholder.com">contact@placeholder.com</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="in">
+    <a class="brand" href="#"><svg role="presentation" focusable="false"><use href="#m-venn"/></svg><span>VennMeet</span></a>
+    <span>© 2026 VennMeet</span>
+    <a class="lnk" href="install/"><span class="cs">Návod k instalaci</span><span class="en">Install guide</span></a>
+    <span class="cs">Google Meet a Chrome jsou ochranné známky společnosti Google LLC.</span>
+    <span class="en">Google Meet and Chrome are trademarks of Google LLC.</span>
+  </div>
+</footer>
+
+<script>
+{
+  const BOOKING = "https://example.com/BOOKING-LINK-PLACEHOLDER"; /* placeholder: replace with the real booking link (every [data-book] button uses this one address) */
+  const root = document.documentElement;
+  const views = ["teaching", "meetings", "interviews"];
+  const alias = { realia: "teaching", vennmeet: "meetings", screenview: "interviews" };
+  let first = true;
+
+  function lang() { return root.dataset.lang === "en" ? "en" : "cs"; }
+
+  function frameSrc(btn) { return btn.dataset.src + (btn.hasAttribute("data-hash") ? "#" + lang() : ""); }
+
+  function loadDemos(view) {
+    view.querySelectorAll("[data-demo]").forEach((demo) => {
+      const frame = demo.querySelector("iframe");
+      if (frame.getAttribute("src")) return;
+      const sel = demo.querySelector('[aria-selected="true"]');
+      if (sel) frame.setAttribute("src", frameSrc(sel));
+    });
+  }
+
+  function show() {
+    const h = location.hash.slice(1);
+    const name = views.includes(h) ? h : (alias[h] || "home");
+    document.querySelectorAll(".view").forEach((v) => { const on = v.dataset.view === name; v.classList.toggle("off", !on); if (on) loadDemos(v); });
+    document.querySelectorAll("nav.main a").forEach((a) => a.setAttribute("aria-current", a.dataset.v === name ? "page" : "false"));
+    if (!first) window.scrollTo(0, 0);
+    first = false;
+  }
+
+  function setLang(l) {
+    root.dataset.lang = l;
+    root.lang = l;
+    try { localStorage.setItem("vm-lang", l); } catch (e) {}
+    document.querySelectorAll("[data-demo]").forEach((demo) => {
+      const frame = demo.querySelector("iframe");
+      const sel = demo.querySelector('[aria-selected="true"]');
+      if (frame.getAttribute("src") && sel && sel.hasAttribute("data-hash")) frame.setAttribute("src", frameSrc(sel));
+    });
+  }
+
+  document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.l)));
+
+  document.querySelectorAll("[data-demo]").forEach((demo) => {
+    const frame = demo.querySelector("iframe");
+    demo.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+      demo.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+      frame.setAttribute("src", frameSrc(b));
+    }));
+  });
+
+  document.querySelectorAll("[data-book]").forEach((a) => { a.href = BOOKING; });
+
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", (e) => {
+    e.preventDefault();
+    const target = document.getElementById(b.dataset.go);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+
+  window.addEventListener("hashchange", show);
+  show();
+}
+</script>
+</body>
+</html>
