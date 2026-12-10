@@ -18,6 +18,8 @@
       #said { min-height: 1.5em; margin-top: 14px; font-weight: 600; }
       #said.ok { color: light-dark(#1f7a45, #6fcf8f); }
       #said.no { color: light-dark(#a3471d, #e7a173); }
+      /* For hosts, and easy for a student to ignore: small, quiet, last. */
+      #host-hint { margin: 28px 0 0; font-size: 14px; color: light-dark(#6b7183, #8a93a8); }
     </style>
   </head>
   <body>
@@ -30,6 +32,7 @@
         <button>Join</button>
       </form>
       <div id="said" role="status"></div>
+      <p id="host-hint"></p>
     </main>
     <script type="module" src="/src/welcome/index.ts"></script>
   </body>

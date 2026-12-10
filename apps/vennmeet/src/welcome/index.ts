@@ -20,4 +20,7 @@ form.addEventListener("submit", async (e) => {
   said.className = "ok";
   said.textContent = "Done. Open your Google Meet call (or go back to it) and you're in.";
 });
+// For hosts only, in the browser's language (public/_locales). A student can ignore it.
+document.getElementById("host-hint")!.textContent =
+  chrome.i18n?.getMessage("welcomeHostHint") || "Hosting a lesson or a call? Use the VennMeet icon in your toolbar.";
 input.focus();
