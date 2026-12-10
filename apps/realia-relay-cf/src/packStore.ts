@@ -1,5 +1,6 @@
 import { isValidGeneratedAudioFile, loadValidPack, PACK_ID_RE, PackValidationError, type LessonPack } from "@realia/shared";
 import { BUNDLED } from "./bundledPacks";
+import { lessonMarker } from "./retention";
 
 // The same rules as the Node relay's pack store (apps/realia-relay/src/packs.ts), over R2 instead of a folder:
 //   built-in lessons   bundled into the Worker, read-only; never in the extension (a lesson file holds every answer)
@@ -160,7 +161,13 @@ export function createPackStore(bucket: R2Bucket) {
     if (input.plan !== undefined) await bucket.put(`packs/${pack.id}/plan.md`, input.plan);
     await bucket.put(`packs/${pack.id}.json`, JSON.stringify(pack));
     await tokenFor(pack.id); // generated when the pack is saved
+    await touch(pack.id);
     return pack;
+  }
+
+  /** A lesson was saved, played or opened: it isn't deleted for another 12 months (retention.ts). */
+  async function touch(id: string): Promise<void> {
+    if (PACK_ID_RE.test(id)) await bucket.put(lessonMarker(id), "");
   }
 
   /** The lesson's unguessable link. Teacher only. */
@@ -172,7 +179,9 @@ export function createPackStore(bucket: R2Bucket) {
   /** The lesson, if the token is its token; otherwise 404, the same as a lesson that doesn't exist. */
   async function loadWithToken(id: string, token: string): Promise<LessonPack> {
     if (!PACK_ID_RE.test(id) || !(await tokenMatches(id, token))) throw new PackStoreError("not found", 404);
-    return load(id);
+    const pack = await load(id);
+    await touch(id);
+    return pack;
   }
 
   async function list(): Promise<PackSummary[]> {
@@ -217,7 +226,7 @@ export function createPackStore(bucket: R2Bucket) {
     return obj ? obj.text() : null;
   }
 
-  return { load, save, list, audioFile, plan, linkFor, loadWithToken };
+  return { load, save, list, audioFile, plan, linkFor, loadWithToken, touch };
 }
 
 export type PackStore = ReturnType<typeof createPackStore>;

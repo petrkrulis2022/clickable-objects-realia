@@ -265,8 +265,6 @@ ${mistakesSection}
   <h2>Time to first attempt</h2>
   <ul>${hesitationRows || "<li>No drops recorded.</li>"}</ul>
 
-  <h2>Who talked</h2>
-  <p class="note">Not available yet — this needs lesson recording and transcription, which ships with the next build.</p>
 </body>
 </html>
 `;

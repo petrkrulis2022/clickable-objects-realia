@@ -4,6 +4,7 @@ import { CREATE_HEADER } from "./room";
 import type { Env } from "./env";
 import { createPackStore, PackStoreError } from "./packStore";
 import { PROPOSE_HEADER } from "./sharedRoom";
+import { reportMarker, RETENTION_DAYS_DEFAULT, runRetention } from "./retention";
 
 export { RoomDO } from "./room";
 export { SharedRoomDO } from "./sharedRoom";
@@ -183,6 +184,7 @@ async function handleHttp(request: Request, env: Env): Promise<Response> {
     if (!expected || !sameSecret(token, await expected.text())) throw new HttpError(404, "not found");
     const html = await env.PACKS.get(`reports/${code}.html`);
     if (!html) throw new HttpError(404, "not found");
+    await env.PACKS.put(reportMarker(code), ""); // viewed: kept another 12 months
     headers.set("content-type", "text/html; charset=utf-8");
     return new Response(html.body, { headers });
   }
@@ -226,6 +228,15 @@ export default {
       console.log(`[relay] ${request.method} ${url.pathname} failed: ${err instanceof Error ? err.message : String(err)}`);
       return json(500, { error: "Internal error" }, headers);
     }
+  },
+  /** Daily (wrangler.toml [triggers]): delete saved lessons and lesson reports nobody has touched for 12 months. */
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    const days = Number(env.RETENTION_DAYS ?? RETENTION_DAYS_DEFAULT);
+    ctx.waitUntil(
+      runRetention(env.PACKS, new Date(), Number.isFinite(days) && days >= 0 ? days : RETENTION_DAYS_DEFAULT).then(({ deleted, lessons, reports }) => {
+        console.log(`[retention] deleted ${deleted} object(s): ${lessons} lesson(s), ${reports} report(s) untouched for ${days} days`);
+      }),
+    );
   },
 } satisfies ExportedHandler<Env>;
 

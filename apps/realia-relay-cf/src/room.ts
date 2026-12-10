@@ -149,6 +149,7 @@ export class RoomDO extends DurableObject<Env> {
           this.events = [];
           this.append({ t: Date.now(), type: "session", phase: "start" });
           const pack = await this.loadPackOrDefault(msg.packId);
+          await this.packs.touch(pack.id); // played: kept another 12 months
           const prompt = seedInitialItem(joined.room, pack, 0);
           this.append({ t: Date.now(), type: "item", index: 0, prompt });
         }

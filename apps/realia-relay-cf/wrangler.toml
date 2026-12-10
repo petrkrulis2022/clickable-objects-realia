@@ -10,6 +10,11 @@ routes = [{ pattern = "relay.vennmeet.dev", custom_domain = true }]
 [build]
 command = "node scripts/gen-packs.mjs"
 
+# Daily at 03:17 UTC: delete saved lessons and lesson reports nobody has touched for 12 months (src/retention.ts;
+# RETENTION_DAYS overrides the 365 days). The privacy page states this rule; change both together.
+[triggers]
+crons = ["17 3 * * *"]
+
 
 [[durable_objects.bindings]]
 name = "ROOM"
