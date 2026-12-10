@@ -48,6 +48,18 @@ if (existsSync(manifestPath)) {
   }
 }
 
+// The manifest's name and description live in _locales (one per language): check every message.
+const localesDir = join(ROOT, "public", "_locales");
+if (existsSync(localesDir)) {
+  for (const lang of readdirSync(localesDir)) {
+    const file = join(localesDir, lang, "messages.json");
+    if (!existsSync(file)) continue;
+    for (const s of collectJsonStrings(JSON.parse(readFileSync(file, "utf8")))) {
+      if (WORD_RE.test(s)) violations.push(`_locales/${lang}: "${s}"`);
+    }
+  }
+}
+
 const copyPath = join(ROOT, "src", "copy.ts");
 if (existsSync(copyPath)) {
   const text = readFileSync(copyPath, "utf8");

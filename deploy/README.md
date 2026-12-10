@@ -141,15 +141,15 @@ Move the account to Workers Paid before the first real pilot lesson.
 
 ## 4. Before a teacher can use it
 
-- **Chrome Web Store.** Build the extension (`pnpm build:realia`), zip `apps/realia/dist`, upload it unlisted, and
-  put the listing address in `site/guide.js` (the two `PLACEHOLDER` addresses). While one is still a placeholder,
-  the install pages show a red "not ready to send" bar by themselves, and it disappears when both are real.
-  The plan panel (`apps/vennmeet`) is a second extension and a second listing.
+- **Chrome Web Store.** One extension, VennMeet: `cd apps/vennmeet && npm run package` writes
+  `apps/vennmeet/release/vennmeet-<version>.zip`. Everything the listing form asks for, except the screenshots,
+  is in `docs/store/`. Put the listing's address in `site/guide.js` (the one `STORE` placeholder). While it is
+  still a placeholder, the install pages show a red "not ready to send" bar by themselves.
 - **Screenshots.** Seven files go in `site/img/guide/`: `store`, `permission`, `popup-join`, `meet-student`,
   `popup-created`, `lessons`, `meet-teacher` (`.png`). Each placeholder on the pages says what it must show and its
   size. Drop a file in at that name and its placeholder is replaced; nothing else to edit. The Czech page quotes
-  Chrome's wording of the permission box from memory: check it against your own screenshot.
-- **The extension's name.** The manifest still says "Clickable Objects". Decide the store name before listing.
+  Chrome's wording of the permission box from memory: check it against your own screenshot. The five store
+  screenshots are listed in `docs/store/screenshots.md`.
 
 ## 5. Known gaps (not fixed here)
 

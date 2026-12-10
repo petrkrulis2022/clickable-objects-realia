@@ -2,25 +2,70 @@
   "manifest_version": 3,
   "name": "VennMeet",
   "version": "0.1.0",
-  "description": "Your notes under the webcam in Google Meet, and a shared layer both people see and move: lessons, meetings, interview practice.",
-  "permissions": ["storage"],
-  "host_permissions": ["https://meet.google.com/*"],
-  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
-  "background": { "service_worker": "background.js", "type": "module" },
+  "default_locale": "en",
+  "description": "__MSG_description__",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://meet.google.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
   "action": {
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
   },
   "options_page": "options.html",
   "content_scripts": [
-    { "matches": ["https://meet.google.com/*"], "js": ["content.js"], "run_at": "document_idle" },
-    { "matches": ["https://meet.google.com/*"], "js": ["mainWorld.js"], "world": "MAIN", "run_at": "document_start" }
+    {
+      "matches": [
+        "https://meet.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://meet.google.com/*"
+      ],
+      "js": [
+        "mainWorld.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    }
   ],
-  "web_accessible_resources": [{ "resources": ["audio/*", "backdrops/*"], "matches": ["https://meet.google.com/*"] }],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "audio/*",
+        "backdrops/*"
+      ],
+      "matches": [
+        "https://meet.google.com/*"
+      ]
+    }
+  ],
   "commands": {
     "toggle-layer": {
-      "suggested_key": { "default": "Alt+Shift+V" },
-      "description": "Show or hide your notes"
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      },
+      "description": "__MSG_toggleLayer__"
     }
   }
 }
