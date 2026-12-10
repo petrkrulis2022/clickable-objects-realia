@@ -1,11 +1,15 @@
 import type { ClientMessage, Id, ServerMessage, SharedCard, SharedRoom } from "@vennmeet/shared";
+import { relayWsBase, sharedLayerUrl } from "./relayConfig";
 
-// Deployed against a real call this must be wss:// with a valid
-// certificate (same mixed-content reasoning as Realia's relay). ws://
-// only survives Chrome's mixed-content blocking on localhost.
-const RELAY_URL = "ws://localhost:8788";
+// The relay is https://relay.vennmeet.dev unless the popup's Advanced setting says otherwise (relayConfig.ts).
+// Proposing opens /shared/new and the relay picks the code; joining, and every reconnect after a room exists,
+// opens /shared/<CODE>.
 const INITIAL_BACKOFF_MS = 500;
 const MAX_BACKOFF_MS = 8000;
+
+// Close codes the relay uses before a room is reached.
+const ROOM_NOT_FOUND = 4004;
+const ROOM_FULL = 4000;
 
 export interface SharedSessionCallbacks {
   onRoom: (room: SharedRoom, you: string) => void;
@@ -14,11 +18,19 @@ export interface SharedSessionCallbacks {
   onDisconnected: () => void;
   /** The room this session was in no longer exists on the relay (e.g. a full relay restart) — reconnect keeps retrying, but the content script surfaces this so the UI can offer re-proposing rather than hanging silently. */
   onRoomLost: () => void;
+  /** The room already has as many people as it takes. The session stops: retrying would not help. */
+  onRoomFull?: () => void;
 }
 
 export interface SharedSession {
   send(msg: ClientMessage): void;
   destroy(): void;
+}
+
+/** For tests: the socket class and where the relay is. */
+export interface SharedSessionDeps {
+  WebSocket?: typeof WebSocket;
+  relayBase?: () => Promise<string>;
 }
 
 /**
@@ -33,7 +45,10 @@ export function startSharedSession(
   name: string,
   initial: { type: "propose" } | { type: "join"; code: string },
   callbacks: SharedSessionCallbacks,
+  deps: SharedSessionDeps = {},
 ): SharedSession {
+  const Socket = deps.WebSocket ?? WebSocket;
+  const relayBase = deps.relayBase ?? relayWsBase;
   let ws: WebSocket | null = null;
   let destroyed = false;
   let backoffMs = INITIAL_BACKOFF_MS;
@@ -45,20 +60,24 @@ export function startSharedSession(
   let gotRoomThisAttempt = false;
 
   function send(msg: ClientMessage) {
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+    if (ws && ws.readyState === Socket.OPEN) ws.send(JSON.stringify(msg));
   }
 
-  function open() {
+  async function open() {
     gotRoomThisAttempt = false;
-    ws = new WebSocket(RELAY_URL);
+    const intent = rejoinCode ? { type: "join" as const, code: rejoinCode } : { type: "propose" as const };
+    const url = sharedLayerUrl(await relayBase(), intent);
+    if (destroyed) return; // left while the address was being read
+    const socket = new Socket(url);
+    ws = socket;
 
-    ws.addEventListener("open", () => {
+    socket.addEventListener("open", () => {
       backoffMs = INITIAL_BACKOFF_MS;
       if (rejoinCode) send({ type: "join", code: rejoinCode, name });
       else send({ type: "propose", name });
     });
 
-    ws.addEventListener("message", (e) => {
+    socket.addEventListener("message", (e) => {
       const msg = JSON.parse(e.data as string) as ServerMessage;
       if (msg.type === "room") {
         gotRoomThisAttempt = true;
@@ -71,11 +90,17 @@ export function startSharedSession(
       }
     });
 
-    ws.addEventListener("close", (e) => {
-      if (e.code === 4004 && !gotRoomThisAttempt) callbacks.onRoomLost();
+    socket.addEventListener("close", (e) => {
+      if (socket !== ws) return; // an earlier socket, already replaced
+      if (e.code === ROOM_FULL && !gotRoomThisAttempt) {
+        destroyed = true;
+        callbacks.onRoomFull?.();
+        return;
+      }
+      if (e.code === ROOM_NOT_FOUND && !gotRoomThisAttempt) callbacks.onRoomLost();
       scheduleReconnect();
     });
-    ws.addEventListener("error", () => ws?.close());
+    socket.addEventListener("error", () => socket.close());
   }
 
   function scheduleReconnect() {
@@ -83,11 +108,11 @@ export function startSharedSession(
     callbacks.onDisconnected();
     reconnectTimer = setTimeout(() => {
       backoffMs = Math.min(backoffMs * 2, MAX_BACKOFF_MS);
-      open();
+      void open();
     }, backoffMs);
   }
 
-  open();
+  void open();
 
   return {
     send,

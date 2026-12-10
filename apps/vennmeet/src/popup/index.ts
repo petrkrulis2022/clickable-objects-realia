@@ -1,4 +1,5 @@
 import type { Deck, Mode } from "@vennmeet/shared";
+import { DEFAULT_RELAY, parseRelay, RELAY_KEY } from "../content/relayConfig";
 
 console.log("[venn] popup loaded");
 
@@ -137,6 +138,49 @@ async function main() {
     void chrome.tabs.create({ url: chrome.runtime.getURL("options.html#onboarding") });
   });
   app.appendChild(onboardingLink);
+
+  // Advanced: which relay the shared layer uses. Empty means the standard one (relayConfig.ts).
+  const advanced = document.createElement("details");
+  advanced.className = "venn-advanced";
+  const summary = document.createElement("summary");
+  summary.textContent = "Advanced";
+  const relayHelp = document.createElement("p");
+  relayHelp.textContent = `Shared layer server. Leave empty for the standard one (${new URL(DEFAULT_RELAY).host}).`;
+  const relayInput = document.createElement("input");
+  relayInput.placeholder = DEFAULT_RELAY;
+  const savedRelay = await chrome.storage.local.get(RELAY_KEY);
+  relayInput.value = (savedRelay[RELAY_KEY] as string | undefined) ?? "";
+  const relayStatus = document.createElement("p");
+  const saveRelay = document.createElement("button");
+  saveRelay.className = "venn-link-btn";
+  saveRelay.textContent = "Save";
+  saveRelay.addEventListener("click", async () => {
+    const value = relayInput.value.trim();
+    if (!value) {
+      await chrome.storage.local.remove(RELAY_KEY);
+      relayStatus.textContent = "Using the standard server.";
+      return;
+    }
+    if (!parseRelay(value)) {
+      relayStatus.textContent = "That address can't be used. It must start with https:// (http:// works only for localhost).";
+      return;
+    }
+    await chrome.storage.local.set({ [RELAY_KEY]: value });
+    relayStatus.textContent = "Saved. The next shared layer uses it.";
+  });
+  const resetRelay = document.createElement("button");
+  resetRelay.className = "venn-link-btn";
+  resetRelay.textContent = "Use the standard server";
+  resetRelay.addEventListener("click", async () => {
+    relayInput.value = "";
+    await chrome.storage.local.remove(RELAY_KEY);
+    relayStatus.textContent = "Using the standard server.";
+  });
+  const relayRow = document.createElement("div");
+  relayRow.className = "venn-advanced-row";
+  relayRow.append(saveRelay, resetRelay);
+  advanced.append(summary, relayHelp, relayInput, relayRow, relayStatus);
+  app.appendChild(advanced);
 }
 
 void main();

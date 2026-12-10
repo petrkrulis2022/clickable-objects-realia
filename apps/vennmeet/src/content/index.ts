@@ -157,6 +157,13 @@ async function main() {
           onFirstRoom({ error: "That room no longer exists." });
         }
       },
+      onRoomFull: () => {
+        session = null;
+        if (!responded) {
+          responded = true;
+          onFirstRoom({ error: "That shared layer is full." });
+        }
+      },
     });
   }
 
