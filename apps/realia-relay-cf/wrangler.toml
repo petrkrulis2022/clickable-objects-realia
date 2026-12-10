@@ -1,0 +1,33 @@
+# The Realia relay on Cloudflare. A Worker takes the web requests; every room is a Durable Object, so the
+# teacher and the student of one lesson always meet in the same place; lessons, audio and reports live in R2.
+name = "vennmeet-relay"
+main = "src/worker.ts"
+compatibility_date = "2025-01-01"
+# relay.vennmeet.dev is created and given its certificate by Cloudflare when you deploy (the zone must be on this account).
+routes = [{ pattern = "relay.vennmeet.dev", custom_domain = true }]
+
+[build]
+command = "node scripts/gen-packs.mjs"
+
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "RoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]
+
+[[r2_buckets]]
+binding = "PACKS"
+bucket_name = "vennmeet-relay-data"
+
+[vars]
+PUBLIC_URL = "https://relay.vennmeet.dev"
+# ALLOWED_ORIGINS = "https://meet.google.com"   (this is the default)
+# UPLOAD_KEY is a secret, not a variable:  npx wrangler secret put UPLOAD_KEY
+
+# Workers Logs: the relay's own log lines (including "report ready: <link>" after each lesson) are kept for a
+# few days and searchable in the dashboard, under the Worker's Observability tab.
+[observability]
+enabled = true

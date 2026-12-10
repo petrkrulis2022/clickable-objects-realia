@@ -1,0 +1,6 @@
+# wrangler's local state (rooms, R2 objects written by `wrangler dev`)
+.wrangler/
+# local secrets for `wrangler dev`
+.dev.vars
+# generated from ../realia-relay/packs on every build
+src/bundledPacks.ts

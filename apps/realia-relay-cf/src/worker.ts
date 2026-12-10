@@ -1,0 +1,185 @@
+import type { Env } from "./env";
+import { createPackStore, PackStoreError } from "./packStore";
+
+export { RoomDO } from "./room";
+
+// The relay's front door on Cloudflare. A socket is routed to its room's Durable Object; everything else is
+// the same small HTTP API as the Node relay (apps/realia-relay/src/relay.ts), with lessons and reports in R2.
+//
+//   GET  /health                        ok
+//   GET  /room/<CODE>     (WebSocket)    join a lesson room — from Meet only
+//   GET  /packs                         ids and titles, for choosing a lesson
+//   POST /packs                         save a lesson (needs the upload key, if one is set)
+//   GET  /packs/<id>/audio/<file>       a generated word recording
+//   GET  /packs/<id>/<token>[/plan|/seed]  a lesson, only at its link
+//   GET  /r/<code>/<token>              a lesson report, only at its link
+
+/** The extension's own pages may call the HTTP API; no website may. (CORS keeps pages out; it is not authentication.) */
+const ALLOWED_ORIGIN_RE = /^chrome-extension:\/\/[a-p]{32}$/;
+const MAX_BODY_BYTES = 25 * 1024 * 1024;
+const ROOM_CODE_RE = /^[A-Za-z0-9_-]{3,32}$/;
+
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly problems: string[] = [],
+  ) {
+    super(message);
+  }
+}
+
+function json(status: number, body: unknown, headers: Headers): Response {
+  headers.set("content-type", "application/json");
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function sameSecret(given: string | null, expected: string): boolean {
+  if (typeof given !== "string" || given.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+function allowedSocketOrigins(env: Env): Set<string> {
+  return new Set((env.ALLOWED_ORIGINS ?? "https://meet.google.com").split(",").map((o) => o.trim()).filter(Boolean));
+}
+
+async function latestSeed(env: Env, packId: string): Promise<string | null> {
+  const seeds: R2Object[] = [];
+  let cursor: string | undefined;
+  do {
+    // include customMetadata so each seed says which lesson it belongs to (older type definitions lack the field)
+    const page = await env.PACKS.list({ prefix: "reports/", cursor, include: ["customMetadata"] } as R2ListOptions);
+    for (const o of page.objects) if (o.key.endsWith(".seed.json") && o.customMetadata?.packId === packId) seeds.push(o);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  seeds.sort((a, b) => b.uploaded.getTime() - a.uploaded.getTime());
+  for (const s of seeds) {
+    const body = await env.PACKS.get(s.key);
+    if (body) return body.text();
+  }
+  return null;
+}
+
+async function handleHttp(request: Request, env: Env): Promise<Response> {
+  const headers = new Headers();
+  const origin = request.headers.get("origin");
+  if (origin) {
+    if (!ALLOWED_ORIGIN_RE.test(origin)) return new Response("origin not allowed", { status: 403 });
+    headers.set("access-control-allow-origin", origin);
+    headers.set("vary", "Origin");
+  }
+  if (request.method === "OPTIONS") {
+    headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
+    headers.set("access-control-allow-headers", "content-type, x-upload-key");
+    headers.set("access-control-max-age", "600");
+    return new Response(null, { status: 204, headers });
+  }
+
+  const path = new URL(request.url).pathname;
+  const packs = createPackStore(env.PACKS);
+
+  if (request.method === "GET" && path === "/health") return new Response("ok", { headers });
+
+  if (request.method === "GET" && path === "/packs") return json(200, { packs: await packs.list() }, headers);
+
+  if (request.method === "POST" && path === "/packs") {
+    // This Worker is always on the internet, so saving fails closed: no key configured means no saving.
+    if (!env.UPLOAD_KEY) throw new HttpError(503, "Saving lessons is switched off until the relay has an upload key");
+    if (!sameSecret(request.headers.get("x-upload-key"), env.UPLOAD_KEY)) {
+      throw new HttpError(401, "Saving a lesson needs the upload key");
+    }
+    // JSON only: a page that isn't allowed can't send it without a preflight, which it would fail.
+    if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
+      throw new HttpError(415, "Send JSON (content-type: application/json)");
+    }
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) throw new HttpError(413, "Request too large");
+    const text = await request.text();
+    if (text.length > MAX_BODY_BYTES) throw new HttpError(413, "Request too large");
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      throw new HttpError(400, "Body is not valid JSON");
+    }
+    const isBare = body && typeof body === "object" && "items" in body; // the earlier client posted the pack itself
+    const pack = await packs.save(
+      isBare
+        ? { pack: body }
+        : { pack: body.pack, audio: body.audio as Record<string, string> | undefined, plan: body.plan as string | undefined, token: body.token as string | undefined },
+    );
+    return json(200, { ok: true, packId: pack.id, link: await packs.linkFor(pack.id) }, headers);
+  }
+
+  // Card audio is not behind the lesson's token: the student's cards must play it. A recording of a word is not an answer.
+  const audioMatch = path.match(/^\/packs\/([^/]+)\/audio\/([^/]+)$/);
+  if (request.method === "GET" && audioMatch) {
+    const file = await packs.audioFile(audioMatch[1], audioMatch[2]);
+    if (!file) throw new HttpError(404, "not found");
+    headers.set("content-type", "audio/mpeg");
+    headers.set("cache-control", "max-age=3600");
+    return new Response(file.body, { headers });
+  }
+
+  // Everything else about a lesson only at its link. A wrong token is a plain 404, like a lesson that doesn't exist.
+  const linked = path.match(/^\/packs\/([^/]+)\/([^/]+)(?:\/(plan|seed))?$/);
+  if (request.method === "GET" && linked) {
+    const [, id, token, what] = linked;
+    const pack = await packs.loadWithToken(id, token);
+    if (!what) return json(200, pack, headers);
+    if (what === "plan") {
+      const plan = await packs.plan(id);
+      if (plan === null) throw new HttpError(404, "no plan saved for this pack");
+      headers.set("content-type", "text/markdown; charset=utf-8");
+      return new Response(plan, { headers });
+    }
+    const seed = await latestSeed(env, id);
+    if (!seed) throw new HttpError(404, "no lesson report yet");
+    headers.set("content-type", "application/json");
+    return new Response(seed, { headers });
+  }
+
+  // The report at /r/:code/:token — an unguessable URL, no login.
+  const reportMatch = path.match(/^\/r\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)$/);
+  if (request.method === "GET" && reportMatch) {
+    const [, code, token] = reportMatch;
+    const expected = await env.PACKS.get(`reports/${code}.token`);
+    if (!expected || !sameSecret(token, await expected.text())) throw new HttpError(404, "not found");
+    const html = await env.PACKS.get(`reports/${code}.html`);
+    if (!html) throw new HttpError(404, "not found");
+    headers.set("content-type", "text/html; charset=utf-8");
+    return new Response(html.body, { headers });
+  }
+
+  throw new HttpError(404, "not found");
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    if ((request.headers.get("upgrade") ?? "").toLowerCase() === "websocket") {
+      // Only a browser page sends an Origin; if there is one it must be on the list (Meet). Other clients are not pages.
+      const origin = request.headers.get("origin");
+      if (origin && !allowedSocketOrigins(env).has(origin)) return new Response("origin not allowed", { status: 401 });
+      const m = url.pathname.match(/^\/room\/([^/]+)$/);
+      const code = m ? decodeURIComponent(m[1]) : "";
+      if (!ROOM_CODE_RE.test(code)) return new Response("a room code is needed: /room/<CODE>", { status: 400 });
+      return env.ROOM.get(env.ROOM.idFromName(code)).fetch(request);
+    }
+
+    try {
+      return await handleHttp(request, env);
+    } catch (err) {
+      const headers = new Headers();
+      const origin = request.headers.get("origin");
+      if (origin && ALLOWED_ORIGIN_RE.test(origin)) headers.set("access-control-allow-origin", origin);
+      if (err instanceof HttpError) return json(err.status, { error: err.message, problems: err.problems }, headers);
+      if (err instanceof PackStoreError) return json(err.status, { error: err.message, problems: err.problems }, headers);
+      console.log(`[relay] ${request.method} ${url.pathname} failed: ${err instanceof Error ? err.message : String(err)}`);
+      return json(500, { error: "Internal error" }, headers);
+    }
+  },
+} satisfies ExportedHandler<Env>;
+

@@ -1,0 +1,23 @@
+{
+  "name": "@realia/relay-cf",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The Realia relay on Cloudflare: a Worker, a Durable Object per room, lessons and reports in R2.",
+  "scripts": {
+    "gen": "node scripts/gen-packs.mjs",
+    "dev": "wrangler dev --port 8787",
+    "typecheck": "node scripts/gen-packs.mjs && tsc --noEmit -p tsconfig.json",
+    "deploy": "wrangler deploy",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "dependencies": {
+    "@realia/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "typescript": "^5.8.2",
+    "wrangler": "^3.114.0",
+    "ws": "^8.18.0"
+  }
+}
