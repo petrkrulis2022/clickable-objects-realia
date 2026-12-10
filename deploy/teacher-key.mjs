@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Upload keys for pilot teachers: one per teacher, each revocable on its own. Your master key stays yours.
 //
-//   node deploy/teacher-key.mjs create <name>     issue a key to <name>; it is shown once, here
+//   node deploy/teacher-key.mjs create <name>     issue a key to <name>; it is shown once, here, to paste in
+//                                                  with them during the setup call (never sent)
 //   node deploy/teacher-key.mjs list              names and dates of the keys issued (never the keys)
 //   node deploy/teacher-key.mjs revoke <name>     revoke <name>'s key; nobody else is affected
 //
@@ -45,8 +46,8 @@ async function call(method, path, body) {
 
 if (command === "create" && name) {
   const { key } = await call("POST", "/admin/keys", { name });
-  console.log(`A key for ${name}. It is shown only now; give it to them privately:\n\n  ${key}\n`);
-  console.log("They paste it in the VennMeet popup: Advanced → Upload key → Save.");
+  console.log(`A key for ${name}. It is shown only now. Don't send it: paste it in with them on the setup call.\n\n  ${key}\n`);
+  console.log("In their VennMeet popup: Advanced → Upload key → Save.");
 } else if (command === "list") {
   const { keys } = await call("GET", "/admin/keys");
   if (!keys.length) console.log("No teacher keys issued.");

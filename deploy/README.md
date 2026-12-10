@@ -67,14 +67,16 @@ Saving your own lessons from the extension: the extension's popup, **Advanced**,
 without touching anyone else (the relay keeps only each key's fingerprint and the name you gave it):
 
 ```bash
-npm run teacher-key -- create jana.novakova     # shown once: send it to her privately
+npm run teacher-key -- create jana.novakova     # shown once: paste it in with her on the setup call
 npm run teacher-key -- list                     # names and dates, never keys
 npm run teacher-key -- revoke jana.novakova     # her saved lessons stay; she can't save new ones
 ```
 
-The command reads your master key from `~/.config/vennmeet/relay-upload-key` (or `$VENNMEET_MASTER_KEY`). A
-teacher pastes their key in the popup: **Advanced** → **Upload key** → **Save**. To replace a key, revoke it and
-create a new one.
+The command reads your master key from `~/.config/vennmeet/relay-upload-key` (or `$VENNMEET_MASTER_KEY`).
+
+**Don't send a teacher their key.** Paste it in with them during the pilot's setup call: their VennMeet popup,
+**Advanced** → **Upload key** → **Save**. Thirty seconds on a call, and they never meet the Advanced menu on their
+own. To replace a key, revoke it and create a new one.
 
 | Setting | Kind | Default | Meaning |
 |---|---|---|---|
