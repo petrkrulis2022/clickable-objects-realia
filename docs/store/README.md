@@ -36,7 +36,7 @@ The package asks for exactly two things, and the build fails if that changes (`s
 | Data usage | `privacy-practices.md`: a recommendation for each box, with the reason. **Your decision.** |
 | Privacy policy URL | https://vennmeet.dev/privacy |
 | Homepage URL | https://vennmeet.dev |
-| Support URL or email | the contact address, still a placeholder (`contact@placeholder.com`) |
+| Support URL or email | contact@vennmeet.dev |
 
 ## Icons
 
@@ -50,9 +50,8 @@ The 128 has the store's 16 px of transparent padding; the toolbar sizes fill the
 
 - The two Web Store addresses on the site (`site/guide.js`) are one placeholder, `STORE`, until you have the
   listing's URL.
-- The lesson maker's "draft from materials" (the Lessons page) talks to a lesson service on the teacher's own
-  computer (`localhost:8790`). Nobody who installs from the store has that service, so that one button will not
-  work for them. Saving a lesson also needs the relay's upload key, which only you have. Built-in lessons work
-  for everyone.
-- Lesson reports still say, under "Who talked", that recording and transcription ship "with the next build".
-  The privacy policy says nothing of a call is recorded. Decide which is true before you submit.
+- The store build (`npm run build` and `npm run package`) leaves out everything that needs the lesson service
+  on a teacher's own computer: drafting lessons and decks from materials with AI, voice notes, word recordings.
+  A development build with them is `VENNMEET_LOCAL_SERVICES=1 npm run build`. The Lessons page keeps the paste
+  door and opening a lesson file, which need no service; saving the result needs the relay's upload key, and
+  the page says so up front when none is set. Built-in lessons need nothing.
