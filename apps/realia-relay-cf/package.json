@@ -3,16 +3,18 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "The Realia relay on Cloudflare: a Worker, a Durable Object per room, lessons and reports in R2.",
+  "description": "The VennMeet relay on Cloudflare: a Worker, a Durable Object per Realia lesson room and per VennMeet shared layer, lessons and reports in R2.",
   "scripts": {
     "gen": "node scripts/gen-packs.mjs",
     "dev": "wrangler dev --port 8787",
     "typecheck": "node scripts/gen-packs.mjs && tsc --noEmit -p tsconfig.json",
     "deploy": "wrangler deploy",
-    "test:e2e": "node test/e2e.mjs"
+    "test:e2e": "node test/e2e.mjs",
+    "test:e2e-shared": "node test/e2e-shared.mjs"
   },
   "dependencies": {
-    "@realia/shared": "workspace:*"
+    "@realia/shared": "workspace:*",
+    "@vennmeet/shared": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",

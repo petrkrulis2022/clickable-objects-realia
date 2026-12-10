@@ -39,7 +39,38 @@ other.result.startsWith("refused") ? ok(`a socket from another website is ${othe
 
 // 4. Saving lessons is not open to the internet.
 const save = await fetch(`${base}/packs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pack: { id: "verify" } }) }).then((r) => r.status).catch(() => 0);
-save === 401 ? ok("saving a lesson without the upload key is refused (401)") : warn(`saving a lesson without a key answered ${save}: set UPLOAD_KEY, or anyone can write lessons to this relay`);
+if (save === 401) ok("saving a lesson without the upload key is refused (401)");
+else if (save === 503) warn("saving lessons is switched off: no upload key is set yet (npx wrangler secret put UPLOAD_KEY)");
+else bad(`saving a lesson without a key answered ${save}: anyone could write lessons to this relay`);
+
+// 5. VennMeet shared layers: proposed from one call page, joined from another with the code.
+function shared(path, origin, first) {
+  return new Promise((resolve) => {
+    const ws = new WebSocket(`${wsBase}${path}`, { origin });
+    const done = (r) => resolve({ ...r, ws });
+    const t = setTimeout(() => done({ result: "timeout" }), 8000);
+    ws.on("unexpected-response", (_q, res) => { clearTimeout(t); done({ result: `refused (HTTP ${res.statusCode})` }); });
+    ws.on("error", (e) => { clearTimeout(t); done({ result: `error: ${e.message}` }); });
+    ws.on("close", (code) => { clearTimeout(t); done({ result: `closed (${code})` }); });
+    ws.on("open", () => ws.send(JSON.stringify(first)));
+    ws.on("message", (raw) => { const m = JSON.parse(raw.toString()); if (m.type === "room") { clearTimeout(t); done({ result: "room", room: m.room }); } });
+  });
+}
+const proposed = await shared("/shared/new", "https://meet.google.com", { type: "propose", name: "Check A" });
+if (proposed.result !== "room") bad(`proposing a shared layer from Meet: ${proposed.result}`);
+else {
+  const joined = await shared(`/shared/${proposed.room.code}`, "https://teams.microsoft.com", { type: "join", code: proposed.room.code, name: "Check B" });
+  joined.result === "room" && joined.room.present.length === 2
+    ? ok(`a shared layer proposed from Meet (code ${proposed.room.code}) is joined from Teams`)
+    : bad(`joining the shared layer from Teams: ${joined.result}`);
+  joined.ws.terminate();
+}
+proposed.ws.terminate();
+
+// 6. ...and not from any other web page.
+const sharedOther = await shared("/shared/new", "https://example.com", { type: "propose", name: "x" });
+sharedOther.result.startsWith("refused") ? ok(`a shared layer from another website is ${sharedOther.result}`) : bad(`a shared layer from another website was not refused: ${sharedOther.result}`);
+sharedOther.ws.terminate();
 
 console.log(failures ? `\n${failures} problem(s).` : "\nRelay checks passed.");
 process.exit(failures ? 1 : 0);

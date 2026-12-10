@@ -5,7 +5,7 @@ Everything runs on one Cloudflare account, as two Workers deployed with wrangler
 | Address | What it is | On Cloudflare | Config |
 |---|---|---|---|
 | **https://vennmeet.dev** (www redirects here) | the website and the install guides | a Worker serving `site/` as static assets | `deploy/site/wrangler.toml` |
-| **https://relay.vennmeet.dev** | the lesson relay the extension connects to | a Worker, one Durable Object per lesson room, R2 for saved lessons, audio and reports | `apps/realia-relay-cf/wrangler.toml` |
+| **https://relay.vennmeet.dev** | the relay both extensions connect to: Realia lesson rooms and VennMeet shared layers | a Worker, one Durable Object per lesson room and per shared layer, R2 for saved lessons, audio and reports | `apps/realia-relay-cf/wrangler.toml` |
 
 Do the relay first: a teacher who installs the extension and cannot connect has nothing.
 
@@ -46,8 +46,17 @@ openssl rand -base64 24                 # make an upload key; keep it, it is how
 npx wrangler secret put UPLOAD_KEY      # paste it when asked
 ```
 
-The deploy creates `relay.vennmeet.dev` with its certificate, the room objects and their storage, and the link to
-the bucket. Until the upload key is set, saving lessons is switched off (the relay answers 503); lessons play.
+The deploy creates `relay.vennmeet.dev` with its certificate, the room objects, and the link to the bucket. Until
+the upload key is set, saving lessons is switched off (the relay answers 503); lessons play.
+
+The same relay serves both extensions:
+
+- **Realia lesson rooms**, at `/room/<CODE>`, from Meet. Lessons and reports are kept in R2.
+- **VennMeet shared layers**, at `/shared/new` (propose; the relay picks the six-character code) and
+  `/shared/<CODE>` (join or rejoin), from Meet, Zoom (web) and Teams. A shared layer lives only in memory, exists
+  only while someone is connected, and is gone when the last person leaves. Nothing is written to storage and
+  nothing about the cards is logged. The VennMeet extension opens no connection at all until someone proposes
+  or joins a shared layer.
 
 Saving your own lessons from the extension: the extension's popup, **Advanced**, paste the upload key.
 
@@ -55,13 +64,14 @@ Saving your own lessons from the extension: the extension's popup, **Advanced**,
 |---|---|---|---|
 | `UPLOAD_KEY` | secret | none, so saving is off | needed to save a lesson |
 | `ALLOWED_ORIGINS` | variable | `https://meet.google.com` | only a page from here may open a lesson room |
+| `SHARED_ALLOWED_ORIGINS` | variable | Meet, `app.zoom.us`, `teams.microsoft.com`, `teams.live.com` | only a page from here may open a shared layer |
 | `PUBLIC_URL` | variable | `https://relay.vennmeet.dev` | used in the report links the relay writes to its log |
 
-A room holds at most the teacher and one student; a third connection is turned away. Messages over 64 KB close the
-connection.
+A lesson room holds at most the teacher and one student; a shared layer at most eight connections. A third person in
+a lesson, or a ninth in a shared layer, is turned away. Messages over 64 KB close the connection.
 
-**Deploy outside lesson times.** A deploy restarts the room objects, so a lesson that is running at that moment is
-cut off and has to start again.
+**Deploy outside lesson and meeting times.** A deploy restarts the room objects, so a lesson or a shared layer that
+is open at that moment is cut off and has to start again.
 
 **Check it from outside:**
 
@@ -69,11 +79,12 @@ cut off and has to start again.
 npm run verify:relay
 ```
 
-It checks the certificate and `/health`, that a connection from Meet joins a room, that a connection from any other
-website is refused, and that saving a lesson without the key is refused.
+It checks the certificate and `/health`, that a connection from Meet joins a lesson room, that a connection from any
+other website is refused, that saving a lesson without the key is refused, and that a shared layer proposed from Meet
+can be joined from Teams but not opened from any other website.
 
-`apps/realia-relay` (the Node version) stays for local development only. The extension's default address is the
-Cloudflare one.
+`apps/realia-relay` and `apps/vennmeet-relay` (the Node versions) stay for local development only. Both extensions
+default to `https://relay.vennmeet.dev`; each popup's **Advanced** section can point at another relay.
 
 ## 2. The site: vennmeet.dev
 
@@ -111,11 +122,12 @@ From Cloudflare's pricing pages, December 2026:
 | | Free plan | Workers Paid ($5 a month minimum) |
 |---|---|---|
 | Worker requests | 100,000 a day, shared by both Workers | far more, then billed per use |
-| Lesson rooms (Durable Object time) | 13,000 GB-s a day: about 34 fifty-minute lessons | 400,000 GB-s a month: about 1,000 fifty-minute lessons, then $12.50 per million GB-s |
+| Lesson rooms and shared layers (Durable Object time) | 13,000 GB-s a day: about 34 fifty-minute lessons | 400,000 GB-s a month: about 1,000 fifty-minute lessons, then $12.50 per million GB-s |
 | Storage (R2) | 10 GB, 1 million writes and 10 million reads a month | the same, then billed per use |
 
-- **Lesson rooms.** A room stays in memory while anyone is connected, and that time is what counts: one
-  fifty-minute lesson is about 375 GB-s, however many messages it sends.
+- **Rooms.** A lesson room or a shared layer stays in memory while anyone is connected, and that time is what
+  counts: a fifty-minute lesson is about 375 GB-s, a one-hour meeting with a shared layer about 450 GB-s, however
+  many messages they send. A meeting without a shared layer costs nothing.
 - **Every site request counts as a Worker request.** The Worker runs first so that the redirects and headers
   apply everywhere. One page view is roughly 5 to 10 requests.
 - **On the free plan, running out means errors, not a bill.** Lessons fail to connect, or the site answers
@@ -146,8 +158,7 @@ Move the account to Workers Paid before the first real pilot lesson.
   relay should honour it.
 - **Rate limits.** Rooms are capped at two people and messages at 64 KB, but there is no per-address limit. If the
   relay is abused, add a rate-limiting rule for `relay.vennmeet.dev` in the zone's Security settings.
-- **Three other services still run only on a local machine.** Until each is moved, its feature works only where
+- **Two other services still run only on a local machine.** Until each is moved, its feature works only where
   it runs:
-  - the VennMeet shared layer: `apps/vennmeet-relay`, `ws://localhost:8788`. The private layer doesn't need it;
   - the lesson-draft service: `apps/meeting-assist`, `localhost:8790`. It holds the AI key;
   - ScreenView practice: `apps/screenview-practice`, `localhost:8789`. ScreenView isn't built yet.

@@ -1,13 +1,18 @@
+import { CODE_RE as SHARED_CODE_RE, newCode as newSharedCode } from "../../vennmeet-relay/src/rooms";
 import type { Env } from "./env";
 import { createPackStore, PackStoreError } from "./packStore";
+import { PROPOSE_HEADER } from "./sharedRoom";
 
 export { RoomDO } from "./room";
+export { SharedRoomDO } from "./sharedRoom";
 
 // The relay's front door on Cloudflare. A socket is routed to its room's Durable Object; everything else is
 // the same small HTTP API as the Node relay (apps/realia-relay/src/relay.ts), with lessons and reports in R2.
 //
 //   GET  /health                        ok
-//   GET  /room/<CODE>     (WebSocket)    join a lesson room — from Meet only
+//   GET  /room/<CODE>     (WebSocket)    join a Realia lesson room — from Meet only
+//   GET  /shared/new      (WebSocket)    propose a VennMeet shared layer; the relay picks the code
+//   GET  /shared/<CODE>   (WebSocket)    join (or rejoin) a VennMeet shared layer — from Meet, Zoom or Teams
 //   GET  /packs                         ids and titles, for choosing a lesson
 //   POST /packs                         save a lesson (needs the upload key, if one is set)
 //   GET  /packs/<id>/audio/<file>       a generated word recording
@@ -41,8 +46,35 @@ function sameSecret(given: string | null, expected: string): boolean {
   return diff === 0;
 }
 
+function originList(value: string): Set<string> {
+  return new Set(value.split(",").map((o) => o.trim()).filter(Boolean));
+}
+
 function allowedSocketOrigins(env: Env): Set<string> {
-  return new Set((env.ALLOWED_ORIGINS ?? "https://meet.google.com").split(",").map((o) => o.trim()).filter(Boolean));
+  return originList(env.ALLOWED_ORIGINS ?? "https://meet.google.com");
+}
+
+/** The four call pages VennMeet's extension runs on (apps/vennmeet/public/manifest.json). */
+const SHARED_DEFAULT_ORIGINS = "https://meet.google.com,https://app.zoom.us,https://teams.microsoft.com,https://teams.live.com";
+
+/** A VennMeet shared layer: /shared/new creates one under a fresh code, /shared/<CODE> joins one. */
+function openShared(request: Request, env: Env, which: string): Response | Promise<Response> {
+  const origin = request.headers.get("origin");
+  if (origin && !originList(env.SHARED_ALLOWED_ORIGINS ?? SHARED_DEFAULT_ORIGINS).has(origin)) {
+    return new Response("origin not allowed", { status: 401 });
+  }
+  const headers = new Headers(request.headers);
+  headers.delete(PROPOSE_HEADER); // only this Worker may say "this one may create a room"
+  let code: string;
+  if (which === "new") {
+    code = newSharedCode();
+    headers.set(PROPOSE_HEADER, "1");
+  } else {
+    code = decodeURIComponent(which);
+    if (!SHARED_CODE_RE.test(code)) return new Response("a six-character code is needed: /shared/<CODE>", { status: 400 });
+  }
+  const forward = new Request(`https://shared.internal/shared/${code}`, { method: "GET", headers });
+  return env.SHARED.get(env.SHARED.idFromName(code)).fetch(forward);
 }
 
 async function latestSeed(env: Env, packId: string): Promise<string | null> {
@@ -160,6 +192,8 @@ export default {
     const url = new URL(request.url);
 
     if ((request.headers.get("upgrade") ?? "").toLowerCase() === "websocket") {
+      const shared = url.pathname.match(/^\/shared\/([^/]+)$/);
+      if (shared) return openShared(request, env, shared[1]);
       // Only a browser page sends an Origin; if there is one it must be on the list (Meet). Other clients are not pages.
       const origin = request.headers.get("origin");
       if (origin && !allowedSocketOrigins(env).has(origin)) return new Response("origin not allowed", { status: 401 });

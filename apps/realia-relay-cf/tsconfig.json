@@ -11,5 +11,5 @@
     "resolveJsonModule": true,
     "esModuleInterop": true
   },
-  "include": ["src", "../realia-relay/src/rooms.ts", "../realia-relay/src/report.ts"]
+  "include": ["src", "../realia-relay/src/rooms.ts", "../realia-relay/src/report.ts", "../vennmeet-relay/src/rooms.ts"]
 }
