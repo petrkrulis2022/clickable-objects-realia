@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VennMeet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var l = null, h = location.hash.slice(1);
+    if (h === "cs" || h === "en") l = h;
+    if (!l) { try { l = localStorage.getItem("vm-lang"); } catch (e) {} }
+    if (l !== "cs" && l !== "en") { var n = (navigator.language || "").toLowerCase(); l = (n.indexOf("cs") === 0 || n.indexOf("sk") === 0) ? "cs" : "en"; }
+    document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  })();
+</script>
+<link rel="stylesheet" href="../guide.css">
+</head>
+<body>
+<div class="banner" id="placeholder-banner">NOT READY TO SEND: the Chrome Web Store link is still a placeholder. Put the real listing address in guide.js (STORE), and this bar disappears.</div>
+<div class="wrap">
+<header class="g">
+  <a class="brand" href="../" aria-label="VennMeet"><svg viewBox="0 0 100 100" role="presentation" focusable="false"><defs><clipPath id="vc"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath></defs><g clip-path="url(#vc)"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8"/></g><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></svg>VennMeet</a>
+  <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-l="cs">CS</button><button type="button" data-l="en">EN</button></div>
+</header>
+
+<main>
+<h1><span class="cs">Soukromí</span><span class="en">Privacy</span></h1>
+<p class="lead"><span class="cs">VennMeet je rozšíření Chromu pro Google Meet. Tady je přesně, co odchází z vašeho počítače, kam, jak dlouho to zůstává, a co nikdy. Poslední změna: 10. prosince 2026.</span><span class="en">VennMeet is a Chrome extension for Google Meet. This page says exactly what leaves your computer, where it goes, how long it stays, and what never does. Last updated: 10 December 2026.</span></p>
+
+<h2><span class="cs">Jen ve vašem počítači</span><span class="en">On your computer only</span></h2>
+<ul>
+  <li><span class="cs">Vaše poznámky (balíčky karet), nastavení, vybraná lekce a kód místnosti, ve které jste, jsou v úložišti Chromu ve vašem počítači. Nám se neposílají.</span><span class="en">Your notes (decks), your settings, the lesson you chose and the code of the room you are in are kept in Chrome's storage on your computer. They are not sent to us.</span></li>
+  <li><span class="cs">Nácvik pohovoru „Just my notes“ nemá místnost ani server: nic neopustí váš počítač.</span><span class="en">Interview practice with “Just my notes” has no room and no server: nothing leaves your computer.</span></li>
+  <li><span class="cs">Dokud nevytvoříte místnost nebo se do ní nepřipojíte, VennMeet neotevře žádné spojení.</span><span class="en">Until you create or join a room, VennMeet opens no connection at all.</span></li>
+</ul>
+
+<h2><span class="cs">Co prochází relayem</span><span class="en">What passes through the relay</span></h2>
+<p><span class="cs">Když místnost vytvoříte nebo se do ní připojíte, prohlížeč se spojí s relayem VennMeet (relay.vennmeet.dev), který předává obsah místnosti mezi dvěma lidmi.</span><span class="en">When you create or join a room, your browser connects to the VennMeet relay (relay.vennmeet.dev), which passes the room's content between the two people.</span></p>
+<ul>
+  <li><span class="cs"><b>Schůzka nebo pohovor (sdílená vrstva):</b> karty, které na ni dáte, a jméno, které ukazujete druhé straně. Relay je drží v paměti, dokud je místnost otevřená, a když odejde poslední člověk, zmizí. Nikdy se neukládají ani nezapisují do logu.</span><span class="en"><b>A meeting or interview room (the shared layer):</b> the cards you put on it, and the name you show the other side. The relay holds them in memory while the room is open; they are gone when the last person leaves. They are never stored and never logged.</span></li>
+  <li><span class="cs"><b>Lekce:</b> tahy na společné scéně (co kam student přetáhne, které karty odkryje, tlačítko „?“) a kontrola lektora. Relay je drží v paměti, dokud lekce trvá. Když skončí, vznikne z nich zpráva z hodiny, která se uloží (níže).</span><span class="en"><b>A lesson:</b> the moves on the shared stage (what the student drags where, which cards they reveal, the “?” button) and the teacher's checks. The relay holds them in memory during the lesson. When it ends, a lesson report is made from them and stored (below).</span></li>
+</ul>
+
+<h2><span class="cs">Co relay ukládá a jak dlouho</span><span class="en">What the relay stores, and for how long</span></h2>
+<p><span class="cs">Ukládá se v Cloudflare R2, v oblasti východní Evropy.</span><span class="en">It is stored in Cloudflare R2, in Cloudflare's Eastern Europe region.</span></p>
+<table class="priv">
+<tr><th></th><th><span class="cs">Obsah</span><span class="en">What it contains</span></th><th><span class="cs">Jak dlouho</span><span class="en">How long</span></th></tr>
+<tr><th><span class="cs">Zprávy z hodin</span><span class="en">Lesson reports</span></th><td><span class="cs">Ke každé lekci: kód místnosti, datum, délka, které odpovědi byly špatně a kam, která slova potřebovala víc než zvuk, čas do prvního pokusu; a krátké shrnutí pro přípravu další hodiny. Bez jmen: lidé jsou „učitel“ a „student“.</span><span class="en">For each lesson: the room code, the date, how long it took, which answers went wrong and where, which words needed more than the audio, the time to the first attempt; and a short summary used to prepare the next lesson. No names: the people are “teacher” and “student”.</span></td><td><span class="cs">Dokud se nesmažou. Automatické mazání zatím není.</span><span class="en">Until deleted. There is no automatic deletion yet.</span></td></tr>
+<tr><th><span class="cs">Lekce, které si lektor uloží</span><span class="en">Lessons a teacher saves</span></th><td><span class="cs">Lekce: slova, věty a odpovědi, její plán, a krátké nahrávky výslovnosti slov (mp3), vytvořené při přípravě lekce.</span><span class="en">The lesson: its words, sentences and answers, its plan, and short recordings of how its words sound (mp3), made when the lesson was prepared.</span></td><td><span class="cs">Dokud se nesmažou.</span><span class="en">Until deleted.</span></td></tr>
+<tr><th><span class="cs">Klíče odkazů</span><span class="en">Link keys</span></th><td><span class="cs">Náhodný klíč ke každé uložené lekci, díky kterému je její adresa soukromá.</span><span class="en">A random key for each saved lesson, which keeps its address private.</span></td><td><span class="cs">Stejně dlouho jako lekce.</span><span class="en">As long as the lesson.</span></td></tr>
+</table>
+<p style="margin-top:12px"><span class="cs">A log, který Cloudflare uchovává nejvýš 7 dní: adresy zpráv z hodin (obsahují kód místnosti) a chybová hlášení, která mohou zmínit lekci nebo kód místnosti. Žádné IP adresy, žádný text karet, nic z toho, co kdo v místnosti řekl nebo udělal.</span><span class="en">And a log, which Cloudflare keeps for at most 7 days: the addresses of lesson reports (which contain the room code) and error messages, which may name a lesson or a room code. No IP addresses, no card text, nothing anyone said or did in a room.</span></p>
+
+<h2><span class="cs">Co relay nikdy nedostane ani neuloží</span><span class="en">What the relay never receives or stores</span></h2>
+<ul>
+  <li><span class="cs">Žádný zvuk, obraz ani obsah obrazovky z vašich hovorů. (Nahrávky slov v uložené lekci vznikají při přípravě lekce, ne z hovoru.)</span><span class="en">No audio, video or screen content from your calls. (The word recordings in a saved lesson are made when the lesson is prepared, not recorded from a call.)</span></li>
+  <li><span class="cs">Žádné přepisy hovorů.</span><span class="en">No transcripts of calls.</span></li>
+  <li><span class="cs">Nic ze stránky Meetu: ani chat, ani účastníky, ani hovor samotný.</span><span class="en">Nothing from the Meet page: not the chat, not the participants, not the call itself.</span></li>
+  <li><span class="cs">Žádný účet, e-mail ani heslo. (Jediný klíč: lektor, který ukládá lekce, zadá klíč pro nahrávání; relay ho jen ověří.)</span><span class="en">No account, email address or password. (The one key: a teacher who saves lessons enters an upload key, which the relay only checks.)</span></li>
+</ul>
+
+<h2><span class="cs">Kdo s tím pracuje</span><span class="en">Who handles it</span></h2>
+<p><span class="cs">Relay běží na Cloudflare (Workers, Durable Objects, R2). Cloudflare jako náš hosting přenáší každé spojení, a proto nutně vidí údaje o spojení, například vaši IP adresu; viz zásady ochrany soukromí Cloudflare. Nic z toho neprodáváme ani nesdílíme a používáme to jen k provozu místností a zpráv z hodin.</span><span class="en">The relay runs on Cloudflare (Workers, Durable Objects, R2). As our host, Cloudflare carries every connection, so it necessarily sees connection details such as your IP address; see Cloudflare's privacy policy. We don't sell or share any of this, and use it only to run the rooms and the lesson reports.</span></p>
+
+<h2><span class="cs">Smazání</span><span class="en">Deletion</span></h2>
+<p><span class="cs">Chcete-li smazat zprávu z hodiny nebo uloženou lekci, napište na contact@placeholder.com a uveďte kód místnosti nebo název lekce.</span><span class="en">To have a lesson report or a saved lesson deleted, write to contact@placeholder.com with the room code or the lesson's name.</span></p>
+</main>
+
+<footer class="g">VennMeet · <a href="../privacy/"><span class="cs">Soukromí</span><span class="en">Privacy</span></a></footer>
+</div>
+<script src="../guide.js"></script>
+</body>
+</html>

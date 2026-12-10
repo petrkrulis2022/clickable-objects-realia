@@ -1,13 +1,11 @@
 {
-  // The links to the Chrome Web Store. Replace the two placeholders with the real listing addresses; the red banner then disappears by itself.
-  const STORE = {
-    shared: "https://chromewebstore.google.com/detail/PLACEHOLDER-shared-layer-listing",
-    plan: "https://chromewebstore.google.com/detail/PLACEHOLDER-plan-panel-listing",
-  };
+  // The VennMeet listing in the Chrome Web Store: one extension, one address. Replace the placeholder with the
+  // listing's URL; the red "not ready to send" banner then disappears by itself.
+  const STORE = "https://chromewebstore.google.com/detail/PLACEHOLDER-vennmeet-listing";
   const STUDENT_URL = "https://vennmeet.dev/join";
   const root = document.documentElement;
 
-  document.querySelectorAll("[data-store]").forEach((a) => { a.href = STORE[a.dataset.store] || "#"; a.target = "_blank"; a.rel = "noopener"; });
+  document.querySelectorAll("[data-store]").forEach((a) => { a.href = STORE; a.target = "_blank"; a.rel = "noopener"; });
   const used = [...document.querySelectorAll("[data-store]")].some((a) => a.href.includes("PLACEHOLDER"));
   document.getElementById("placeholder-banner")?.classList.toggle("on", used);
 

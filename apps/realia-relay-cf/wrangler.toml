@@ -39,7 +39,12 @@ PUBLIC_URL = "https://relay.vennmeet.dev"
 #                                                 (VennMeet shared layers; this is the default)
 # UPLOAD_KEY is a secret, not a variable:  npx wrangler secret put UPLOAD_KEY
 
-# Workers Logs: the relay's own log lines (including "report ready: <link>" after each lesson) are kept for a
-# few days and searchable in the dashboard, under the Worker's Observability tab.
+# Workers Logs: only the relay's own log lines (the "report ready: <link>" after each lesson, and error messages)
+# are kept, for a few days, searchable in the dashboard under the Worker's Observability tab. Invocation logs are
+# off: they would record every request's headers, which hold IP addresses and the upload key. The privacy page
+# (site/privacy) describes exactly this; change both together.
 [observability]
 enabled = true
+
+[observability.logs]
+invocation_logs = false

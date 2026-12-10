@@ -149,7 +149,7 @@ footer .brand svg{width:24px;height:24px}
   <defs>
     <clipPath id="vclip"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath>
     <symbol id="m-realia" viewBox="0 0 120 100"><rect x="12" y="8" width="36" height="84" rx="18" fill="none" stroke="currentColor" stroke-width="8"/><rect x="72" y="8" width="36" height="84" rx="18" fill="none" stroke="currentColor" stroke-width="8"/><rect x="30" y="35" width="60" height="30" rx="15" fill="#2f62e8"/></symbol>
-    <symbol id="m-venn" viewBox="0 0 100 100"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8" clip-path="url(#vclip)"/><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></symbol>
+    <symbol id="m-venn" viewBox="0 0 100 100"><g clip-path="url(#vclip)"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8"/></g><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></symbol>
     <symbol id="m-sv" viewBox="0 0 112 100"><rect x="10" y="8" width="40" height="84" rx="20" fill="#2f62e8"/><rect x="66" y="12" width="36" height="76" rx="18" fill="none" stroke="currentColor" stroke-width="8"/></symbol>
   </defs>
 </svg>
@@ -536,7 +536,7 @@ footer .brand svg{width:24px;height:24px}
         <div class="pmark"><svg role="presentation" focusable="false"><use href="#m-sv"/></svg><b><span class="cs">Pohovory</span><span class="en">Interviews</span></b></div>
         <h1 class="cs">Nácvik i ostrý pohovor.</h1><h1 class="en">Practice, and the day itself.</h1>
         <div class="soon"><span class="cs">Zatím nevytvořeno. Tohle popisuje, co plánujeme; zatím si z toho nemůžete nic vyzkoušet.</span><span class="en">Not built yet. This describes what we plan; there is nothing to try yet.</span></div>
-        <p class="lead cs" style="margin-top:16px">Většina lidí si to nacvičuje: vlastní příběhy pod kamerou, které jsou s každým nácvikem kratší, až je nepotřebujete. Trénujete ve skutečném hovoru v Google Meet, s koučem, učitelem nebo kolegou, který hraje tazatele.</p><p class="lead en" style="margin-top:16px">Most people use it to rehearse: your own stories under the webcam, getting shorter each session until you don't need them. You practise in a real Google Meet call, with a coach, a teacher or a colleague playing the interviewer.</p>
+        <p class="lead cs" style="margin-top:16px">Většina lidí si to nacvičuje: vlastní příběhy pod kamerou, které jsou s každým nácvikem kratší, až je nepotřebujete.</p><p class="lead en" style="margin-top:16px">Most people use it to rehearse: your own stories under the webcam, getting shorter each session until you don't need them.</p>
         <div class="row"><a class="btn" data-book href="https://example.com/BOOKING-LINK-PLACEHOLDER" target="_blank" rel="noopener"><span class="cs">Domluvit 20minutový hovor</span><span class="en">Book a 20-minute call</span></a></div>
       </div>
       <div class="panel">
@@ -553,16 +553,10 @@ footer .brand svg{width:24px;height:24px}
   </section>
 
   <section class="band" id="the-day">
-    <div class="in grid2" style="margin-top:0">
-      <div>
-        <h2 class="cs">Na ostrém pohovoru</h2><h2 class="en">On the day itself</h2>
-        <p class="lead cs" style="margin-top:14px">Ani na ostrém pohovoru není co skrývat. Jsou to poznámky, které jste napsali vy, o vlastní zkušenosti – stejné, jaké byste měli na papíře vedle klávesnice. Rozdíl je jen v tom, že leží pod kamerou, takže se díváte na člověka, který s vámi mluví, a ne dolů na stůl.</p><p class="lead en" style="margin-top:14px">There's also nothing to hide on the day. These are notes you wrote, about your own experience – the same ones you'd have on paper beside your keyboard. The difference is that they sit under the camera, so you're looking at the person interviewing you instead of down at your desk.</p>
-        <p class="cs" style="margin-top:14px;font-weight:600">Funguje to jako teleprompter: drží slova, která jste napsali vy, abyste se při mluvení mohli dívat na člověka na druhé straně.</p><p class="en" style="margin-top:14px;font-weight:600">Think of a teleprompter: it holds words you wrote, so you can look at the person while you say them.</p>
-      </div>
-      <div>
-        <div class="tile" style="margin-top:18px"><h3 class="cs">Jen vaše slova</h3><h3 class="en">Only your words</h3><p class="muted cs" style="margin-top:6px">Během pohovoru neběží žádná AI. Nic neposlouchá, nic se negeneruje, nic nenapovídá. Každé slovo na vaší obrazovce jste napsali vy, ještě před hovorem.</p><p class="muted en" style="margin-top:6px">No AI runs during an interview. Nothing listens, nothing is generated, nothing is suggested. Every word on your screen was typed by you, before the call started.</p></div>
-        <div class="tile" style="margin-top:18px"><h3 class="cs">Pravidla zaměstnavatele</h3><h3 class="en">The employer's rules</h3><p class="muted cs" style="margin-top:6px">Pokud zaměstnavatel stanoví pro svůj test nebo pohovor pravidla, dodržujte je.</p><p class="muted en" style="margin-top:6px">If an employer sets rules for their assessment, follow them.</p></div>
-      </div>
+    <div class="in" style="max-width:760px">
+      <p class="lead cs">Ani na ostrém pohovoru není co skrývat. Jsou to poznámky, které jste napsali vy, o vlastní zkušenosti – stejné, jaké byste měli na papíře vedle klávesnice. Rozdíl je jen v tom, že leží pod kamerou, takže se díváte na člověka, který s vámi mluví, a ne dolů na stůl.</p><p class="lead en">There's also nothing to hide on the day. These are notes you wrote, about your own experience – the same ones you'd have on paper beside your keyboard. The difference is that they sit under the camera, so you're looking at the person interviewing you instead of down at your desk.</p>
+      <p class="lead cs" style="margin-top:14px">Během pohovoru neběží žádná AI. Nic neposlouchá, nic se negeneruje, nic nenapovídá. Každé slovo na vaší obrazovce jste napsali vy, ještě před hovorem.</p><p class="lead en" style="margin-top:14px">No AI runs during an interview. Nothing listens, nothing is generated, nothing is suggested. Every word on your screen was typed by you, before the call started.</p>
+      <p class="lead cs" style="margin-top:14px;font-weight:600">Pokud zaměstnavatel stanoví pro své hodnocení pravidla, dodržujte je.</p><p class="lead en" style="margin-top:14px;font-weight:600">If an employer sets rules for their assessment, follow them.</p>
     </div>
   </section>
 
@@ -608,6 +602,7 @@ footer .brand svg{width:24px;height:24px}
     <a class="brand" href="#"><svg role="presentation" focusable="false"><use href="#m-venn"/></svg><span>VennMeet</span></a>
     <span>© 2026 VennMeet</span>
     <a class="lnk" href="install/"><span class="cs">Návod k instalaci</span><span class="en">Install guide</span></a>
+    <a class="lnk" href="privacy/"><span class="cs">Soukromí</span><span class="en">Privacy</span></a>
     <span class="cs">Google Meet a Chrome jsou ochranné známky společnosti Google LLC.</span>
     <span class="en">Google Meet and Chrome are trademarks of Google LLC.</span>
   </div>

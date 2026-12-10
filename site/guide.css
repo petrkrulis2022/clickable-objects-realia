@@ -56,3 +56,7 @@ figure.shot figcaption{font-size:15px;color:var(--soft);margin-top:8px}
 .dot.pr{background:#e5b45a}.dot.sh{background:#2f62e8}
 @media (max-width:600px){.three{grid-template-columns:minmax(0,1fr)}.step{padding-left:48px}}
 footer.g{margin:56px 0 40px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+table.priv { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+table.priv th, table.priv td { text-align: left; vertical-align: top; padding: 10px 8px; border-top: 1px solid var(--line, #d9d5cc); }
+table.priv tr:first-child th { border-top: none; font-size: 13px; color: var(--soft, #4b5265); }
+table.priv th { width: 22%; }
