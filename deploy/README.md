@@ -166,7 +166,63 @@ Move the account to Workers Paid before the first real pilot lesson.
   Chrome's wording of the permission box from memory: check it against your own screenshot. The five store
   screenshots are listed in `docs/store/screenshots.md`.
 
-## 5. Known gaps (not fixed here)
+## 5. Paid plans (Paddle)
+
+Teachers (hosts) pay; students and guests never do. €9 a month or €90 a year, a 14-day trial with the card taken
+at the start. Paddle is the merchant of record: it sells the plan, takes the card, issues invoices and handles VAT.
+The relay only keeps what lets a teacher in (src/billing.ts): the key's fingerprint, the subscription id, its
+status and until when, and Paddle's customer id. No name, email, card or address.
+
+How it fits together:
+
+- `site/pricing/` opens Paddle's checkout (`site/billing.js`: token, price ids, sandbox or live).
+- Paddle sends signed notifications to `POST /billing/paddle`. The first one for a subscription makes a key
+  (`keys/<sha256>` with `until`); later ones move `until` (renewal, cancellation, failed payment + 3 days' grace).
+- `site/thanks/` asks `POST /billing/claim` for the new key: shown once, then deleted (unclaimed after 30 days:
+  deleted by the daily job).
+- The extension: popup → **Your key** shows the plan (`GET /billing/status`) and **Manage plan** opens Paddle's
+  customer portal (`POST /billing/portal`).
+- `BILLING_ENFORCED=1` makes creating a room need a working key (`?k=` on `/room/new` and `/shared/new`; refused
+  with close code 4402). Pilot keys never run out. Joining is always free. Off until launch.
+- Lost key: `POST /admin/billing/reissue {"subscription_id":"sub_..."}` with the master key (the subscription id is
+  in Paddle's dashboard, found by the teacher's email).
+
+### Sandbox (test cards, no real money)
+
+1. Sign up at sandbox-login.paddle.com. Developer tools → Authentication: an **API key** (all permissions) and a
+   **client-side token** (`test_…`). Save the API key without showing it:
+   `read -s -p "Paddle sandbox API key: " K && printf %s "$K" > ~/.config/vennmeet/paddle-sandbox-api-key && chmod 600 ~/.config/vennmeet/paddle-sandbox-api-key && unset K`
+2. Deploy the relay (it then has `/billing/*`; nothing changes for anyone while `BILLING_ENFORCED` is off).
+3. `node deploy/paddle-setup.mjs --env sandbox` creates the product, both prices and the notification destination,
+   and saves the destination's secret to `~/.config/vennmeet/paddle-sandbox-webhook-secret`.
+4. `apps/realia-relay-cf/node_modules/.bin/wrangler secret put PADDLE_WEBHOOK_SECRET -c apps/realia-relay-cf/wrangler.toml < ~/.config/vennmeet/paddle-sandbox-webhook-secret`
+   and, for Manage plan, `... secret put PADDLE_API_KEY ... < ~/.config/vennmeet/paddle-sandbox-api-key`.
+5. Put the token and the two price ids into `site/billing.js`. Test locally (`npm run dev:site` after removing the
+   payment lines from `site/.assetsignore`, or any static server on `site/`) with Paddle's test card
+   4242 4242 4242 4242: the thank-you page must show a key; the popup's **Your key** must show "Free trial: 14 days left".
+   Local runs need the relay's `SITE_ORIGINS` to include the local address.
+
+### Launch checklist
+
+1. The company's name, IČO and registered office into `site/terms/` (the `[[…]]` marks) and the effective date.
+   Never the owner's personal name or home address.
+2. The live Paddle account, in the company's name, with its bank account. Run steps 1, 3 and 4 above with
+   `--env live` and the live key files, set `PADDLE_ENV = "live"` in `apps/realia-relay-cf/wrangler.toml` [vars],
+   and put the live token and price ids into `site/billing.js` with `env: "live"`.
+3. The privacy page: add the "Platby / Payments" section below, and the Paddle line in "Who handles it".
+4. Remove the payment lines from `site/.assetsignore`; add Pricing to the home page and the footers; deploy the
+   site; submit vennmeet.dev for Paddle's website review (pricing, terms, refunds and privacy must be reachable).
+5. Chrome Web Store: a new extension version with **Your key**, and the listing marked "contains in-app purchases".
+6. Tell the pilot teachers, then set `BILLING_ENFORCED = "1"` in [vars] and deploy the relay.
+
+The privacy section to add at launch (keep both languages, change both together):
+
+```html
+<h2><span class="cs">Platby</span><span class="en">Payments</span></h2>
+<p><span class="cs">Plán pro lektory prodává náš prodejce Paddle.com, obchodník u všech našich objednávek. Údaje k platbě (jméno, e-mail, karta, adresa pro fakturu) zadáváte Paddle a zpracovává je Paddle podle svých <a href='https://www.paddle.com/legal/privacy'>zásad ochrany soukromí</a>; my je nedostáváme. Relay VennMeet od Paddle dostane jen identifikátory předplatného a zákazníka, stav předplatného a do kdy platí. Z vašeho klíče si nechá jen otisk. Nový klíč čeká na stránce s poděkováním, dokud ho nezobrazíte, nejdéle 30 dní; pak se smaže.</span><span class="en">The plan for teachers is sold by our reseller Paddle.com, the merchant of record for all our orders. Your payment details (name, email, card, billing address) go to Paddle and are handled under Paddle's <a href='https://www.paddle.com/legal/privacy'>privacy notice</a>; we don't receive them. The VennMeet relay gets from Paddle only the subscription and customer ids, the subscription's status and until when it runs. Of your key it keeps only a fingerprint. A new key waits for the thank-you page until you see it, at most 30 days; then it is deleted.</span></p>
+```
+
+## 6. Known gaps (not fixed here)
 
 - **The lesson report.** After each lesson the relay stores a report in R2 and writes its link to the relay's log.
   The teacher doesn't see that link yet. For the pilot, find it in the dashboard: Workers & Pages, vennmeet-relay,
