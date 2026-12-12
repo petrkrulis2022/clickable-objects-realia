@@ -13,7 +13,7 @@
 export const DEFAULT_RELAY = "https://relay.vennmeet.dev";
 /** One server setting for the whole extension: the lesson layer and the shared layer use the same relay. */
 export { RELAY_KEY } from "../realia/relayConfig";
-import { RELAY_KEY } from "../realia/relayConfig";
+import { RELAY_KEY, UPLOAD_KEY_KEY } from "../realia/relayConfig";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -43,9 +43,20 @@ export function resolveRelay(saved: unknown): string {
 
 export type SharedIntent = { type: "propose" } | { type: "join"; code: string };
 
-/** Proposing asks the relay for a new room (it picks the code); joining and rejoining go to the room by its code. */
-export function sharedLayerUrl(wsBase: string, intent: SharedIntent): string {
-  return intent.type === "propose" ? `${wsBase}/shared/new` : `${wsBase}/shared/${encodeURIComponent(intent.code)}`;
+/**
+ * Proposing asks the relay for a new room (it picks the code); joining and rejoining go to the room by its code.
+ * A host's key goes with a proposal only: with paid plans on, creating a room needs one; joining never does.
+ */
+export function sharedLayerUrl(wsBase: string, intent: SharedIntent, hostKey = ""): string {
+  if (intent.type === "join") return `${wsBase}/shared/${encodeURIComponent(intent.code)}`;
+  return `${wsBase}/shared/new${hostKey ? `?k=${encodeURIComponent(hostKey)}` : ""}`;
+}
+
+/** The host's VennMeet key (a paid, trial or pilot key), or "" if none is saved. */
+export async function savedHostKey(): Promise<string> {
+  if (typeof chrome === "undefined" || !chrome.storage?.local) return "";
+  const v = (await chrome.storage.local.get(UPLOAD_KEY_KEY))[UPLOAD_KEY_KEY];
+  return typeof v === "string" ? v.trim() : "";
 }
 
 /** The relay to use right now, read from storage. */

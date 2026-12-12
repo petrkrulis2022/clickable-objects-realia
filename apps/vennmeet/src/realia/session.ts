@@ -3,7 +3,7 @@ import { attachCardsController, type CardsController } from "./cards";
 import { attachDragController, type DragController } from "./drag";
 import { mountOverlay, type OverlayHandle } from "./overlay";
 import { getSelectedPackId, rememberLessonLink } from "./pack";
-import { relayReady, relayWs } from "./relayConfig";
+import { relayReady, relayUploadKey, relayWs } from "./relayConfig";
 import { onShareChange } from "./shareWatcher";
 import { attachTeacherPanel, type TeacherPanelController } from "./teacherPanel";
 import { connect, type WsClient } from "./ws";
@@ -21,7 +21,7 @@ export interface SessionHooks {
   /** The first state from the room: this browser is in it, in this role. */
   onJoined?: (role: Role, code: string) => void;
   /** The code matches no open room, or the room is full. The session has stopped. */
-  onRefused?: (reason: "not-found" | "full") => void;
+  onRefused?: (reason: "not-found" | "full" | "plan") => void;
   /** Where the stage goes on the page (the extension's one container). */
   parent?: HTMLElement;
 }
@@ -153,7 +153,8 @@ export function startSession(intent: LessonIntent, hooks: SessionHooks = {}): Se
     // On Cloudflare the address routes the socket: /room/new creates a room (the relay picks the code),
     // /room/<CODE> joins one. The Node relay ignores the path and reads the join.
     const client: WsClient = connect({
-      url: () => `${relayWs()}/room/${code ? encodeURIComponent(code) : "new"}`,
+      // Creating sends the teacher's key (with paid plans on, the relay needs one); joining never does.
+      url: () => (code ? `${relayWs()}/room/${encodeURIComponent(code)}` : `${relayWs()}/room/new${relayUploadKey() ? `?k=${encodeURIComponent(relayUploadKey())}` : ""}`),
       join: () =>
         code
           ? { type: "join", code, ...(hostKey ? { hostKey } : {}) }
@@ -162,8 +163,8 @@ export function startSession(intent: LessonIntent, hooks: SessionHooks = {}): Se
       onClose: (closeCode) => {
         const reachedRoom = stateThisAttempt;
         stateThisAttempt = false;
-        if (!reachedRoom && (closeCode === 4004 || closeCode === 4003 || closeCode === 4000)) {
-          hooks.onRefused?.(closeCode === 4000 ? "full" : "not-found");
+        if (!reachedRoom && (closeCode === 4004 || closeCode === 4003 || closeCode === 4000 || closeCode === 4402)) {
+          hooks.onRefused?.(closeCode === 4000 ? "full" : closeCode === 4402 ? "plan" : "not-found");
           return false;
         }
         return true; // anything else (a network drop, a relay restart, 4409: a code clash on create): try again

@@ -1,5 +1,5 @@
 import type { ClientMessage, Id, ServerMessage, SharedCard, SharedRoom } from "@vennmeet/shared";
-import { relayWsBase, sharedLayerUrl } from "./relayConfig";
+import { relayWsBase, savedHostKey, sharedLayerUrl } from "./relayConfig";
 
 // The relay is https://relay.vennmeet.dev unless the popup's Advanced setting says otherwise (relayConfig.ts).
 // Proposing opens /shared/new and the relay picks the code; joining, and every reconnect after a room exists,
@@ -10,6 +10,8 @@ const MAX_BACKOFF_MS = 8000;
 // Close codes the relay uses before a room is reached.
 const ROOM_NOT_FOUND = 4004;
 const ROOM_FULL = 4000;
+/** The relay's "creating a room needs a plan" (paid plans on, no working key). */
+const PLAN_NEEDED = 4402;
 
 export interface SharedSessionCallbacks {
   onRoom: (room: SharedRoom, you: string) => void;
@@ -20,6 +22,8 @@ export interface SharedSessionCallbacks {
   onRoomLost: () => void;
   /** The room already has as many people as it takes. The session stops: retrying would not help. */
   onRoomFull?: () => void;
+  /** Creating a room needs a VennMeet plan and this host has no working key. The session stops. */
+  onPlanNeeded?: () => void;
 }
 
 export interface SharedSession {
@@ -31,6 +35,7 @@ export interface SharedSession {
 export interface SharedSessionDeps {
   WebSocket?: typeof WebSocket;
   relayBase?: () => Promise<string>;
+  hostKey?: () => Promise<string>;
 }
 
 /**
@@ -49,6 +54,7 @@ export function startSharedSession(
 ): SharedSession {
   const Socket = deps.WebSocket ?? WebSocket;
   const relayBase = deps.relayBase ?? relayWsBase;
+  const hostKey = deps.hostKey ?? savedHostKey;
   let ws: WebSocket | null = null;
   let destroyed = false;
   let backoffMs = INITIAL_BACKOFF_MS;
@@ -66,7 +72,7 @@ export function startSharedSession(
   async function open() {
     gotRoomThisAttempt = false;
     const intent = rejoinCode ? { type: "join" as const, code: rejoinCode } : { type: "propose" as const };
-    const url = sharedLayerUrl(await relayBase(), intent);
+    const url = sharedLayerUrl(await relayBase(), intent, intent.type === "propose" ? await hostKey() : "");
     if (destroyed) return; // left while the address was being read
     const socket = new Socket(url);
     ws = socket;
@@ -95,6 +101,11 @@ export function startSharedSession(
       if (e.code === ROOM_FULL && !gotRoomThisAttempt) {
         destroyed = true;
         callbacks.onRoomFull?.();
+        return;
+      }
+      if (e.code === PLAN_NEEDED && !gotRoomThisAttempt) {
+        destroyed = true;
+        callbacks.onPlanNeeded?.();
         return;
       }
       if (e.code === ROOM_NOT_FOUND && !gotRoomThisAttempt) callbacks.onRoomLost();

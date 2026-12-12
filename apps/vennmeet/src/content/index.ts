@@ -39,6 +39,8 @@ const path = location.pathname.replace(/\/+$/, "") || "/";
 
 type Reply = { code: string; kind: CallKind; role: "host" | "guest" } | { error: string };
 const NOT_FOUND = "That code doesn't match an open room. Check it with the person who sent it.";
+/** With paid plans on, a host without a working key: where to get one. Guests never see this. */
+const PLAN_NEEDED = "Starting a room needs a VennMeet plan. Try it free for 14 days at vennmeet.dev, then add your key under Your key in this popup.";
 
 let container: HTMLElement | null = null;
 function ui(): HTMLElement {
@@ -184,7 +186,7 @@ function startLesson(intent: LessonIntent, respond?: (r: Reply) => void) {
     },
     onRefused: (reason) => {
       if (lesson === me) leaveCall();
-      reply({ error: reason === "full" ? "That lesson already has a teacher and a student." : NOT_FOUND });
+      reply({ error: reason === "full" ? "That lesson already has a teacher and a student." : reason === "plan" ? PLAN_NEEDED : NOT_FOUND });
     },
   });
   lesson = me;
@@ -223,6 +225,10 @@ function startShared(intent: { type: "propose" } | { type: "join"; code: string 
       onRoomFull: () => {
         if (sharedSession === me) leaveCall();
         reply({ error: "That room is full." });
+      },
+      onPlanNeeded: () => {
+        if (sharedSession === me) leaveCall();
+        reply({ error: PLAN_NEEDED });
       },
     });
     sharedSession = me;

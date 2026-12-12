@@ -6,6 +6,7 @@ import { createDecksFromTemplate } from "../options/decks";
 import { getSelectedPackId, setSelectedPackId } from "../realia/pack";
 import { parseRelay, relayUrl, RELAY_KEY, STUDENT_GUIDE_URL, UPLOAD_KEY_KEY } from "../realia/relayConfig";
 import { INTERVIEW_TEMPLATES, LESSON_TEMPLATES, TEMPLATES } from "../templates/index";
+import { planLine, PLANS_URL, type KeyAccess } from "./plan";
 
 // The popup. A guest types a code and is done: no question, no role. Only Create asks one question, for this
 // room only: what kind of call is this? Roles come from the room (the creator hosts, the code-holder is the guest).
@@ -139,8 +140,93 @@ function home(message = "") {
     el("hr"),
     p("Starting a call yourself?", "muted"),
     button("Create", () => void chooseKind(), "wide"),
+    planHint(),
   );
   code.focus();
+}
+
+// ---------- your key and plan ----------
+
+async function savedKey(): Promise<string> {
+  const v = (await chrome.storage.local.get(UPLOAD_KEY_KEY))[UPLOAD_KEY_KEY];
+  return typeof v === "string" ? v.trim() : "";
+}
+
+/** What the relay says this key gives; null if it doesn't know the key, undefined if it couldn't be asked. */
+async function keyAccess(key: string): Promise<KeyAccess | null | undefined> {
+  try {
+    const res = await fetch(await relayUrl("/billing/status"), { headers: { "x-upload-key": key } });
+    if (res.status === 404) return null;
+    return res.ok ? ((await res.json()) as KeyAccess) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** On the home screen, only for a host who has a key: one line about the plan, which opens Your key. */
+function planHint(): HTMLElement {
+  const line = el("button", { cls: "linkish" });
+  line.style.display = "none";
+  line.addEventListener("click", () => void keyScreen());
+  void savedKey().then(async (key) => {
+    if (!key) return;
+    const access = await keyAccess(key);
+    if (access === undefined) return;
+    const plan = planLine(access);
+    if (access?.plan === "pilot") return; // nothing to say to a pilot teacher here
+    line.textContent = plan.text;
+    line.style.display = "";
+  });
+  return line;
+}
+
+async function keyScreen() {
+  const input = el("input", { placeholder: "vmk_…", type: "password", autocomplete: "off" });
+  input.value = await savedKey();
+  const status = p("", "status");
+  const manage = button("Manage plan", async () => {
+    manage.disabled = true;
+    try {
+      const res = await fetch(await relayUrl("/billing/portal"), { method: "POST", headers: { "x-upload-key": input.value.trim() } });
+      const body = (await res.json()) as { url?: string; error?: string };
+      if (body.url) await chrome.tabs.create({ url: body.url });
+      else status.textContent = body.error ?? "Couldn't open your plan. Try again in a moment.";
+    } catch {
+      status.textContent = "Couldn't reach the VennMeet server. Try again in a moment.";
+    }
+    manage.disabled = false;
+  }, "wide");
+  const getKey = button("Try VennMeet free for 14 days", () => void chrome.tabs.create({ url: PLANS_URL }), "wide");
+  manage.style.display = "none";
+  async function refresh() {
+    const key = input.value.trim();
+    manage.style.display = "none";
+    getKey.style.display = "";
+    if (!key) return void (status.textContent = "");
+    status.textContent = "Checking…";
+    const access = await keyAccess(key);
+    if (access === undefined) return void (status.textContent = "Couldn't reach the VennMeet server to check the key.");
+    const plan = planLine(access);
+    status.textContent = plan.text;
+    manage.style.display = plan.manage ? "" : "none";
+    getKey.style.display = plan.renew ? "" : "none";
+  }
+  const save = button("Save", async () => {
+    const key = input.value.trim();
+    if (key) await chrome.storage.local.set({ [UPLOAD_KEY_KEY]: key });
+    else await chrome.storage.local.remove(UPLOAD_KEY_KEY);
+    await refresh();
+  }, "primary");
+  screen(
+    el("h2", { textContent: "Your key" }),
+    p("Paste the key you got after starting your plan (or your pilot key). It's saved in this browser and lets you start rooms. Joining someone else's room never needs one.", "muted"),
+    el("div", { cls: "row" }, input, save),
+    status,
+    manage,
+    getKey,
+    button("Back", () => home()),
+  );
+  void refresh();
 }
 
 async function chooseKind() {
@@ -292,24 +378,19 @@ function footer(): HTMLElement {
   const links = el("div", { cls: "links" },
     button("Your notes (decks)", () => chrome.runtime.openOptionsPage()),
     button("Lessons", () => void chrome.tabs.create({ url: chrome.runtime.getURL("lessons.html") })),
+    button("Your key", () => void keyScreen()),
   );
 
   const server = el("input", { placeholder: "https://relay.vennmeet.dev" });
-  const key = el("input", { placeholder: "Upload key (only to save your own lessons)", type: "password" });
   const said = p("", "status");
-  void chrome.storage.local.get([RELAY_KEY, UPLOAD_KEY_KEY]).then((r) => {
+  void chrome.storage.local.get(RELAY_KEY).then((r) => {
     server.value = (r[RELAY_KEY] as string | undefined) ?? "";
-    key.value = (r[UPLOAD_KEY_KEY] as string | undefined) ?? "";
   });
   const save = button("Save", async () => {
     const s = server.value.trim();
     if (s && !parseRelay(s)) return void (said.textContent = "That address can't be used. It must start with https:// (http:// works only for localhost).");
-    const set: Record<string, string> = {};
-    const remove: string[] = [];
-    (s ? (set[RELAY_KEY] = s) : remove.push(RELAY_KEY));
-    (key.value.trim() ? (set[UPLOAD_KEY_KEY] = key.value.trim()) : remove.push(UPLOAD_KEY_KEY));
-    await chrome.storage.local.set(set);
-    if (remove.length) await chrome.storage.local.remove(remove);
+    if (s) await chrome.storage.local.set({ [RELAY_KEY]: s });
+    else await chrome.storage.local.remove(RELAY_KEY);
     said.textContent = "Saved. Rooms you open from now on use it.";
   });
   const standard = button("Use the standard server", async () => {
@@ -317,7 +398,7 @@ function footer(): HTMLElement {
     await chrome.storage.local.remove(RELAY_KEY);
     said.textContent = "Using the standard server.";
   });
-  const advanced = el("details", {}, el("summary", { textContent: "Advanced" }), el("label", {}, "Server", server), el("label", {}, "Upload key", key), el("div", { cls: "row" }, save, standard), said);
+  const advanced = el("details", {}, el("summary", { textContent: "Advanced" }), el("label", {}, "Server", server), el("div", { cls: "row" }, save, standard), said);
   return el("div", {}, el("hr"), links, advanced);
 }
 
