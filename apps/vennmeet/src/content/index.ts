@@ -18,6 +18,7 @@ import {
 } from "./call";
 import { chooseDeck, DECKS_KEY, SELECTED_DECK_KEY } from "./deckSource";
 import { FADE_ROUND_KEY, fadeDeck, isPracticeDeck } from "./fade";
+import { openingCards, sharedPartner } from "./sharedCards";
 import { HARDCODED_DECK } from "./hardcodedDeck";
 import { mountLayer, type LayerHandle } from "./layer";
 import { detectPlatform } from "./platform";
@@ -193,11 +194,16 @@ function startShared(intent: { type: "propose" } | { type: "join"; code: string 
   const reply = once(respond);
   void ensureLayer().then(() => {
     shared?.setMyName(name);
+    let opened = false;
     const me = startSharedSession(name, intent, {
       onRoom: (room) => {
         hasSharedRoom = true;
         updateSharedVisibility();
         shared?.setRoom(room);
+        // The room you just created starts with the shared half of your notes (the Client meeting agenda),
+        // once: not on a reconnect, and never into a room that already has cards.
+        if (intent.type === "propose" && !opened && Object.keys(room.cards).length === 0) void putOpeningCards(me);
+        opened = true;
         if (call?.code !== room.code) {
           call = { kind, code: room.code, role, at: Date.now() };
           void saveCall(call);
@@ -221,6 +227,13 @@ function startShared(intent: { type: "propose" } | { type: "join"; code: string 
     });
     sharedSession = me;
   });
+}
+
+async function putOpeningCards(session: SharedSession) {
+  const r = await chrome.storage.local.get([DECKS_KEY, SELECTED_DECK_KEY]);
+  const decks = (r[DECKS_KEY] as Record<string, Deck> | undefined) ?? {};
+  const mine = decks[r[SELECTED_DECK_KEY] as string];
+  for (const card of openingCards(sharedPartner(decks, mine))) session.send({ type: "put", card });
 }
 
 async function myName(fallback: string): Promise<string> {

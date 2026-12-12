@@ -11,6 +11,7 @@ import {
   Z_INDEX_MAX,
 } from "./design";
 import { buildMinutesMarkdown } from "./minutes";
+import { SHARED_ADD_KINDS, cardFromText, freeSlot } from "./sharedCards";
 
 const CSS = `
   .venn-shared-root {
@@ -23,7 +24,8 @@ const CSS = `
   .venn-shared-panel {
     position: absolute;
     left: 50%;
-    bottom: 24px;
+    /* Above Meet's control bar (mute, camera, leave), never over it. */
+    bottom: 96px;
     transform: translateX(-50%);
     width: ${SHARED_DOCK_WIDTH_PX}px;
     max-height: ${SHARED_DOCK_MAX_VH_FRACTION * 100}vh;
@@ -77,8 +79,8 @@ const CSS = `
   }
   .venn-shared-card {
     position: absolute;
-    min-width: 160px;
-    max-width: 240px;
+    min-width: 150px;
+    max-width: 200px;
     background: rgba(255,255,255,0.05);
     border-left: ${SHARED_ACCENT_RULE_PX}px solid ${SHARED_ACCENT_COLOR};
     border-radius: 8px;
@@ -108,6 +110,16 @@ const CSS = `
   .venn-shared-card.venn-pinned { border-left-color: #d9a441; }
 
   .venn-add-card-row { padding: 8px 12px; display: flex; gap: 6px; flex-shrink: 0; border-top: 1px solid rgba(255,255,255,0.08); }
+  .venn-add-card-row .venn-add-text {
+    flex: 1;
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 8px;
+    background: #111;
+    color: #fff;
+    border: 1px solid #3a3a3d;
+    border-radius: 5px;
+  }
   .venn-add-card-row select {
     font: inherit;
     font-size: 12px;
@@ -199,16 +211,22 @@ export function mountSharedLayer(root: ShadowRoot, callbacks: SharedLayerCallbac
   const addRow = document.createElement("div");
   addRow.className = "venn-add-card-row";
   const kindSelect = document.createElement("select");
-  for (const kind of ["phrase", "list", "checklist", "number", "note", "goal", "decision", "action"] as CardKind[]) {
+  for (const kind of SHARED_ADD_KINDS) {
     const opt = document.createElement("option");
     opt.value = kind;
     opt.textContent = kind;
     kindSelect.appendChild(opt);
   }
+  // What the card says, typed before adding it: "Start phase two in March", "Send the revised quote".
+  const textInput = document.createElement("input");
+  textInput.className = "venn-add-text";
+  textInput.type = "text";
+  textInput.maxLength = 200;
+  textInput.placeholder = "Type it, then add";
   const addBtn = document.createElement("button");
   addBtn.className = "venn-btn";
   addBtn.textContent = "+ Add card";
-  addRow.append(kindSelect, addBtn);
+  addRow.append(kindSelect, textInput, addBtn);
   panel.appendChild(addRow);
 
   let myName = "";
@@ -218,28 +236,19 @@ export function mountSharedLayer(root: ShadowRoot, callbacks: SharedLayerCallbac
   let lastClientX = 0;
   let lastClientY = 0;
 
-  function emptyCard(kind: CardKind): Card {
-    switch (kind) {
-      case "phrase":
-        return { id: genId(), kind, text: "New phrase" };
-      case "list":
-        return { id: genId(), kind, title: "List", lines: [] };
-      case "checklist":
-        return { id: genId(), kind, title: "Checklist", items: [] };
-      case "number":
-        return { id: genId(), kind, title: "Number", value: "" };
-      case "note":
-        return { id: genId(), kind, title: "Note", text: "New note" };
-      case "goal":
-        return { id: genId(), kind, title: "Goal", want: "" };
-      case "decision":
-        return { id: genId(), kind, text: "New decision", agreedBy: myName, at: new Date().toISOString() };
-      case "action":
-        return { id: genId(), kind, text: "New action", owner: myName };
-    }
+  // A new card carries what was typed and takes a free place, so cards added one after another don't pile up.
+  function addCard() {
+    const card = cardFromText(kindSelect.value as CardKind, textInput.value, myName, genId());
+    callbacks.onPut({ ...card, pos: freeSlot(Object.values(currentCards)) } as SharedCard);
+    textInput.value = "";
   }
-
-  addBtn.addEventListener("click", () => callbacks.onPut(emptyCard(kindSelect.value as CardKind)));
+  addBtn.addEventListener("click", addCard);
+  textInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addCard();
+    }
+  });
 
   function cardLabel(card: SharedCard): { title: string; text: string; meta?: string } {
     switch (card.kind) {

@@ -111,9 +111,20 @@ function bumpAndBroadcastPatch(room: Room, changed: SharedCard[], removed: Id[] 
   broadcast(room, { type: "patch", rev: room.rev, changed, removed });
 }
 
-export function applyPut(room: Room, card: Card) {
+/** A place on the stage as fractions of its size, or nothing if what came in isn't one. */
+export function stagePos(p: unknown): Pos | undefined {
+  if (!p || typeof p !== "object") return undefined;
+  const { x, y } = p as { x?: unknown; y?: unknown };
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+  const clamp = (v: number) => Math.min(0.95, Math.max(0, v));
+  return { x: clamp(x), y: clamp(y) };
+}
+
+/** A new card may arrive with its place (so cards added in a row don't pile up); a card already in the room keeps the place it has. */
+export function applyPut(room: Room, card: Card & { pos?: unknown }) {
   const existing = room.cards[card.id];
-  room.cards[card.id] = { ...card, pos: existing?.pos, pinnedBy: existing?.pinnedBy, heldBy: existing?.heldBy ?? null };
+  const pos = existing ? existing.pos : stagePos(card.pos);
+  room.cards[card.id] = { ...card, pos, pinnedBy: existing?.pinnedBy, heldBy: existing?.heldBy ?? null } as SharedCard;
   bumpAndBroadcastPatch(room, [room.cards[card.id]]);
 }
 

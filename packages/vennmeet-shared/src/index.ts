@@ -66,7 +66,7 @@ export interface SharedRoom {
 export type ClientMessage =
   | { type: "propose"; name: string } // returns a code
   | { type: "join"; code: string; name: string }
-  | { type: "put"; card: Card }
+  | { type: "put"; card: Card & { pos?: Pos } } // pos: where a new card lands; a card already in the room keeps its place
   | { type: "move"; id: Id; pos: Pos }
   | { type: "pin"; id: Id }
   | { type: "remove"; id: Id }
