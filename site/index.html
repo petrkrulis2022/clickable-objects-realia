@@ -98,6 +98,9 @@ html[data-lang=cs] .lang [data-l=cs],html[data-lang=en] .lang [data-l=en]{backgr
 .pmark svg{width:64px;height:64px}
 .pmark b{font-size:34px;letter-spacing:-.03em}
 .shot{border-radius:16px;box-shadow:0 18px 44px rgba(10,16,32,.22);border:1px solid var(--line)}
+.vid{margin:clamp(20px,3vw,32px) 0 0}
+.vid video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;background:#121829;box-shadow:0 18px 44px rgba(10,16,32,.22);border:1px solid var(--line)}
+.vid figcaption{margin-top:10px;font-size:14px}
 ul.pts{list-style:none;margin:14px 0 0;padding:0}
 ul.pts li{padding:10px 0 10px 28px;border-top:1px solid var(--line);position:relative}
 ul.pts li::before{content:"";position:absolute;left:4px;top:19px;width:10px;height:10px;border-radius:3px;background:var(--blue)}
@@ -226,6 +229,21 @@ footer .brand svg{width:24px;height:24px}
     </div>
   </section>
 
+  <section class="band">
+    <div class="in">
+      <h2 class="cs">Lekce ve VennMeet za 50 sekund</h2><h2 class="en">A VennMeet lesson in 50 seconds</h2>
+      <p class="lead cs" style="margin-top:12px">Lektor vytvoří místnost, student se připojí kódem a přetahuje slova do vět. Všechno přímo v Google Meet.</p><p class="lead en" style="margin-top:12px">The teacher creates a room, the student joins with a code and drags words into sentences. All inside Google Meet.</p>
+      <figure class="vid">
+        <video controls preload="none" playsinline width="1920" height="1080" poster="video/vennmeet-lekce.jpg">
+          <source src="video/vennmeet-lekce.mp4" type="video/mp4">
+          <track kind="subtitles" srclang="cs" label="Čeština" src="video/vennmeet-lekce.cs.vtt">
+          <track kind="captions" srclang="en" label="English" src="video/vennmeet-lekce.en.vtt">
+        </video>
+        <figcaption class="muted"><span class="cs">Lidé a hlas ve videu jsou vytvořeni pomocí AI. Rozhraní je skutečné rozšíření VennMeet.</span><span class="en">The people and the voice in this video are AI-generated. The interface is the real VennMeet extension.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="band dark" id="uses">
     <div class="in">
       <h2 class="cs">Jedna vrstva, tři využití</h2><h2 class="en">One layer, three uses</h2>
@@ -305,6 +323,21 @@ footer .brand svg{width:24px;height:24px}
     <text x="298" y="246" class="cs">Pohled zůstává</text><text x="298" y="246" class="en">Eye contact kept</text>
   </g>
 </svg></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in">
+      <h2 class="cs">Jak to vypadá v hodině</h2><h2 class="en">What it looks like in a lesson</h2>
+      <p class="lead cs" style="margin-top:12px">Lektor vytvoří místnost, student se připojí kódem a přetahuje slova do vět. Plán hodiny vidíte jen vy.</p><p class="lead en" style="margin-top:12px">The teacher creates a room, the student joins with a code and drags words into sentences. Only you see the lesson plan.</p>
+      <figure class="vid">
+        <video controls preload="none" playsinline width="1920" height="1080" poster="video/vennmeet-lekce.jpg">
+          <source src="video/vennmeet-lekce.mp4" type="video/mp4">
+          <track kind="subtitles" srclang="cs" label="Čeština" src="video/vennmeet-lekce.cs.vtt">
+          <track kind="captions" srclang="en" label="English" src="video/vennmeet-lekce.en.vtt">
+        </video>
+        <figcaption class="muted"><span class="cs">Lidé a hlas ve videu jsou vytvořeni pomocí AI. Rozhraní je skutečné rozšíření VennMeet.</span><span class="en">The people and the voice in this video are AI-generated. The interface is the real VennMeet extension.</span></figcaption>
+      </figure>
     </div>
   </section>
 
@@ -443,6 +476,21 @@ footer .brand svg{width:24px;height:24px}
   </section>
 
   <section class="band">
+    <div class="in">
+      <h2 class="cs">Schůzka ve VennMeet za 45 sekund</h2><h2 class="en">A VennMeet meeting in 45 seconds</h2>
+      <p class="lead cs" style="margin-top:12px">Váš plán pod kamerou vidíte jen vy. Agendu, rozhodnutí a úkoly vidí a doplňují obě strany. Na konci jedním kliknutím zkopírujete zápis.</p><p class="lead en" style="margin-top:12px">Only you see your plan under the webcam. Both sides see and add to the agenda, decisions and actions. At the end, one click copies the minutes.</p>
+      <figure class="vid">
+        <video controls preload="none" playsinline width="1920" height="1080" poster="video/vennmeet-schuzky.jpg">
+          <source src="video/vennmeet-schuzky.mp4" type="video/mp4">
+          <track kind="subtitles" srclang="cs" label="Čeština" src="video/vennmeet-schuzky.cs.vtt">
+          <track kind="captions" srclang="en" label="English" src="video/vennmeet-schuzky.en.vtt">
+        </video>
+        <figcaption class="muted"><span class="cs">Lidé a hlas ve videu jsou vytvořeni pomocí AI. Rozhraní je skutečné rozšíření VennMeet.</span><span class="en">The people and the voice in this video are AI-generated. The interface is the real VennMeet extension.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band">
     <div class="in grid2" style="margin-top:0">
       <div>
         <h2 class="cs">Vaše soukromá vrstva</h2><h2 class="en">Your private layer</h2>
@@ -552,6 +600,21 @@ footer .brand svg{width:24px;height:24px}
     </div>
   </section>
 
+  <section class="band">
+    <div class="in">
+      <h2 class="cs">Nácvik pohovoru za 40 sekund</h2><h2 class="en">Interview practice in 40 seconds</h2>
+      <p class="lead cs" style="margin-top:12px">Vaše příběhy pod kamerou. S každým kolem nácviku jich vidíte méně, až je nepotřebujete.</p><p class="lead en" style="margin-top:12px">Your stories under the webcam. Each practice round shows less, until you don't need them.</p>
+      <figure class="vid">
+        <video controls preload="none" playsinline width="1920" height="1080" poster="video/vennmeet-pohovory.jpg">
+          <source src="video/vennmeet-pohovory.mp4" type="video/mp4">
+          <track kind="subtitles" srclang="cs" label="Čeština" src="video/vennmeet-pohovory.cs.vtt">
+          <track kind="captions" srclang="en" label="English" src="video/vennmeet-pohovory.en.vtt">
+        </video>
+        <figcaption class="muted"><span class="cs">Lidé a hlas ve videu jsou vytvořeni pomocí AI. Rozhraní je skutečné rozšíření VennMeet.</span><span class="en">The people and the voice in this video are AI-generated. The interface is the real VennMeet extension.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="band" id="the-day">
     <div class="in" style="max-width:760px">
       <p class="lead cs">Ani na ostrém pohovoru není co skrývat. Jsou to poznámky, které jste napsali vy, o vlastní zkušenosti – stejné, jaké byste měli na papíře vedle klávesnice. Rozdíl je jen v tom, že leží pod kamerou, takže se díváte na člověka, který s vámi mluví, a ne dolů na stůl.</p><p class="lead en">There's also nothing to hide on the day. These are notes you wrote, about your own experience – the same ones you'd have on paper beside your keyboard. The difference is that they sit under the camera, so you're looking at the person interviewing you instead of down at your desk.</p>
@@ -631,16 +694,24 @@ footer .brand svg{width:24px;height:24px}
   function show() {
     const h = location.hash.slice(1);
     const name = views.includes(h) ? h : (alias[h] || "home");
-    document.querySelectorAll(".view").forEach((v) => { const on = v.dataset.view === name; v.classList.toggle("off", !on); if (on) loadDemos(v); });
+    document.querySelectorAll(".view").forEach((v) => { const on = v.dataset.view === name; v.classList.toggle("off", !on); if (on) loadDemos(v); else v.querySelectorAll("video").forEach((x) => x.pause()); });
     document.querySelectorAll("nav.main a").forEach((a) => a.setAttribute("aria-current", a.dataset.v === name ? "page" : "false"));
     if (!first) window.scrollTo(0, 0);
     first = false;
+  }
+
+  /* Czech subtitles show by default on the Czech page; the English voice needs none (the CC button still offers both). */
+  function syncSubs() {
+    document.querySelectorAll("video").forEach((v) => {
+      for (const t of v.textTracks) t.mode = lang() === "cs" && t.language === "cs" ? "showing" : "disabled";
+    });
   }
 
   function setLang(l) {
     root.dataset.lang = l;
     root.lang = l;
     try { localStorage.setItem("vm-lang", l); } catch (e) {}
+    syncSubs();
     document.querySelectorAll("[data-demo]").forEach((demo) => {
       const frame = demo.querySelector("iframe");
       const sel = demo.querySelector('[aria-selected="true"]');
@@ -668,6 +739,7 @@ footer .brand svg{width:24px;height:24px}
 
   window.addEventListener("hashchange", show);
   show();
+  syncSubs();
 }
 </script>
 </body>

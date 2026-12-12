@@ -45,7 +45,7 @@ for (const path of PAGES) {
 }
 
 // The demo frames are chosen by buttons (data-src) and the three views by hash, so check the demo files by name too.
-for (const f of ["ukazky/realia-doplnovacka.html", "ukazky/realia-predlozky.html", "ukazky/vennmeet-lekce.html", "ukazky/vennmeet-schuzka.html", "img/realia-predlozky.jpg", "img/vennmeet-cil.jpg", "img/vennmeet-cisla.jpg", "guide.css", "guide.js"]) {
+for (const f of ["ukazky/realia-doplnovacka.html", "ukazky/realia-predlozky.html", "ukazky/vennmeet-lekce.html", "ukazky/vennmeet-schuzka.html", "img/realia-predlozky.jpg", "img/vennmeet-cil.jpg", "img/vennmeet-cisla.jpg", "guide.css", "guide.js", "video/vennmeet-lekce.mp4", "video/vennmeet-lekce.jpg", "video/vennmeet-lekce.cs.vtt", "video/vennmeet-lekce.en.vtt", "video/vennmeet-pohovory.mp4", "video/vennmeet-pohovory.jpg", "video/vennmeet-pohovory.cs.vtt", "video/vennmeet-pohovory.en.vtt", "video/vennmeet-schuzky.mp4", "video/vennmeet-schuzky.jpg", "video/vennmeet-schuzky.cs.vtt", "video/vennmeet-schuzky.en.vtt"]) {
   const s = await status(`${base}/${f}`);
   s === 200 ? ok(`/${f}`) : bad(`/${f} -> ${s}`);
 }
