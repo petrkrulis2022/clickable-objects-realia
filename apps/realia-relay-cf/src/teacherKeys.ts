@@ -9,12 +9,12 @@ const PREFIX = "keys/";
 /** A key's name: the teacher it was issued to, as a short label (letters, digits, dot, dash, underscore). */
 export const KEY_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/;
 
-async function fingerprint(key: string): Promise<string> {
+export async function fingerprint(key: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function newKey(): string {
+export function newKey(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return "vmk_" + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
@@ -37,10 +37,30 @@ export async function listTeacherKeys(bucket: R2Bucket): Promise<TeacherKeyInfo[
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** True if this is a key issued to a teacher and not revoked. */
+/** What a key gives: a pilot key never runs out; a paid key (src/billing.ts) runs until the end of what was paid for. */
+export interface KeyAccess {
+  plan: "pilot" | "paid";
+  /** ISO time a paid key stops working; absent for a pilot key. */
+  until?: string;
+  /** The subscription's status at Paddle (trialing, active, past_due, canceled, paused), for a paid key. */
+  status?: string;
+  /** False once a paid key's time is over. */
+  ok: boolean;
+}
+
+/** The key's access, or null if it isn't a key the relay issued (or it was revoked). */
+export async function keyAccess(bucket: R2Bucket, key: string | null, now: Date = new Date()): Promise<KeyAccess | null> {
+  if (!key || key.length > 200) return null;
+  const o = await bucket.head(PREFIX + (await fingerprint(key)));
+  if (!o) return null;
+  const until = o.customMetadata?.until;
+  if (!until) return { plan: "pilot", ok: true };
+  return { plan: "paid", until, status: o.customMetadata?.status, ok: Date.parse(until) > now.getTime() };
+}
+
+/** True if this is a key issued to a teacher, not revoked, and (for a paid key) not run out. */
 export async function isTeacherKey(bucket: R2Bucket, key: string | null): Promise<boolean> {
-  if (!key || key.length > 200) return false;
-  return (await bucket.head(PREFIX + (await fingerprint(key)))) !== null;
+  return (await keyAccess(bucket, key))?.ok === true;
 }
 
 /** A new key for this name, shown once; null if the name already has one (revoke it first to replace it). */

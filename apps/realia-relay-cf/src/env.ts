@@ -14,4 +14,14 @@ export interface Env {
   RETENTION_DAYS?: string;
   /** Where this relay is reached from outside, for the links it logs. */
   PUBLIC_URL?: string;
+  /** Paid plans (src/billing.ts). "sandbox" (default) or "live": which Paddle the relay talks to. */
+  PADDLE_ENV?: string;
+  /** Secret: the key of Paddle's notification destination; every notification is checked against it. */
+  PADDLE_WEBHOOK_SECRET?: string;
+  /** Secret: a Paddle API key, for opening a teacher's customer portal. */
+  PADDLE_API_KEY?: string;
+  /** "1" = creating a lesson or meeting room needs a working key (paid, trial or pilot). Anything else: rooms are free, as in the pilot. Joining is always free. */
+  BILLING_ENFORCED?: string;
+  /** Comma-separated website origins that may fetch a new key after checkout (the thank-you page). Default: https://vennmeet.dev */
+  SITE_ORIGINS?: string;
 }

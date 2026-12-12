@@ -5,7 +5,8 @@ import type { Env } from "./env";
 import { createPackStore, PackStoreError } from "./packStore";
 import { PROPOSE_HEADER } from "./sharedRoom";
 import { reportMarker, RETENTION_DAYS_DEFAULT, runRetention } from "./retention";
-import { createTeacherKey, isTeacherKey, KEY_NAME_RE, listTeacherKeys, revokeTeacherKey } from "./teacherKeys";
+import { createTeacherKey, isTeacherKey, keyAccess, KEY_NAME_RE, listTeacherKeys, revokeTeacherKey } from "./teacherKeys";
+import { applyEvent, claimKey, dropOldClaims, portalUrl, reissueKey, subscriptionOfKey, verifySignature, type PaddleEvent } from "./billing";
 
 export { RoomDO } from "./room";
 export { SharedRoomDO } from "./sharedRoom";
@@ -24,6 +25,13 @@ export { SharedRoomDO } from "./sharedRoom";
 //   GET  /packs/<id>/audio/<file>       a generated word recording
 //   GET  /packs/<id>/<token>[/plan|/seed]  a lesson, only at its link
 //   GET  /r/<code>/<token>              a lesson report, only at its link
+//   POST /billing/paddle                Paddle's signed notifications (subscriptions, payments)
+//   POST /billing/claim                 the thank-you page: the new key for a finished checkout, once (vennmeet.dev only)
+//   GET  /billing/status                what the key in x-upload-key gives (plan, until when)
+//   POST /billing/portal                a link to Paddle's customer portal for the key's subscription
+//   POST /admin/billing/reissue         a new key for a subscription (master key only)
+//
+// With BILLING_ENFORCED=1, /room/new and /shared/new need a working key as ?k=<key>; joining a room never does.
 
 /** The extension's own pages may call the HTTP API; no website may. (CORS keeps pages out; it is not authentication.) */
 const ALLOWED_ORIGIN_RE = /^chrome-extension:\/\/[a-p]{32}$/;
@@ -63,8 +71,28 @@ function allowedSocketOrigins(env: Env): Set<string> {
 /** The four call pages VennMeet's extension runs on (apps/vennmeet/public/manifest.json). */
 const SHARED_DEFAULT_ORIGINS = "https://meet.google.com,https://app.zoom.us,https://teams.microsoft.com,https://teams.live.com";
 
+/** Close code for "creating a room needs a plan": the extension shows where to start a trial or renew. */
+const PLAN_NEEDED = 4402;
+
+/** A socket the extension can read a reason from: accepted, then closed straight away with the code. */
+function refuseSocket(code: number, reason: string): Response {
+  const pair = new WebSocketPair();
+  const [client, server] = Object.values(pair);
+  server.accept();
+  server.close(code, reason);
+  return new Response(null, { status: 101, webSocket: client });
+}
+
+/** With paid plans switched on, may this request create a room? The master key, a pilot key, or a paid key in its time. */
+async function mayCreate(request: Request, env: Env): Promise<boolean> {
+  if (env.BILLING_ENFORCED !== "1") return true;
+  const key = new URL(request.url).searchParams.get("k");
+  if (env.UPLOAD_KEY && sameSecret(key, env.UPLOAD_KEY)) return true;
+  return (await keyAccess(env.PACKS, key))?.ok === true;
+}
+
 /** A VennMeet shared layer: /shared/new creates one under a fresh code, /shared/<CODE> joins one. */
-function openShared(request: Request, env: Env, which: string): Response | Promise<Response> {
+async function openShared(request: Request, env: Env, which: string): Promise<Response> {
   const origin = request.headers.get("origin");
   if (origin && !originList(env.SHARED_ALLOWED_ORIGINS ?? SHARED_DEFAULT_ORIGINS).has(origin)) {
     return new Response("origin not allowed", { status: 401 });
@@ -73,6 +101,7 @@ function openShared(request: Request, env: Env, which: string): Response | Promi
   headers.delete(PROPOSE_HEADER); // only this Worker may say "this one may create a room"
   let code: string;
   if (which === "new") {
+    if (!(await mayCreate(request, env))) return refuseSocket(PLAN_NEEDED, "plan needed");
     code = newSharedCode();
     headers.set(PROPOSE_HEADER, "1");
   } else {
@@ -103,8 +132,11 @@ async function latestSeed(env: Env, packId: string): Promise<string | null> {
 async function handleHttp(request: Request, env: Env): Promise<Response> {
   const headers = new Headers();
   const origin = request.headers.get("origin");
+  const path0 = new URL(request.url).pathname;
+  // The website's thank-you page may ask for the new key; no other page may call the relay.
+  const siteMayCall = path0 === "/billing/claim" && !!origin && originList(env.SITE_ORIGINS ?? "https://vennmeet.dev").has(origin);
   if (origin) {
-    if (!ALLOWED_ORIGIN_RE.test(origin)) return new Response("origin not allowed", { status: 403 });
+    if (!ALLOWED_ORIGIN_RE.test(origin) && !siteMayCall) return new Response("origin not allowed", { status: 403 });
     headers.set("access-control-allow-origin", origin);
     headers.set("vary", "Origin");
   }
@@ -180,6 +212,69 @@ async function handleHttp(request: Request, env: Env): Promise<Response> {
     return new Response(seed, { headers });
   }
 
+  // Paddle's notifications: signed with the destination's secret; the raw body is what was signed.
+  if (request.method === "POST" && path === "/billing/paddle") {
+    if (!env.PADDLE_WEBHOOK_SECRET) throw new HttpError(503, "Paid plans are not set up on this relay");
+    const raw = await request.text();
+    if (raw.length > 1024 * 1024) throw new HttpError(413, "Request too large");
+    if (!(await verifySignature(request.headers.get("paddle-signature"), raw, env.PADDLE_WEBHOOK_SECRET, Math.floor(Date.now() / 1000)))) {
+      throw new HttpError(401, "Bad signature");
+    }
+    let event: PaddleEvent;
+    try {
+      event = JSON.parse(raw) as PaddleEvent;
+    } catch {
+      throw new HttpError(400, "Body is not valid JSON");
+    }
+    const outcome = await applyEvent(env.PACKS, event);
+    // The event type and outcome only: never ids, which link a person to a payment.
+    console.log(`[billing] ${event.event_type}: ${outcome}`);
+    return json(200, { ok: true }, headers);
+  }
+
+  if (request.method === "POST" && path === "/billing/claim") {
+    let txn: unknown;
+    try {
+      txn = ((await request.json()) as { transaction_id?: unknown }).transaction_id;
+    } catch {
+      throw new HttpError(400, "Send JSON: { \"transaction_id\": \"txn_...\" }");
+    }
+    if (typeof txn !== "string") throw new HttpError(400, "transaction_id is needed");
+    const result = await claimKey(env.PACKS, txn);
+    headers.set("cache-control", "no-store");
+    if ("key" in result) return json(200, result, headers);
+    return json("pending" in result ? 202 : 410, result, headers);
+  }
+
+  if (request.method === "GET" && path === "/billing/status") {
+    const access = await keyAccess(env.PACKS, request.headers.get("x-upload-key"));
+    if (!access) throw new HttpError(404, "Not a VennMeet key");
+    return json(200, access, headers);
+  }
+
+  if (request.method === "POST" && path === "/billing/portal") {
+    const key = request.headers.get("x-upload-key") ?? "";
+    const owner = key ? await subscriptionOfKey(env.PACKS, key) : null;
+    if (!owner?.customerId) throw new HttpError(404, "This key has no paid plan to manage");
+    const url = await portalUrl(env, owner.customerId, owner.subId);
+    if (!url) throw new HttpError(502, "Paddle didn't answer. Try again in a moment.");
+    return json(200, { url }, headers);
+  }
+
+  if (request.method === "POST" && path === "/admin/billing/reissue") {
+    if (!env.UPLOAD_KEY || !sameSecret(request.headers.get("x-upload-key"), env.UPLOAD_KEY)) throw new HttpError(401, "This needs the master upload key");
+    let sub: unknown;
+    try {
+      sub = ((await request.json()) as { subscription_id?: unknown }).subscription_id;
+    } catch {
+      throw new HttpError(400, "Send JSON: { \"subscription_id\": \"sub_...\" }");
+    }
+    if (typeof sub !== "string" || !/^sub_[a-z0-9]{10,64}$/.test(sub)) throw new HttpError(400, "subscription_id is needed");
+    const key = await reissueKey(env.PACKS, sub);
+    if (!key) throw new HttpError(404, "No such subscription on this relay");
+    return json(201, { subscription_id: sub, key }, headers);
+  }
+
   // Teacher keys (deploy/teacher-key.mjs): the master key only. A teacher's own key can save lessons, nothing here.
   if (path === "/admin/keys" || path.startsWith("/admin/keys/")) {
     if (!env.UPLOAD_KEY || !sameSecret(request.headers.get("x-upload-key"), env.UPLOAD_KEY)) throw new HttpError(401, "This needs the master upload key");
@@ -238,6 +333,7 @@ export default {
       headers.delete(CREATE_HEADER); // only this Worker may say "this one may create a room"
       let code: string;
       if (m?.[1] === "new") {
+        if (!(await mayCreate(request, env))) return refuseSocket(PLAN_NEEDED, "plan needed");
         code = newLessonCode();
         headers.set(CREATE_HEADER, "1");
       } else {
@@ -268,6 +364,7 @@ export default {
         console.log(`[retention] deleted ${deleted} object(s): ${lessons} lesson(s), ${reports} report(s) untouched for ${days} days`);
       }),
     );
+    ctx.waitUntil(dropOldClaims(env.PACKS).then((n) => { if (n) console.log(`[billing] dropped ${n} unclaimed key(s) older than 30 days`); }));
   },
 } satisfies ExportedHandler<Env>;
 
