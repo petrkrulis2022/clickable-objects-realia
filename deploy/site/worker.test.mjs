@@ -49,10 +49,10 @@ test("https on the apex is served, with the security headers", async () => {
 });
 
 test("the student page is kept out of search engines; nothing else is", async () => {
-  for (const path of ["/join", "/join/", "/join/index.html"]) {
+  for (const path of ["/join", "/join/", "/join/index.html", "/thanks/", "/thanks"]) {
     assert.equal((await get(`https://vennmeet.dev${path}`)).headers.get("x-robots-tag"), "noindex", path);
   }
-  for (const path of ["/install/", "/joinery", "/"]) {
+  for (const path of ["/install/", "/joinery", "/", "/pricing/", "/thanksgiving"]) {
     assert.equal((await get(`https://vennmeet.dev${path}`)).headers.get("x-robots-tag"), null, path);
   }
 });

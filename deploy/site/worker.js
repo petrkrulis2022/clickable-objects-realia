@@ -93,8 +93,9 @@ export default {
     const out = (media && (await ranged(request, res, ctx))) || new Response(res.body, res);
     if (media && (out.status === 200 || out.status === 206)) out.headers.set("Accept-Ranges", "bytes");
     for (const [name, value] of Object.entries(HEADERS)) out.headers.set(name, value);
-    // The student page is a link the teacher sends, not something to find in a search engine.
-    if (url.pathname === "/join" || url.pathname.startsWith("/join/")) out.headers.set("X-Robots-Tag", "noindex");
+    // The student page is a link the teacher sends, and the thank-you page follows a checkout: neither is
+    // something to find in a search engine.
+    if (/^\/(join|thanks)(\/|$)/.test(url.pathname)) out.headers.set("X-Robots-Tag", "noindex");
     return out;
   },
 };

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vrácení peněz / Refunds · VennMeet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var l = null, h = location.hash.slice(1);
+    if (h === "cs" || h === "en") l = h;
+    if (!l) { try { l = localStorage.getItem("vm-lang"); } catch (e) {} }
+    if (l !== "cs" && l !== "en") { var n = (navigator.language || "").toLowerCase(); l = (n.indexOf("cs") === 0 || n.indexOf("sk") === 0) ? "cs" : "en"; }
+    document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  })();
+</script>
+<link rel="stylesheet" href="../guide.css">
+
+</head>
+<body>
+<div class="wrap">
+<header class="g">
+  <a class="brand" href="../" aria-label="VennMeet"><svg viewBox="0 0 100 100" role="presentation" focusable="false"><defs><clipPath id="vc"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath></defs><g clip-path="url(#vc)"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8"/></g><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></svg>VennMeet</a>
+  <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-l="cs">CS</button><button type="button" data-l="en">EN</button></div>
+</header>
+
+<main>
+<h1><span class="cs">Vrácení peněz</span><span class="en">Refund policy</span></h1>
+<p class="lead"><span class="cs">Jednoduše: když nejste spokojeni, peníze vrátíme.</span><span class="en">Simply put: if you're not happy, you get your money back.</span></p>
+<ul>
+  <li><span class="cs"><b>Prvních 14 dní je zdarma.</b> Když zrušíte před jejich koncem, nezaplatíte nic.</span><span class="en"><b>The first 14 days are free.</b> Cancel before they end and you pay nothing.</span></li>
+  <li><span class="cs"><b>Do 14 dnů od jakékoli platby</b> vám ji na požádání vrátíme celou, bez udání důvodu.</span><span class="en"><b>Within 14 days of any payment</b>, ask and we refund it in full, no reason needed.</span></li>
+  <li><span class="cs">Po 14 dnech můžete plán kdykoli zrušit; běží do konce zaplaceného období. Za zbytek období peníze nevracíme, ledaže to vyžaduje zákon nebo bychom službu ukončili.</span><span class="en">After 14 days you can cancel any time; the plan runs to the end of the period you paid for. We don't refund the rest of a period, unless the law requires it or we close the service.</span></li>
+</ul>
+<h2><span class="cs">Jak o vrácení požádat</span><span class="en">How to ask for a refund</span></h2>
+<p><span class="cs">Napište na <a href='mailto:contact@vennmeet.dev'>contact@vennmeet.dev</a> a uveďte číslo objednávky z e-mailu od Paddle (nebo e-mail, kterým jste platili). Můžete také použít odkaz v potvrzení od Paddle. Peníze se vracejí stejnou cestou, kterou jste platili, obvykle do 5 až 10 pracovních dnů.</span><span class="en">Write to <a href='mailto:contact@vennmeet.dev'>contact@vennmeet.dev</a> with the order number from Paddle's email (or the email address you paid with). You can also use the link in Paddle's receipt. The money goes back the way you paid, usually within 5 to 10 working days.</span></p>
+<p class="note" style="margin-top:24px"><span class="cs">Objednávky za nás vyřizuje náš prodejce <b>Paddle.com</b>, který je u všech našich objednávek obchodníkem (Merchant of Record). Paddle vystaví fakturu, odvede DPH a vyřizuje platby i vrácení peněz.</span><span class="en">Our order process is conducted by our online reseller <b>Paddle.com</b>. Paddle.com is the Merchant of Record for all our orders: it issues the invoice, handles VAT, and takes care of payments and refunds.</span></p>
+</main>
+
+<footer class="g">VennMeet · <a href="../pricing/"><span class="cs">Ceník</span><span class="en">Pricing</span></a> · <a href="../terms/"><span class="cs">Obchodní podmínky</span><span class="en">Terms</span></a> · <a href="../refunds/"><span class="cs">Vrácení peněz</span><span class="en">Refunds</span></a> · <a href="../privacy/"><span class="cs">Soukromí</span><span class="en">Privacy</span></a></footer>
+</div>
+<script src="../guide.js"></script>
+</body>
+</html>

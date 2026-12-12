@@ -1,0 +1,89 @@
+{
+  // Paid plans (Paddle, the merchant of record). The pricing page opens Paddle's checkout; when it completes, the
+  // thank-you page asks the relay for the teacher's new key, which the relay hands out once.
+  //
+  // The client-side token and the price ids are public by design (they only open a checkout). Switch env to
+  // "live" with the live token and live price ids when the live Paddle account is approved.
+  const PADDLE = {
+    env: "sandbox",
+    token: "", // test_… from Paddle: Developer tools → Authentication → Client-side tokens
+    prices: { monthly: "", yearly: "" }, // pri_… for €9/month and €90/year, each with a 14-day trial
+  };
+  const RELAY = "https://relay.vennmeet.dev";
+
+  const lang = () => (document.documentElement.dataset.lang === "en" ? "en" : "cs");
+  const say = (el, cs, en) => { if (el) el.innerHTML = `<span class="cs">${cs}</span><span class="en">${en}</span>`; };
+
+  // ---------- the pricing page ----------
+  const planButtons = document.querySelectorAll("[data-plan]");
+  if (planButtons.length) {
+    const status = document.getElementById("checkout-status");
+    const ready = !!(window.Paddle && PADDLE.token && PADDLE.prices.monthly && PADDLE.prices.yearly);
+    if (ready) {
+      if (PADDLE.env === "sandbox") window.Paddle.Environment.set("sandbox");
+      window.Paddle.Initialize({
+        token: PADDLE.token,
+        eventCallback: (e) => {
+          if (e.name === "checkout.completed" && e.data && e.data.transaction_id) {
+            // The thank-you page takes it from here; Paddle's own window closes with the page change.
+            location.href = `../thanks/?txn=${encodeURIComponent(e.data.transaction_id)}#${lang()}`;
+          }
+        },
+      });
+    }
+    planButtons.forEach((btn) => btn.addEventListener("click", () => {
+      if (!ready) return say(status, "Platby se právě připravují. Zkuste to prosím později, nebo napište na contact@vennmeet.dev.", "Payments are being set up. Please try again later, or write to contact@vennmeet.dev.");
+      window.Paddle.Checkout.open({
+        items: [{ priceId: PADDLE.prices[btn.dataset.plan], quantity: 1 }],
+        settings: { displayMode: "overlay", theme: "light", allowLogout: true },
+      });
+    }));
+  }
+
+  // ---------- the thank-you page ----------
+  const keyBox = document.getElementById("t-key");
+  if (keyBox) {
+    const status = document.getElementById("t-status");
+    const show = (id) => { const el = document.getElementById(id); if (el) el.style.display = ""; };
+    const txn = new URLSearchParams(location.search).get("txn");
+    if (!txn) {
+      status.style.display = "none";
+      show("t-none");
+    } else {
+      const started = Date.now();
+      const ask = async () => {
+        let res;
+        try {
+          res = await fetch(`${RELAY}/billing/claim`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ transaction_id: txn }) });
+        } catch {
+          res = null;
+        }
+        if (res && res.status === 200) {
+          const { key } = await res.json();
+          // The address no longer needs the order: drop it, so the page can't be reloaded into asking again.
+          history.replaceState(null, "", location.pathname + location.hash);
+          document.getElementById("t-keyval").value = key;
+          say(status, "Tady je váš klíč.", "Here is your key.");
+          show("t-key");
+          return;
+        }
+        if (res && res.status === 410) {
+          status.style.display = "none";
+          return show("t-gone");
+        }
+        // 202 (Paddle's notification isn't here yet) or no answer: ask again for a minute and a half.
+        if (Date.now() - started < 90_000) return void setTimeout(ask, 2000);
+        status.style.display = "none";
+        show("t-help");
+      };
+      void ask();
+    }
+    document.getElementById("t-copy")?.addEventListener("click", (e) => {
+      const input = document.getElementById("t-keyval");
+      const btn = e.currentTarget;
+      navigator.clipboard.writeText(input.value).then(() => {
+        say(btn, "Zkopírováno", "Copied");
+      }).catch(() => input.select());
+    });
+  }
+}

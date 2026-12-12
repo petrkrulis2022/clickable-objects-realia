@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ceník / Pricing · VennMeet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var l = null, h = location.hash.slice(1);
+    if (h === "cs" || h === "en") l = h;
+    if (!l) { try { l = localStorage.getItem("vm-lang"); } catch (e) {} }
+    if (l !== "cs" && l !== "en") { var n = (navigator.language || "").toLowerCase(); l = (n.indexOf("cs") === 0 || n.indexOf("sk") === 0) ? "cs" : "en"; }
+    document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  })();
+</script>
+<link rel="stylesheet" href="../guide.css">
+
+</head>
+<body>
+<div class="wrap">
+<header class="g">
+  <a class="brand" href="../" aria-label="VennMeet"><svg viewBox="0 0 100 100" role="presentation" focusable="false"><defs><clipPath id="vc"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath></defs><g clip-path="url(#vc)"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8"/></g><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></svg>VennMeet</a>
+  <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-l="cs">CS</button><button type="button" data-l="en">EN</button></div>
+</header>
+
+<main>
+<h1><span class="cs">Ceník</span><span class="en">Pricing</span></h1>
+<p class="lead"><span class="cs">Jeden plán pro lektory. Studenti a druhá strana hovoru se připojují vždy zdarma, bez účtu.</span><span class="en">One plan for teachers. Students, and whoever is on the other side of the call, always join free, with no account.</span></p>
+<div class="three" style="margin-top:26px">
+  <div class="box">
+    <h3><span class="cs">Měsíčně</span><span class="en">Monthly</span></h3>
+    <p style="font-size:34px;font-weight:800;margin-top:6px">€9 <span style="font-size:17px;font-weight:600;color:var(--soft)"><span class="cs">/ měsíc</span><span class="en">a month</span></span></p>
+    <p><button class="btn" type="button" data-plan="monthly" style="width:100%;justify-content:center"><span class="cs">Vyzkoušet 14 dní zdarma</span><span class="en">Try it free for 14 days</span></button></p>
+  </div>
+  <div class="box">
+    <h3><span class="cs">Ročně</span><span class="en">Yearly</span></h3>
+    <p style="font-size:34px;font-weight:800;margin-top:6px">€90 <span style="font-size:17px;font-weight:600;color:var(--soft)"><span class="cs">/ rok</span><span class="en">a year</span></span></p>
+    <p class="note" style="margin-top:0"><span class="cs">Dva měsíce zdarma oproti měsíční platbě.</span><span class="en">Two months free compared with paying monthly.</span></p>
+    <p><button class="btn" type="button" data-plan="yearly" style="width:100%;justify-content:center"><span class="cs">Vyzkoušet 14 dní zdarma</span><span class="en">Try it free for 14 days</span></button></p>
+  </div>
+</div>
+<p class="note" id="checkout-status" style="min-height:1.6em"></p>
+<p class="note"><span class="cs">Ceny jsou v eurech včetně DPH; konečnou částku uvidíte před zaplacením. Kartu zadáte na začátku. Prvních 14 dní nic neplatíte, a když předtím zrušíte, nezaplatíte nic. Potom se plán obnovuje každý měsíc nebo rok, dokud ho nezrušíte.</span><span class="en">Prices are in euros, VAT included; you see the final amount before you pay. You enter a card at the start. The first 14 days cost nothing, and if you cancel before they end you pay nothing. After that the plan renews every month or year until you cancel.</span></p>
+
+<h2><span class="cs">Co plán obsahuje</span><span class="en">What the plan includes</span></h2>
+<ul>
+  <li><span class="cs">Lekce se společnou vrstvou Realia: cvičení, která student přetahuje přímo v hovoru, a váš panel s odpověďmi.</span><span class="en">Lessons with Realia, the shared layer: exercises your student moves right inside the call, and your panel with the answers.</span></li>
+  <li><span class="cs">Váš plán hodiny a poznámky pod kamerou, které vidíte jen vy.</span><span class="en">Your lesson plan and notes under the webcam, seen by you alone.</span></li>
+  <li><span class="cs">Schůzky se společnou vrstvou: agenda, rozhodnutí, úkoly a zápis jedním kliknutím.</span><span class="en">Meetings with a shared layer: agenda, decisions, actions, and the minutes in one click.</span></li>
+  <li><span class="cs">Nácvik pohovoru „Just my notes“.</span><span class="en">Interview practice with “Just my notes”.</span></li>
+  <li><span class="cs">Vaše uložené lekce na serveru VennMeet.</span><span class="en">Your saved lessons on the VennMeet server.</span></li>
+</ul>
+
+<h2><span class="cs">Po zaplacení</span><span class="en">After checkout</span></h2>
+<div class="steps">
+  <div class="step"><h3><span class="cs">Uvidíte svůj klíč</span><span class="en">You see your key</span></h3><p><span class="cs">Hned po zaplacení se ukáže na stránce. Zkopírujte si ho.</span><span class="en">It appears on the page right after checkout. Copy it.</span></p></div>
+  <div class="step"><h3><span class="cs">Vložíte ho do rozšíření</span><span class="en">You add it to the extension</span></h3><p><span class="cs">V rozšíření VennMeet: <b>Your key</b> → vložit → <b>Save</b>. Ještě nemáte rozšíření? <a href='../install/'>Nainstalujte ho</a>.</span><span class="en">In the VennMeet extension: <b>Your key</b> → paste → <b>Save</b>. No extension yet? <a href='../install/'>Install it</a>.</span></p></div>
+  <div class="step"><h3><span class="cs">Hotovo</span><span class="en">Done</span></h3><p><span class="cs">Vytvářejte lekce a schůzky. Zrušit nebo změnit kartu můžete kdykoli: <b>Your key</b> → <b>Manage plan</b>.</span><span class="en">Create lessons and meetings. Cancel or change your card any time: <b>Your key</b> → <b>Manage plan</b>.</span></p></div>
+</div>
+
+<p class="note" style="margin-top:34px"><span class="cs">Objednávky za nás vyřizuje náš prodejce <b>Paddle.com</b>, který je u všech našich objednávek obchodníkem (Merchant of Record). Paddle vystaví fakturu, odvede DPH a vyřizuje platby i vrácení peněz.</span><span class="en">Our order process is conducted by our online reseller <b>Paddle.com</b>. Paddle.com is the Merchant of Record for all our orders: it issues the invoice, handles VAT, and takes care of payments and refunds.</span> <span class="cs">Viz <a href='../terms/'>obchodní podmínky</a>, <a href='../refunds/'>vrácení peněz</a> a <a href='../privacy/'>soukromí</a>.</span><span class="en">See the <a href='../terms/'>terms</a>, the <a href='../refunds/'>refund policy</a> and <a href='../privacy/'>privacy</a>.</span></p>
+</main>
+
+<footer class="g">VennMeet · <a href="../pricing/"><span class="cs">Ceník</span><span class="en">Pricing</span></a> · <a href="../terms/"><span class="cs">Obchodní podmínky</span><span class="en">Terms</span></a> · <a href="../refunds/"><span class="cs">Vrácení peněz</span><span class="en">Refunds</span></a> · <a href="../privacy/"><span class="cs">Soukromí</span><span class="en">Privacy</span></a></footer>
+</div>
+<script src="../guide.js"></script>
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script src="../billing.js"></script>
+</body>
+</html>

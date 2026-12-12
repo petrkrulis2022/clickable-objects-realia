@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Děkujeme / Thank you · VennMeet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var l = null, h = location.hash.slice(1);
+    if (h === "cs" || h === "en") l = h;
+    if (!l) { try { l = localStorage.getItem("vm-lang"); } catch (e) {} }
+    if (l !== "cs" && l !== "en") { var n = (navigator.language || "").toLowerCase(); l = (n.indexOf("cs") === 0 || n.indexOf("sk") === 0) ? "cs" : "en"; }
+    document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  })();
+</script>
+<link rel="stylesheet" href="../guide.css">
+
+<meta name="robots" content="noindex">
+</head>
+<body>
+<div class="wrap">
+<header class="g">
+  <a class="brand" href="../" aria-label="VennMeet"><svg viewBox="0 0 100 100" role="presentation" focusable="false"><defs><clipPath id="vc"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath></defs><g clip-path="url(#vc)"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8"/></g><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></svg>VennMeet</a>
+  <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-l="cs">CS</button><button type="button" data-l="en">EN</button></div>
+</header>
+
+<main>
+<h1><span class="cs">Děkujeme</span><span class="en">Thank you</span></h1>
+<p class="lead" id="t-status"><span class="cs">Připravujeme váš klíč…</span><span class="en">Getting your key ready…</span></p>
+<div id="t-key" style="display:none">
+  <div class="copyrow"><input id="t-keyval" readonly aria-label="Your key"><button type="button" id="t-copy"><span class="cs">Kopírovat</span><span class="en">Copy</span></button></div>
+  <div class="box"><b><span class="cs">Uložte si ho teď.</span><span class="en">Save it now.</span></b> <span class="cs">Tahle stránka ho ukáže jen jednou. Je to váš klíč k plánu: nikomu ho neposílejte.</span><span class="en">This page shows it only once. It's the key to your plan: don't send it to anyone.</span></div>
+  <div class="steps">
+    <div class="step"><h3><span class="cs">Rozšíření VennMeet</span><span class="en">The VennMeet extension</span></h3><p><span class="cs">Ještě ho nemáte? <a href='../install/'>Nainstalujte ho</a> a vraťte se sem.</span><span class="en">Don't have it yet? <a href='../install/'>Install it</a> and come back here.</span></p></div>
+    <div class="step"><h3><span class="cs">Vložte klíč</span><span class="en">Add your key</span></h3><p><span class="cs">Klikněte na ikonu VennMeet → <b>Your key</b> → vložte klíč → <b>Save</b>. Uvidíte, kolik dní zkušební doby zbývá.</span><span class="en">Click the VennMeet icon → <b>Your key</b> → paste the key → <b>Save</b>. You'll see how many trial days are left.</span></p></div>
+    <div class="step"><h3><span class="cs">Začněte</span><span class="en">Start</span></h3><p><span class="cs">V hovoru Google Meet klikněte na <b>Create</b>. Studenti a hosté se připojují kódem, zdarma.</span><span class="en">In a Google Meet call, click <b>Create</b>. Students and guests join with a code, for free.</span></p></div>
+  </div>
+</div>
+<p class="note" id="t-help" style="display:none"><span class="cs">Klíč se zatím neukázal. Obnovte stránku za minutu. Když se neukáže ani pak, napište na <a href='mailto:contact@vennmeet.dev'>contact@vennmeet.dev</a> a pošlete číslo objednávky z e-mailu od Paddle.</span><span class="en">Your key hasn't arrived yet. Reload this page in a minute. If it still doesn't appear, write to <a href='mailto:contact@vennmeet.dev'>contact@vennmeet.dev</a> with the order number from Paddle's email.</span></p>
+<p class="note" id="t-gone" style="display:none"><span class="cs">Klíč k této objednávce už byl zobrazen. Ztratili jste ho? Napište na <a href='mailto:contact@vennmeet.dev'>contact@vennmeet.dev</a> s číslem objednávky a pošleme nový.</span><span class="en">The key for this order has already been shown. Lost it? Write to <a href='mailto:contact@vennmeet.dev'>contact@vennmeet.dev</a> with the order number and we'll issue a new one.</span></p>
+<p class="note" id="t-none" style="display:none"><span class="cs">Tahle stránka se otevře sama po zaplacení. Plán najdete v <a href='../pricing/'>ceníku</a>.</span><span class="en">This page opens by itself after checkout. See <a href='../pricing/'>pricing</a> for the plan.</span></p>
+</main>
+
+<footer class="g">VennMeet · <a href="../pricing/"><span class="cs">Ceník</span><span class="en">Pricing</span></a> · <a href="../terms/"><span class="cs">Obchodní podmínky</span><span class="en">Terms</span></a> · <a href="../refunds/"><span class="cs">Vrácení peněz</span><span class="en">Refunds</span></a> · <a href="../privacy/"><span class="cs">Soukromí</span><span class="en">Privacy</span></a></footer>
+</div>
+<script src="../guide.js"></script>
+<script src="../billing.js"></script>
+</body>
+</html>

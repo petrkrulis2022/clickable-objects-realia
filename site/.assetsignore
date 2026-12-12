@@ -1,2 +1,9 @@
 .gitkeep
 .DS_Store
+# Paid plans: not on the live site until launch (company details in the Terms, Paddle's live account approved).
+# To launch, delete these lines; see deploy/README.md, "Paid plans".
+pricing
+thanks
+terms
+refunds
+billing.js
