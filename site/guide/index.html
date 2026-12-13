@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VennMeet · Návod / Guide</title>
+<meta name="description" content="Jak nainstalovat VennMeet a jak ho používat při výuce, na schůzkách a u pohovorů. / How to install VennMeet and use it for lessons, meetings and interviews.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var l = null, h = location.hash.slice(1);
+    if (h === "cs" || h === "en") l = h;
+    if (!l) { try { l = localStorage.getItem("vm-lang"); } catch (e) {} }
+    if (l !== "cs" && l !== "en") { var n = (navigator.language || "").toLowerCase(); l = (n.indexOf("cs") === 0 || n.indexOf("sk") === 0) ? "cs" : "en"; }
+    document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  })();
+</script>
+<link rel="stylesheet" href="../guide.css">
+<style>
+  .toc{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px;padding:0;list-style:none}
+  .toc a{display:inline-block;padding:9px 16px;border:1px solid var(--line,#d9dce4);border-radius:999px;text-decoration:none;font-weight:700;color:inherit;background:#fff}
+  .toc a:hover{border-color:#2f62e8;color:#1f4cc2}
+  .part{scroll-margin-top:20px;margin-top:46px}
+  .part > h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:6px}
+  ol.how{padding-left:1.3em;margin:12px 0}
+  ol.how > li{margin:10px 0;line-height:1.55}
+  .ui{font-weight:700;white-space:nowrap}
+  .who{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#1f4cc2;margin:22px 0 4px}
+  .vid{margin:22px 0 0}
+  .vid video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:16px;background:#121829;box-shadow:0 18px 44px rgba(10,16,32,.22)}
+  .vid figcaption{margin-top:10px;font-size:14px;color:#5b6375}
+</style>
+</head>
+<body>
+<div class="banner" id="placeholder-banner">NOT READY TO SEND: the Chrome Web Store link is still a placeholder. Put the real listing address in guide.js (STORE), and this bar disappears.</div>
+<div class="wrap">
+<header class="g">
+  <a class="brand" href="../" aria-label="VennMeet"><svg viewBox="0 0 100 100" role="presentation" focusable="false"><defs><clipPath id="vc"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath></defs><g clip-path="url(#vc)"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8"/></g><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></svg>VennMeet</a>
+  <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-l="cs">CS</button><button type="button" data-l="en">EN</button></div>
+</header>
+
+<main>
+<h1><span class="cs">Návod k VennMeet</span><span class="en">The VennMeet guide</span></h1>
+<p class="lead"><span class="cs">Jedno rozšíření pro Google Meet, tři použití. Nainstalujete ho jednou a pak ho používáte při výuce, na schůzkách nebo u pohovorů.</span><span class="en">One extension for Google Meet, three uses. Install it once, then use it for lessons, meetings or interviews.</span></p>
+<ul class="toc">
+  <li><a href="#instalace"><span class="cs">1 · Instalace</span><span class="en">1 · Install</span></a></li>
+  <li><a href="#vyuka"><span class="cs">2 · Výuka</span><span class="en">2 · Lessons</span></a></li>
+  <li><a href="#schuzky"><span class="cs">3 · Schůzky</span><span class="en">3 · Meetings</span></a></li>
+  <li><a href="#pohovory"><span class="cs">4 · Pohovory</span><span class="en">4 · Interviews</span></a></li>
+  <li><a href="#pomoc"><span class="cs">Když něco nejde</span><span class="en">If something doesn't work</span></a></li>
+</ul>
+
+<!-- ============================== 1. INSTALL ============================== -->
+<section class="part" id="instalace">
+<h2><span class="cs">1 · Instalace (2 minuty)</span><span class="en">1 · Install (2 minutes)</span></h2>
+<p><span class="cs">Potřebujete počítač s prohlížečem Chrome nebo Edge (Windows, Mac, Linux) a hovor v Google Meet. V telefonu, v tabletu, v Safari ani ve Firefoxu zatím nefunguje.</span><span class="en">You need a computer with Chrome or Edge (Windows, Mac, Linux) and a Google Meet call. It doesn't work on phones, tablets, Safari or Firefox yet.</span></p>
+
+<div class="steps">
+<section class="step">
+  <h3 style="margin-top:0"><span class="cs">Přidejte rozšíření do prohlížeče</span><span class="en">Add the extension</span></h3>
+  <a class="btn" data-store href="#"><span class="cs">Přidat do Chromu</span><span class="en">Add to Chrome</span></a>
+  <p style="margin-top:14px"><span class="cs">Na stránce Internetového obchodu Chrome klikněte na „Přidat do prohlížeče Chrome“. Chrome napíše: <b>„Čtení a změna vašich dat na webu meet.google.com“</b>. To znamená jen to, že VennMeet může kreslit přes váš hovor v Google Meet. Na jiné weby, soubory, kameru ani mikrofon se neptá. Klikněte na „Přidat rozšíření“.</span><span class="en">On the Chrome Web Store page, click “Add to Chrome”. Chrome will say: <b>“Read and change your data on meet.google.com”</b>. That only means VennMeet can draw over your Google Meet call. It doesn't ask for other websites, your files, your camera or your microphone. Click “Add extension”.</span></p>
+</section>
+<section class="step">
+  <h3 style="margin-top:0"><span class="cs">Připněte si ho</span><span class="en">Pin it</span></h3>
+  <p><span class="cs">Vpravo nahoře klikněte na ikonu skládačky a u VennMeet na špendlík. Ikona pak zůstane vedle adresního řádku.</span><span class="en">At the top right, click the puzzle-piece icon, then the pin next to VennMeet. The icon then stays next to the address bar.</span></p>
+</section>
+<section class="step">
+  <h3 style="margin-top:0"><span class="cs">V hovoru klikněte na ikonu VennMeet</span><span class="en">In the call, click the VennMeet icon</span></h3>
+  <p><span class="cs">Otevřete hovor v Google Meet a klikněte na ikonu. <b>Kdo začíná</b>, klikne na <span class="ui">Create</span> a vybere, o jaký hovor jde: <span class="ui">Lesson</span>, <span class="ui">Meeting</span> nebo <span class="ui">Interview</span>. <b>Kdo dostal kód</b>, napíše ho a klikne na <span class="ui">Join</span>.</span><span class="en">Open your Google Meet call and click the icon. <b>Whoever starts</b> clicks <span class="ui">Create</span> and picks the kind of call: <span class="ui">Lesson</span>, <span class="ui">Meeting</span> or <span class="ui">Interview</span>. <b>Whoever got a code</b> types it and clicks <span class="ui">Join</span>.</span></p>
+</section>
+</div>
+
+<div class="three" style="margin-top:22px">
+  <div class="box"><h3><span class="dot pr"></span><span class="cs">Soukromé: jen vy</span><span class="en">Private: only you</span></h3>
+    <p><span class="cs">Vaše poznámky pod kamerou: plán, klíč s odpověďmi, čísla, příběhy. Druhá strana je nikdy nedostane.</span><span class="en">Your notes under the webcam: your plan, the answer key, numbers, stories. The other side never receives them.</span></p></div>
+  <div class="box"><h3><span class="dot sh"></span><span class="cs">Společné: oba</span><span class="en">Shared: both of you</span></h3>
+    <p><span class="cs">Cvičení, agenda, rozhodnutí a úkoly. Vidíte je oba a oba s nimi můžete hýbat. Druhá strana k tomu potřebuje VennMeet a váš kód.</span><span class="en">The exercise, the agenda, decisions and actions. You both see them and both can move them. The other side needs VennMeet and your code.</span></p></div>
+</div>
+<p style="margin-top:14px"><span class="cs"><b>Když sdílíte obrazovku, vaše soukromé poznámky zmizí a po skončení sdílení se vrátí.</b></span><span class="en"><b>When you share your screen, your private notes go away and come back when you stop sharing.</b></span></p>
+</section>
+
+<!-- ============================== 2. LESSONS ============================== -->
+<section class="part" id="vyuka">
+<h2><span class="cs">2 · Výuka</span><span class="en">2 · Lessons</span></h2>
+<p><span class="cs">Lektor vidí svůj plán a klíč, student vidí cvičení. Cvičení je nad hovorem u obou a oba s ním pracují.</span><span class="en">The teacher sees the plan and the key; the student sees the exercise. It sits over the call for both, and both work on it.</span></p>
+
+<p class="who"><span class="cs">Lektor</span><span class="en">Teacher</span></p>
+<ol class="how">
+  <li><span class="cs">V hovoru: ikona VennMeet → <span class="ui">Create</span> → <span class="ui">Lesson</span>.</span><span class="en">In the call: VennMeet icon → <span class="ui">Create</span> → <span class="ui">Lesson</span>.</span></li>
+  <li><span class="cs">Vyberte lekci. V poli <span class="ui">Your notes (only you see them)</span> vyberte svůj plán hodiny, nebo <span class="ui">New from template: Lesson plan</span>.</span><span class="en">Choose the lesson. Under <span class="ui">Your notes (only you see them)</span>, choose your lesson plan, or <span class="ui">New from template: Lesson plan</span>.</span></li>
+  <li><span class="cs">Klikněte na <span class="ui">Create the room</span>. Objeví se kód ze 6 znaků. Tlačítko <span class="ui">Copy the student's link and code</span> zkopíruje odkaz na návod pro studenta i kód; pošlete je studentovi.</span><span class="en">Click <span class="ui">Create the room</span>. A 6-character code appears. <span class="ui">Copy the student's link and code</span> copies the student's guide and the code; send them to your student.</span></li>
+  <li><span class="cs">Učte. Vlevo máte svůj panel s plánem a klíčem, kroky si odškrtáváte. Když sdílíte obrazovku, panel zmizí a pak se vrátí.</span><span class="en">Teach. Your panel with the plan and the key is on the left; tick off the steps as you go. When you share your screen, the panel goes away and comes back afterwards.</span></li>
+  <li><span class="cs">Na konci: ikona VennMeet → <span class="ui">Leave</span>.</span><span class="en">At the end: VennMeet icon → <span class="ui">Leave</span>.</span></li>
+</ol>
+<p><span class="cs"><b>Vlastní cvičení:</b> ikona VennMeet → <span class="ui">Lessons</span>. Tam vložíte cvičení s mezerami ve vlastních větách, nebo otevřete soubor s lekcí (.json). Lekci si před použitím vždy prohlédnete. <b>Vlastní plán hodiny:</b> ikona → <span class="ui">Your notes (decks)</span>.</span><span class="en"><b>Your own exercise:</b> VennMeet icon → <span class="ui">Lessons</span>. Paste a gap exercise in your own sentences, or open a lesson file (.json). You always review the lesson before it's used. <b>Your own lesson plan:</b> icon → <span class="ui">Your notes (decks)</span>.</span></p>
+
+<p class="who"><span class="cs">Student</span><span class="en">Student</span></p>
+<ol class="how">
+  <li><span class="cs">Nainstaluje VennMeet (část 1).</span><span class="en">Installs VennMeet (part 1).</span></li>
+  <li><span class="cs">V hovoru klikne na ikonu VennMeet, napíše kód od lektora a klikne na <span class="ui">Join</span>. Nic dalšího se ho to neptá.</span><span class="en">In the call, clicks the VennMeet icon, types the teacher's code and clicks <span class="ui">Join</span>. Nothing else is asked.</span></li>
+</ol>
+<p><span class="cs">Pro studenty máme krátký samostatný návod: <a href="../join/">vennmeet.dev/join</a>. Podrobný návod pro lektory s obrázky: <a href="../install/">vennmeet.dev/install</a>.</span><span class="en">Students have their own short guide: <a href="../join/">vennmeet.dev/join</a>. The detailed teacher guide with pictures: <a href="../install/">vennmeet.dev/install</a>.</span></p>
+<figure class="vid">
+  <video controls preload="none" playsinline width="1920" height="1080" poster="../video/vennmeet-lekce.jpg">
+    <source src="../video/vennmeet-lekce.mp4" type="video/mp4">
+    <track kind="subtitles" srclang="cs" label="Čeština" src="../video/vennmeet-lekce.cs.vtt">
+    <track kind="captions" srclang="en" label="English" src="../video/vennmeet-lekce.en.vtt">
+  </video>
+  <figcaption><span class="cs">Lidé a hlas ve videu jsou vytvořeni pomocí AI. Rozhraní je skutečné rozšíření VennMeet.</span><span class="en">The people and the voice in this video are AI-generated. The interface is the real VennMeet extension.</span></figcaption>
+</figure>
+</section>
+
+<!-- ============================== 3. MEETINGS ============================== -->
+<section class="part" id="schuzky">
+<h2><span class="cs">3 · Schůzky</span><span class="en">3 · Meetings</span></h2>
+<p><span class="cs">Pro obchodní a pracovní schůzky. Pod kamerou máte své poznámky (cíl, čísla, fráze), uprostřed můžete mít s druhou stranou společnou vrstvu: agendu, rozhodnutí a úkoly.</span><span class="en">For business and work meetings. Your notes sit under the webcam (your goal, numbers, phrases); in the middle you can share a layer with the other side: the agenda, decisions and actions.</span></p>
+
+<p class="who"><span class="cs">Před schůzkou</span><span class="en">Before the meeting</span></p>
+<ol class="how">
+  <li><span class="cs">Ikona VennMeet → <span class="ui">Your notes (decks)</span> → nové poznámky ze šablony: <i>One to one, Client meeting, Sales call, Negotiation, Project check-in, Meeting in a second language, Difficult conversation</i> nebo <i>Blank</i>.</span><span class="en">VennMeet icon → <span class="ui">Your notes (decks)</span> → new notes from a template: <i>One to one, Client meeting, Sales call, Negotiation, Project check-in, Meeting in a second language, Difficult conversation</i> or <i>Blank</i>.</span></li>
+  <li><span class="cs">Doplňte, co chcete mít před očima: svůj cíl a kde je vaše hranice, čísla (u každého i to, jak ho vyslovit), fráze, otázky.</span><span class="en">Fill in what you want in front of you: your goal and your walk-away point, numbers (each with how to say it), phrases, questions.</span></li>
+</ol>
+
+<p class="who"><span class="cs">Ve schůzce</span><span class="en">In the meeting</span></p>
+<ol class="how">
+  <li><span class="cs">Ikona VennMeet → <span class="ui">Create</span> → <span class="ui">Meeting</span>. Vyberte své poznámky, napište své jméno a klikněte na <span class="ui">Create the room</span>. Poznámky se objeví pod vaší kamerou; vidíte je jen vy.</span><span class="en">VennMeet icon → <span class="ui">Create</span> → <span class="ui">Meeting</span>. Choose your notes, type your name and click <span class="ui">Create the room</span>. Your notes appear under your webcam; only you see them.</span></li>
+  <li><span class="cs">Chcete společnou vrstvu? Dejte druhé straně kód. Nainstaluje si VennMeet a připojí se přes <span class="ui">Join</span>. Šablony se společnou částí otevřou místnost rovnou s agendou.</span><span class="en">Want a shared layer? Give the other side the code. They install VennMeet and join with <span class="ui">Join</span>. Templates with a shared part open the room with their agenda already in it.</span></li>
+  <li><span class="cs">Dole klikněte na <span class="ui">+ Add card</span>, vyberte druh (rozhodnutí, úkol, poznámka…), napište text a stiskněte Enter. Kartami můžete hýbat oba.</span><span class="en">At the bottom, click <span class="ui">+ Add card</span>, choose the kind (decision, action, note…), type the text and press Enter. You can both move the cards.</span></li>
+  <li><span class="cs">Na konci: <span class="ui">Copy minutes</span> zkopíruje rozhodnutí a úkoly jako text do e-mailu. Po <span class="ui">End session</span> se objeví krátké <span class="ui">Before you go</span>: co si odnést příště (uložit, nebo přeskočit).</span><span class="en">At the end: <span class="ui">Copy minutes</span> copies the decisions and actions as text for an email. After <span class="ui">End session</span>, a short <span class="ui">Before you go</span> asks what to take into next time (save it, or skip).</span></li>
+</ol>
+<p><span class="cs">Druhá strana VennMeet nemá? Nevadí: vaše soukromé poznámky fungují i tak. Společná vrstva je jen pro ty, kdo se připojí kódem.</span><span class="en">The other side doesn't use VennMeet? Fine: your private notes work anyway. The shared layer is only for people who join with the code.</span></p>
+<figure class="vid">
+  <video controls preload="none" playsinline width="1920" height="1080" poster="../video/vennmeet-schuzky.jpg">
+    <source src="../video/vennmeet-schuzky.mp4" type="video/mp4">
+    <track kind="subtitles" srclang="cs" label="Čeština" src="../video/vennmeet-schuzky.cs.vtt">
+    <track kind="captions" srclang="en" label="English" src="../video/vennmeet-schuzky.en.vtt">
+  </video>
+  <figcaption><span class="cs">Lidé a hlas ve videu jsou vytvořeni pomocí AI. Rozhraní je skutečné rozšíření VennMeet.</span><span class="en">The people and the voice in this video are AI-generated. The interface is the real VennMeet extension.</span></figcaption>
+</figure>
+</section>
+
+<!-- ============================== 4. INTERVIEWS ============================== -->
+<section class="part" id="pohovory">
+<h2><span class="cs">4 · Pohovory</span><span class="en">4 · Interviews</span></h2>
+<p><span class="cs">Nácvik i ostrý pohovor. Své příběhy máte pod kamerou jako na čtecím zařízení, jen pro sebe. Pokud zaměstnavatel stanoví pravidla pro poznámky nebo nástroje, dodržte je.</span><span class="en">Practice, and the day itself. Your stories sit under the webcam like a teleprompter, yours only. If the employer sets rules about notes or tools, follow them.</span></p>
+
+<p class="who"><span class="cs">Připravte si příběhy</span><span class="en">Prepare your stories</span></p>
+<ol class="how">
+  <li><span class="cs">Ikona VennMeet → <span class="ui">Your notes (decks)</span> → nové poznámky ze šablony <i>Interview stories</i>.</span><span class="en">VennMeet icon → <span class="ui">Your notes (decks)</span> → new notes from the <i>Interview stories</i> template.</span></li>
+  <li><span class="cs">Napište 3–5 příběhů metodou STAR: <b>S</b>ituace, <b>Ú</b>kol, <b>A</b>kce (co jste udělali vy), <b>V</b>ýsledek (nejlépe s číslem). K tomu dvě věty „proč tahle práce“ a své otázky pro ně.</span><span class="en">Write 3–5 stories with STAR: <b>S</b>ituation, <b>T</b>ask, <b>A</b>ction (what you did), <b>R</b>esult (with a number if there is one). Add two sentences on "why this job" and your questions for them.</span></li>
+</ol>
+
+<p class="who"><span class="cs">Nacvičujte sami</span><span class="en">Practise on your own</span></p>
+<ol class="how">
+  <li><span class="cs">Ikona VennMeet → <span class="ui">Create</span> → <span class="ui">Interview</span> → <span class="ui">Just my notes</span>. Vyberte své příběhy.</span><span class="en">VennMeet icon → <span class="ui">Create</span> → <span class="ui">Interview</span> → <span class="ui">Just my notes</span>. Choose your stories.</span></li>
+  <li><span class="cs">V <span class="ui">How much of them to show</span> postupujte koly: 1. kolo celé poznámky, 2. pár slov, 3. jen osnova, 4. jen názvy. Každé kolo ukáže méně, dokud je nepotřebujete. Nic neopustí váš počítač.</span><span class="en">Under <span class="ui">How much of them to show</span>, go round by round: round 1 your notes in full, round 2 a few words, round 3 the outline, round 4 titles only. Each round shows less, until you don't need them. Nothing leaves your computer.</span></li>
+</ol>
+
+<p class="who"><span class="cs">Nacvičujte s koučem</span><span class="en">Practise with a coach</span></p>
+<ol class="how">
+  <li><span class="cs">Ikona VennMeet → <span class="ui">Create</span> → <span class="ui">Interview</span> → <span class="ui">Practise with a coach</span> → <span class="ui">Create the room</span>.</span><span class="en">VennMeet icon → <span class="ui">Create</span> → <span class="ui">Interview</span> → <span class="ui">Practise with a coach</span> → <span class="ui">Create the room</span>.</span></li>
+  <li><span class="cs">Kód dejte koučovi; připojí se přes <span class="ui">Join</span>. Vaše příběhy zůstávají jen vaše, kouč vám může dávat poznámky do společné vrstvy.</span><span class="en">Give the code to your coach; they join with <span class="ui">Join</span>. Your stories stay yours; your coach can leave you notes in the shared layer.</span></li>
+</ol>
+
+<!-- For extension 0.1.2: once it is in the Chrome Web Store, delete the attribute on the next line, and update the privacy page for live help at the same time. -->
+<div data-next-version hidden>
+<p class="who"><span class="cs">Kontrolní seznam</span><span class="en">Checklist</span></p>
+<p><span class="cs">Ikona VennMeet → <span class="ui">Your notes (decks)</span> → šablona <i>Interview checklist</i>. Co udělat pár dní předem, v den pohovoru, během něj a potom, i s ukázkou děkovného e-mailu. Body si odškrtáváte.</span><span class="en">VennMeet icon → <span class="ui">Your notes (decks)</span> → the <i>Interview checklist</i> template. What to do in the days before, on the day, during and after, with a sample thank-you email. Tick items off as you go.</span></p>
+
+<p class="who"><span class="cs">Živá nápověda</span><span class="en">Live help</span></p>
+<ol class="how">
+  <li><span class="cs">Ikona VennMeet → <span class="ui">Live help</span> → připojte svou AI (Claude, ChatGPT, Gemini, OpenRouter, Muse nebo Grok): vložte svůj klíč a klikněte na <span class="ui">Test and save</span>. Klíč zůstává ve vašem prohlížeči a jde jen k vámi zvolenému poskytovateli; VennMeet ho nikdy nevidí.</span><span class="en">VennMeet icon → <span class="ui">Live help</span> → connect your AI (Claude, ChatGPT, Gemini, OpenRouter, Muse or Grok): paste your key and click <span class="ui">Test and save</span>. The key stays in your browser and goes only to the provider you chose; VennMeet never sees it.</span></li>
+  <li><span class="cs">V Meetu zapněte titulky (klávesa c). Vaše AI čte titulky a ve vlastním panelu vám ukáže tři krátké body z <b>vašich</b> příběhů. Nic si nevymýšlí.</span><span class="en">Turn on captions in Meet (press c). Your AI reads the captions and shows you three short cues from <b>your own</b> stories in a panel of its own. It never makes anything up.</span></li>
+  <li><span class="cs"><b>U ostrého pohovoru VennMeet nejdřív napíše do chatu v Meetu jednu větu, že vám pomáhá AI asistent.</b> Teprve pak začne. Při nácviku s koučem ve VennMeet místnosti začne hned.</span><span class="en"><b>In a real interview, VennMeet first posts one line in the Meet chat saying an AI assistant is helping you.</b> Only then does it start. When you practise with a coach in a VennMeet room, it starts straight away.</span></li>
+</ol>
+</div>
+
+<figure class="vid">
+  <video controls preload="none" playsinline width="1920" height="1080" poster="../video/vennmeet-pohovory.jpg">
+    <source src="../video/vennmeet-pohovory.mp4" type="video/mp4">
+    <track kind="subtitles" srclang="cs" label="Čeština" src="../video/vennmeet-pohovory.cs.vtt">
+    <track kind="captions" srclang="en" label="English" src="../video/vennmeet-pohovory.en.vtt">
+  </video>
+  <figcaption><span class="cs">Lidé a hlas ve videu jsou vytvořeni pomocí AI. Rozhraní je skutečné rozšíření VennMeet.</span><span class="en">The people and the voice in this video are AI-generated. The interface is the real VennMeet extension.</span></figcaption>
+</figure>
+</section>
+
+<!-- ============================== HELP ============================== -->
+<section class="part" id="pomoc">
+<h2><span class="cs">Když něco nejde</span><span class="en">If something doesn't work</span></h2>
+<details><summary><span class="cs">Ikona napíše „Open your Google Meet call first“</span><span class="en">The icon says “Open your Google Meet call first”</span></summary>
+  <p><span class="cs">Klikněte na ikonu v záložce, kde běží hovor v Google Meet (adresa začíná meet.google.com), ne v jiné záložce.</span><span class="en">Click the icon in the tab with your Google Meet call (the address starts with meet.google.com), not in another tab.</span></p>
+</details>
+<details><summary><span class="cs">Nic se neobjevilo</span><span class="en">Nothing appears</span></summary>
+  <p><span class="cs">Zkontrolujte, že je rozšíření zapnuté (ikona skládačky). V okně Meetu stiskněte F5: v místnosti zůstanete. Pokud jste se připojovali kódem, klikněte na ikonu → <span class="ui">Leave</span> a kód zadejte znovu.</span><span class="en">Check that the extension is switched on (puzzle-piece icon). Press F5 in the Meet window: you stay in the room. If you joined with a code, click the icon → <span class="ui">Leave</span> and type the code again.</span></p>
+</details>
+<details><summary><span class="cs">Druhá strana nevidí společnou vrstvu</span><span class="en">The other side can't see the shared layer</span></summary>
+  <p><span class="cs">Potřebuje VennMeet a přesně stejný kód (6 znaků, bez mezer). Ať si ho s vámi porovná; pokud se liší, klikne na <span class="ui">Leave</span> a zadá správný.</span><span class="en">They need VennMeet and exactly the same code (6 characters, no spaces). Compare codes; if they differ, they click <span class="ui">Leave</span> and type the right one.</span></p>
+</details>
+<details><summary><span class="cs">Při sdílení obrazovky zmizely moje poznámky</span><span class="en">My notes disappeared when I shared my screen</span></summary>
+  <p><span class="cs">Tak to má být: soukromé poznámky při sdílení zmizí, aby se nikdy neobjevily na sdílené obrazovce. Po skončení sdílení se vrátí.</span><span class="en">That's on purpose: private notes step aside while you share, so they never show up on your shared screen. They come back when you stop.</span></p>
+</details>
+<details><summary><span class="cs">Nepoužívám Chrome ani Edge</span><span class="en">I don't use Chrome or Edge</span></summary>
+  <p><span class="cs">VennMeet funguje jen v Chromu nebo v Edge na počítači. Chrome je zdarma: google.com/chrome.</span><span class="en">VennMeet works only in Chrome or Edge on a computer. Chrome is free: google.com/chrome.</span></p>
+</details>
+<p style="margin-top:18px"><span class="cs">Pořád to nejde? Napište na <a href="mailto:contact@vennmeet.dev">contact@vennmeet.dev</a>.</span><span class="en">Still stuck? Write to <a href="mailto:contact@vennmeet.dev">contact@vennmeet.dev</a>.</span></p>
+</section>
+</main>
+
+<footer class="g">VennMeet · <a href="../privacy/"><span class="cs">Soukromí</span><span class="en">Privacy</span></a></footer>
+</div>
+<script src="../guide.js"></script>
+</body>
+</html>

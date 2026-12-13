@@ -1,7 +1,7 @@
 {
   // The VennMeet listing in the Chrome Web Store: one extension, one address. Replace the placeholder with the
   // listing's URL; the red "not ready to send" banner then disappears by itself.
-  const STORE = "https://chromewebstore.google.com/detail/PLACEHOLDER-vennmeet-listing";
+  const STORE = "https://chromewebstore.google.com/detail/vennmeet/ebpnbkofpjbamanncpobipfadjpeakam";
   const STUDENT_URL = "https://vennmeet.dev/join";
   const root = document.documentElement;
 
