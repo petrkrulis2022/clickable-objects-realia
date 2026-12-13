@@ -21,10 +21,13 @@ import { FADE_ROUND_KEY, fadeDeck, isPracticeDeck } from "./fade";
 import { openingCards, sharedPartner } from "./sharedCards";
 import { HARDCODED_DECK } from "./hardcodedDeck";
 import { mountLayer, type LayerHandle } from "./layer";
+import { aiStatus, startLiveHelp, type LiveHelpHandle } from "./liveHelpRun";
+import { liveHelpMode } from "./liveHelpState";
 import { detectPlatform } from "./platform";
 import { loadLayerPrefs, saveLayerPrefs } from "./prefs";
 import { mountSharedLayer, type SharedLayerHandle } from "./sharedLayerView";
 import { startSharedSession, type SharedSession } from "./sharedSession";
+import { LIVE_HELP as LIVE_HELP_COPY } from "../copy";
 
 // The one content script of VennMeet. Three things can be on a call, each only when it is in use:
 //   - the private panel: your own deck, under the webcam, when you have chosen one (nothing otherwise);
@@ -138,6 +141,8 @@ let call: CallRecord | null = null;
 let lesson: LessonSession | null = null;
 let sharedSession: SharedSession | null = null;
 let hasSharedRoom = false;
+/** People in this call's VennMeet room, you included: an interview room counts as practice only once the coach is in. */
+let roomPeople = 0;
 
 async function saveCall(c: CallRecord | null): Promise<void> {
   const r = await chrome.storage.local.get(CALLS_KEY);
@@ -163,6 +168,7 @@ function leaveCall() {
   sharedSession?.destroy();
   sharedSession = null;
   hasSharedRoom = false;
+  roomPeople = 0;
   updateSharedVisibility();
   if (call) void saveCall(null);
   call = null;
@@ -200,6 +206,7 @@ function startShared(intent: { type: "propose" } | { type: "join"; code: string 
     const me = startSharedSession(name, intent, {
       onRoom: (room) => {
         hasSharedRoom = true;
+        if (sharedSession === me) roomPeople = room.present.length;
         updateSharedVisibility();
         shared?.setRoom(room);
         // The room you just created starts with the shared half of your notes (the Client meeting agenda),
@@ -213,7 +220,10 @@ function startShared(intent: { type: "propose" } | { type: "join"; code: string 
         reply({ code: room.code, kind, role });
       },
       onPatch: (changed, removed) => shared?.applyPatch(changed, removed),
-      onPresent: (present) => shared?.setPresent(present),
+      onPresent: (present) => {
+        if (sharedSession === me) roomPeople = present.length;
+        shared?.setPresent(present);
+      },
       onDisconnected: () => {
         /* reconnects by itself */
       },
@@ -265,6 +275,41 @@ async function create(kind: CallKind, packId: string | undefined, respond: (r: R
   else startShared({ type: "propose" }, kind, "host", await myName("Host"), respond);
 }
 
+// --- Live help: the applicant's own AI, with cues from their own stories (liveHelp.ts) ---
+
+let liveHelp: LiveHelpHandle | null = null;
+let liveHelpStarting: Promise<LiveHelpReply> | null = null;
+type LiveHelpReply = { ok: true; mode: "practice" | "real" } | { error: string };
+
+function currentLiveHelpMode() {
+  return liveHelpMode(call?.kind, roomPeople);
+}
+
+/** Started from the popup, on the user's click. Nothing of it runs before that. */
+function startLiveHelpHere(): Promise<LiveHelpReply> {
+  if (liveHelp) return Promise.resolve({ ok: true, mode: liveHelp.mode() });
+  if (liveHelpStarting) return liveHelpStarting;
+  liveHelpStarting = (async (): Promise<LiveHelpReply> => {
+    if (!isMeetCallPath(path)) return { error: LIVE_HELP_COPY.openCall };
+    // Nothing is posted in the chat for an AI that isn't there.
+    if (!(await aiStatus()).connected) return { error: LIVE_HELP_COPY.connectFirst };
+    const l = await ensureLayer();
+    const handle = await startLiveHelp({
+      root: l.root,
+      sharing: isSharing,
+      mode: currentLiveHelpMode,
+      onStop: () => {
+        if (liveHelp === handle) liveHelp = null;
+      },
+    });
+    liveHelp = handle;
+    return { ok: true, mode: handle.mode() };
+  })().finally(() => {
+    liveHelpStarting = null;
+  });
+  return liveHelpStarting;
+}
+
 async function main() {
   console.log("[vennmeet] content script loaded on", location.href);
 
@@ -272,6 +317,7 @@ async function main() {
   onShareChange((sharing) => {
     isSharing = sharing;
     layer?.setSharing(sharing);
+    liveHelp?.setSharing(sharing);
     updateSharedVisibility();
   });
 
@@ -281,7 +327,7 @@ async function main() {
         if (!isSharing) layer?.toggleCollapse();
         return;
       case "vm-status":
-        sendResponse({ call: call ? { kind: call.kind, code: call.code, role: call.role } : null, onCall: isMeetCallPath(path) });
+        sendResponse({ call: call ? { kind: call.kind, code: call.code, role: call.role } : null, onCall: isMeetCallPath(path), liveHelp: !!liveHelp });
         return;
       case "vm-join":
         void joinWithCode(msg.code, sendResponse);
@@ -291,6 +337,13 @@ async function main() {
         return true;
       case "vm-leave":
         leaveCall();
+        sendResponse({ ok: true });
+        return;
+      case "vm-livehelp-start":
+        void startLiveHelpHere().then(sendResponse);
+        return true;
+      case "vm-livehelp-stop":
+        liveHelp?.stop();
         sendResponse({ ok: true });
         return;
     }

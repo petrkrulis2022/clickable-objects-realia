@@ -1,4 +1,7 @@
 import type { Deck, Template } from "@vennmeet/shared";
+import { PROVIDERS, providerInfo, type ProviderId } from "@vennmeet/ai";
+import { JOB_AD_KEY, JOB_AD_MAX_CHARS, type AiStatus, type AiTestReply } from "../aiProtocol";
+import { LIVE_HELP as LH } from "../copy";
 import { isMeetCallPath, looksLikeCode, normalizeCode, PENDING_CODE_KEY, type CallKind } from "../content/call";
 import { DECKS_KEY, SELECTED_DECK_KEY } from "../content/deckSource";
 import { FADE_ROUND_KEY } from "../content/fade";
@@ -7,6 +10,7 @@ import { getSelectedPackId, setSelectedPackId } from "../realia/pack";
 import { parseRelay, relayUrl, RELAY_KEY, STUDENT_GUIDE_URL, UPLOAD_KEY_KEY } from "../realia/relayConfig";
 import { INTERVIEW_TEMPLATES, LESSON_TEMPLATES, TEMPLATES } from "../templates/index";
 import { planLine, PLANS_URL, type KeyAccess } from "./plan";
+import { fetchStudioLesson, fetchStudioLessons, importStudioLesson, lessonsToOffer, STUDIO_OPTION_PREFIX } from "./studioLessons";
 
 // The popup. A guest types a code and is done: no question, no role. Only Create asks one question, for this
 // room only: what kind of call is this? Roles come from the room (the creator hosts, the code-holder is the guest).
@@ -14,7 +18,7 @@ import { planLine, PLANS_URL, type KeyAccess } from "./plan";
 const NAME_KEY = "venn.myName";
 const app = document.getElementById("app")!;
 
-type Status = { call: { kind: CallKind; code: string; role: "host" | "guest" } | null; onCall: boolean };
+type Status = { call: { kind: CallKind; code: string; role: "host" | "guest" } | null; onCall: boolean; liveHelp?: boolean };
 type Reply = { code: string; kind: CallKind; role: "host" | "guest" } | { error: string };
 
 // ---------- small DOM helpers ----------
@@ -66,11 +70,18 @@ async function decks(): Promise<Record<string, Deck>> {
   return ((await chrome.storage.local.get(DECKS_KEY))[DECKS_KEY] as Record<string, Deck> | undefined) ?? {};
 }
 
-/** "Your notes": a deck for the private panel, or a new one from a template. It applies at once; none means no panel. */
+/**
+ * "Your notes": a deck for the private panel, or a new one from a template. It applies at once; none means no panel.
+ * With a saved key (Your key), lessons sent from the teacher studio are offered too, under "From your studio";
+ * choosing one imports it here once (src/popup/studioLessons.ts). Only pickers that aren't limited to some
+ * templates (the lesson and meeting screens) offer them.
+ */
 async function deckPicker(templates: Template[], onlyTemplates?: string[]): Promise<HTMLElement> {
   const all = await decks();
   const selected = (await chrome.storage.local.get(SELECTED_DECK_KEY))[SELECTED_DECK_KEY] as string | null | undefined;
   const select = el("select");
+  const said = p("", "status");
+  said.style.display = "none";
   select.append(el("option", { value: "", textContent: "No notes on screen" }));
   for (const d of Object.values(all)) {
     if (d.visibility !== "private") continue;
@@ -79,6 +90,7 @@ async function deckPicker(templates: Template[], onlyTemplates?: string[]): Prom
   }
   for (const t of templates) select.append(el("option", { value: `tpl:${t.id}`, textContent: `New from template: ${t.name}` }));
   select.value = selected && all[selected] && Array.from(select.options).some((o) => o.value === selected) ? selected : "";
+  let shown = select.value;
   select.addEventListener("change", async () => {
     const v = select.value;
     if (v.startsWith("tpl:")) {
@@ -91,9 +103,43 @@ async function deckPicker(templates: Template[], onlyTemplates?: string[]): Prom
       void render(); // the new deck appears in the list, selected
       return;
     }
+    if (v.startsWith(STUDIO_OPTION_PREFIX)) {
+      select.disabled = true;
+      said.className = "status";
+      said.style.display = "";
+      said.textContent = "Bringing the lesson from your studio…";
+      try {
+        const lesson = await fetchStudioLesson(await relayUrl(""), await savedKey(), v.slice(STUDIO_OPTION_PREFIX.length));
+        const { decks: next, id } = importStudioLesson(lesson, await decks());
+        await chrome.storage.local.set({ [DECKS_KEY]: next, [SELECTED_DECK_KEY]: id });
+        void render(); // the lesson is now one of your notes, selected
+      } catch (err) {
+        select.disabled = false;
+        select.value = shown;
+        said.textContent = err instanceof Error ? err.message : "Couldn't bring the lesson. Try again in a moment.";
+      }
+      return;
+    }
+    shown = v;
     await chrome.storage.local.set({ [SELECTED_DECK_KEY]: v || null });
   });
-  return el("label", {}, "Your notes (only you see them)", select);
+  if (!onlyTemplates) void offerStudioLessons(select, all);
+  return el("label", {}, "Your notes (only you see them)", select, said);
+}
+
+/** Adds "From your studio" to the notes picker: the studio's lessons not yet imported, if a key is saved. */
+async function offerStudioLessons(select: HTMLSelectElement, all: Record<string, Deck>): Promise<void> {
+  const key = await savedKey();
+  if (!key) return;
+  const result = await fetchStudioLessons(await relayUrl(""), key);
+  if (!result.ok) return; // offline, or a key the studio doesn't take: the picker stays as it is
+  const offer = lessonsToOffer(result.lessons, all);
+  if (!offer.length) return;
+  const group = el("optgroup", { label: "From your studio" });
+  for (const l of offer) group.append(el("option", { value: `${STUDIO_OPTION_PREFIX}${l.id}`, textContent: l.title }));
+  // After your own notes, before the templates.
+  const firstTemplate = Array.from(select.options).find((o) => o.value.startsWith("tpl:"));
+  select.insertBefore(group, firstTemplate ?? null);
 }
 
 async function nameField(): Promise<HTMLElement> {
@@ -297,6 +343,7 @@ async function meetingScreen() {
 }
 
 async function interviewScreen() {
+  const live = await liveHelpSection();
   screen(
     el("h2", { textContent: "Interview" }),
     (() => {
@@ -309,8 +356,160 @@ async function interviewScreen() {
       b.addEventListener("click", () => void soloScreen());
       return b;
     })(),
+    live,
     button("Back", () => void chooseKind()),
   );
+}
+
+// ---------- Live help: your own AI, cues from your own stories ----------
+
+async function aiStatus(): Promise<AiStatus> {
+  try {
+    return ((await chrome.runtime.sendMessage({ type: "venn.ai.status" })) as AiStatus | undefined) ?? { connected: false };
+  } catch {
+    return { connected: false };
+  }
+}
+
+/**
+ * "Live help": connect your AI (the key is tested and saved by the service worker, kept in this browser only),
+ * an optional job ad, and starting it in this call. Starting goes to the call's tab; in a real interview the panel
+ * there first posts one line in the Meet chat.
+ */
+async function liveHelpSection(): Promise<HTMLElement> {
+  let status = await aiStatus();
+  const tabStatus = await ask<Status>({ type: "vm-status" }, 1500);
+  let running = !!tabStatus?.liveHelp;
+
+  const provider = el("select");
+  for (const pr of PROVIDERS) provider.append(el("option", { value: pr.id, textContent: pr.label }));
+  provider.value = status.connected ? status.provider : PROVIDERS[0].id;
+  const note = p("", "muted");
+  const keyLink = el("a", { href: "#" });
+  keyLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    void chrome.tabs.create({ url: providerInfo(provider.value as ProviderId).keyPage });
+  });
+  const key = el("input", { type: "password", autocomplete: "off", spellcheck: false });
+  const models = el("datalist", { id: "venn-ai-models" });
+  const model = el("input", { autocomplete: "off", spellcheck: false });
+  model.setAttribute("list", models.id);
+  const stays = p("", "muted");
+  const said = p("", "status");
+
+  function fillProvider(keepModel: boolean) {
+    const info = providerInfo(provider.value as ProviderId);
+    note.textContent = info.note ?? "";
+    note.style.display = info.note ? "" : "none";
+    keyLink.textContent = LH.keyLink(info.label);
+    models.replaceChildren(...info.models.map((m) => el("option", { value: m })));
+    if (!keepModel) model.value = status.connected && status.provider === info.id ? status.model : info.defaultModel;
+    stays.textContent = LH.keyStays(info.label);
+    key.placeholder = status.connected && status.provider === info.id && status.masked ? LH.keySavedPlaceholder(status.masked) : LH.keyPlaceholder;
+  }
+  provider.addEventListener("change", () => fillProvider(false));
+  fillProvider(false);
+
+  function showStatus() {
+    said.className = status.connected ? "status ok" : "status";
+    said.textContent = status.connected ? LH.connected(status.label, status.masked ?? "") : LH.notConnectedYet;
+    remove.style.display = status.connected ? "" : "none";
+    start.disabled = !status.connected && !running;
+  }
+
+  const test = button(LH.testAndSave, async () => {
+    test.disabled = true;
+    said.className = "status";
+    said.textContent = LH.testing;
+    const reply = (await chrome.runtime
+      .sendMessage({ type: "venn.ai.test", provider: provider.value, apiKey: key.value, model: model.value })
+      .catch(() => undefined)) as AiTestReply | undefined;
+    test.disabled = false;
+    if (!reply) return void (said.textContent = LH.noAnswer);
+    if (!reply.ok) return void (said.textContent = reply.message);
+    key.value = "";
+    status = reply.status;
+    fillProvider(true);
+    showStatus();
+  }, "primary");
+  const remove = button(LH.remove, async () => {
+    await chrome.runtime.sendMessage({ type: "venn.ai.remove" }).catch(() => undefined);
+    status = { connected: false };
+    fillProvider(false);
+    showStatus();
+    said.textContent = LH.removed;
+  });
+
+  const jobAd = el("textarea", { placeholder: LH.jobAdPlaceholder, maxLength: JOB_AD_MAX_CHARS, rows: 4 });
+  jobAd.value = ((await chrome.storage.local.get(JOB_AD_KEY))[JOB_AD_KEY] as string | undefined) ?? "";
+  let jobAdTimer: ReturnType<typeof setTimeout> | undefined;
+  const saveJobAd = () => {
+    clearTimeout(jobAdTimer);
+    const v = jobAd.value.trim();
+    void (v ? chrome.storage.local.set({ [JOB_AD_KEY]: v }) : chrome.storage.local.remove(JOB_AD_KEY));
+  };
+  jobAd.addEventListener("input", () => {
+    clearTimeout(jobAdTimer);
+    jobAdTimer = setTimeout(saveJobAd, 400);
+  });
+  jobAd.addEventListener("change", saveJobAd);
+
+  const startSaid = p("", "status");
+  const start = button(running ? LH.stop : LH.start, async () => {
+    start.disabled = true;
+    if (running) {
+      await ask({ type: "vm-livehelp-stop" });
+      running = false;
+      start.textContent = LH.start;
+      startSaid.className = "status";
+      startSaid.textContent = LH.stopped;
+    } else if (!(await onMeetCall())) {
+      startSaid.textContent = LH.openCall;
+    } else {
+      startSaid.className = "status";
+      startSaid.textContent = LH.starting;
+      const reply = await ask<{ ok: true; mode: "practice" | "real" } | { error: string }>({ type: "vm-livehelp-start" });
+      if (!reply) startSaid.textContent = LH.noCall;
+      else if ("error" in reply) startSaid.textContent = reply.error;
+      else {
+        running = true;
+        start.textContent = LH.stop;
+        startSaid.className = "status ok";
+        startSaid.textContent = reply.mode === "practice" ? LH.startedPractice : LH.startedReal;
+      }
+    }
+    showStatus();
+  }, "primary wide");
+  showStatus();
+
+  const connect = el("details", {},
+    el("summary", { textContent: LH.connectTitle }),
+    el("label", {}, LH.provider, provider),
+    note,
+    el("label", {}, LH.key, key),
+    keyLink,
+    el("label", {}, LH.model, model, models),
+    el("div", { cls: "row" }, test, remove),
+    stays,
+  );
+  connect.open = !status.connected;
+  connect.classList.add("connect");
+
+  return el("div", { cls: "livehelp" },
+    el("hr"),
+    el("h2", { textContent: LH.title }),
+    p(LH.explain, "muted"),
+    connect,
+    said,
+    el("label", {}, LH.jobAd, jobAd),
+    start,
+    startSaid,
+  );
+}
+
+async function liveHelpScreen(back: () => void) {
+  const live = await liveHelpSection();
+  screen(live, button("Back", back));
 }
 
 async function coachScreen() {
@@ -365,6 +564,7 @@ function inCall(call: { kind: CallKind; code: string; role: "host" | "guest" }) 
   } else {
     kids.push(p(`Room ${call.code}. Nothing else to do.`, "muted"));
   }
+  if (call.kind === "interview") kids.push(button(LH.openSettings, () => void liveHelpScreen(() => void render()), "wide"));
   kids.push(button("Leave", async () => {
     await ask({ type: "vm-leave" });
     home();
@@ -379,6 +579,7 @@ function footer(): HTMLElement {
     button("Your notes (decks)", () => chrome.runtime.openOptionsPage()),
     button("Lessons", () => void chrome.tabs.create({ url: chrome.runtime.getURL("lessons.html") })),
     button("Your key", () => void keyScreen()),
+    button(LH.title, () => void liveHelpScreen(() => void render())),
   );
 
   const server = el("input", { placeholder: "https://relay.vennmeet.dev" });

@@ -16,6 +16,7 @@
   "dependencies": {
     "@overlay/shared": "workspace:*",
     "@realia/shared": "workspace:*",
+    "@vennmeet/ai": "workspace:*",
     "@vennmeet/shared": "workspace:*"
   },
   "devDependencies": {

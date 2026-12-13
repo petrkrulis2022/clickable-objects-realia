@@ -1,4 +1,4 @@
-import type { Card, Deck, Template, Visibility } from "@vennmeet/shared";
+import { DeckImportError, parseDeckJson, type Card, type Deck, type Template, type Visibility } from "@vennmeet/shared";
 
 const DECKS_KEY = "venn.decks"; // Record<id, Deck>
 
@@ -81,63 +81,9 @@ export function exportDeckJson(deck: Deck): string {
   return JSON.stringify(deck, null, 2);
 }
 
-/** An import that can't be used, with what's wrong in plain words. */
-export class DeckImportError extends Error {}
-
-const PRIVATE_KINDS = ["phrase", "list", "checklist", "number", "note", "goal"] as const;
-
-function text(v: unknown, where: string, required = true): string {
-  if (typeof v === "string") return v;
-  if (v === undefined && !required) return "";
-  throw new DeckImportError(`${where} must be text`);
-}
-
-function lines(v: unknown, where: string): string[] {
-  if (!Array.isArray(v) || v.some((l) => typeof l !== "string")) throw new DeckImportError(`${where} must be a list of text lines`);
-  return v as string[];
-}
-
-/** One card, checked field by field. Ids are always fresh. */
-function importCard(c: unknown, where: string): Card {
-  if (!c || typeof c !== "object") throw new DeckImportError(`${where} is not a card`);
-  const card = c as Record<string, unknown>;
-  const id = genId();
-  switch (card.kind) {
-    case "phrase":
-      return { id, kind: "phrase", ...(card.title !== undefined ? { title: text(card.title, `${where} title`) } : {}), text: text(card.text, `${where} text`) };
-    case "list":
-      return { id, kind: "list", title: text(card.title, `${where} title`), lines: lines(card.lines, `${where} lines`) };
-    case "checklist": {
-      if (!Array.isArray(card.items)) throw new DeckImportError(`${where} items must be a list`);
-      const items = card.items.map((it, i) =>
-        typeof it === "string"
-          ? { text: it, done: false }
-          : { text: text((it as Record<string, unknown>)?.text, `${where} item ${i + 1}`), done: (it as Record<string, unknown>)?.done === true },
-      );
-      return { id, kind: "checklist", title: text(card.title, `${where} title`), items };
-    }
-    case "number":
-      return {
-        id,
-        kind: "number",
-        title: text(card.title, `${where} title`),
-        value: text(card.value, `${where} value`),
-        ...(card.spoken !== undefined ? { spoken: text(card.spoken, `${where} spoken`) } : {}),
-      };
-    case "note":
-      return { id, kind: "note", title: text(card.title, `${where} title`), text: text(card.text, `${where} text`) };
-    case "goal":
-      return {
-        id,
-        kind: "goal",
-        title: text(card.title, `${where} title`),
-        want: text(card.want, `${where} want`),
-        ...(card.walkAway !== undefined ? { walkAway: text(card.walkAway, `${where} walkAway`) } : {}),
-      };
-    default:
-      throw new DeckImportError(`${where} has kind "${String(card.kind)}" — use one of: ${PRIVATE_KINDS.join(", ")}`);
-  }
-}
+// The import rules live in @vennmeet/shared (deck.ts), so the extension, the teacher studio and the relay check a
+// deck the same way. DeckImportError is that module's, re-exported here for the editor.
+export { DeckImportError };
 
 /**
  * Imports a deck file: one exported from this editor, or one written
@@ -148,38 +94,7 @@ function importCard(c: unknown, where: string): Card {
  * same file twice never collides with an existing deck.
  */
 export function importDeckJson(json: string): Deck {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch (err) {
-    throw new DeckImportError(`This isn't valid JSON (${err instanceof Error ? err.message : String(err)})`);
-  }
-  if (!parsed || typeof parsed !== "object") throw new DeckImportError("The file must contain one deck object");
-  const d = parsed as Record<string, unknown>;
-  if (typeof d.name !== "string" || !d.name.trim()) throw new DeckImportError('The deck needs a "name"');
-  if (!Array.isArray(d.sections) || d.sections.length === 0) throw new DeckImportError('The deck needs "sections", with at least one');
-  const visibility = d.visibility === undefined ? "private" : d.visibility;
-  if (visibility !== "private" && visibility !== "shared") throw new DeckImportError('"visibility" must be "private" or "shared"');
-
-  const sections = d.sections.map((raw, si) => {
-    const section = raw as Record<string, unknown>;
-    const where = `Section ${si + 1}`;
-    if (!section || typeof section.title !== "string" || !section.title.trim()) throw new DeckImportError(`${where} needs a "title"`);
-    if (!Array.isArray(section.cards)) throw new DeckImportError(`${where} ("${section.title}") needs "cards"`);
-    return { id: genId(), title: section.title, cards: section.cards.map((c, ci) => importCard(c, `${where} ("${section.title}"), card ${ci + 1}`)) };
-  });
-
-  const now = new Date().toISOString();
-  return {
-    id: genId(),
-    name: d.name,
-    template: typeof d.template === "string" ? d.template : "imported",
-    visibility,
-    sections,
-    ...(d.debrief && typeof d.debrief === "object" ? { debrief: d.debrief as Deck["debrief"] } : {}),
-    createdAt: now,
-    updatedAt: now,
-  };
+  return parseDeckJson(json, { newId: genId });
 }
 
 /** Makes this deck the one the layer shows on the next call. */

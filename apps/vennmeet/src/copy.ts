@@ -1,0 +1,82 @@
+// User-facing text that scripts/check-forbidden-words.mjs reads in full (English and Czech word lists). Live help's
+// popup section and panel take their words from here.
+//
+// Live help is described as what it is: your own AI, reading Meet's captions, showing you cues from your own
+// stories. In a real interview the interviewer is told first, with one line in the Meet chat.
+
+export const LIVE_HELP = {
+  title: "Live help",
+  explain:
+    "Your AI reads Meet's captions and shows you short cues from your own stories. In a real interview VennMeet first posts one line in the chat, so the interviewer knows.",
+
+  // --- popup: connect your AI ---
+  connectTitle: "Connect your AI",
+  provider: "Provider",
+  key: "Key",
+  keyPlaceholder: "Paste your key",
+  keySavedPlaceholder: (masked: string) => `Saved: ${masked} (paste a new one to change it)`,
+  keyLink: (label: string) => `Get a key from ${label}`,
+  model: "Model",
+  testAndSave: "Test and save",
+  testing: "Testing the key…",
+  connected: (label: string, masked: string) => `Connected to ${label} (${masked}). Saved in this browser.`,
+  notConnectedYet: "No AI connected yet.",
+  remove: "Remove key",
+  removed: "Key removed from this browser.",
+  keyStays: (label: string) => `The key stays in this browser and goes only to ${label}. VennMeet never sees it.`,
+  pasteKeyFirst: "Paste your key first.",
+  chooseProvider: "Choose a provider.",
+  noAnswer: "VennMeet didn't answer. Close this popup and try again.",
+
+  // --- popup: job ad and starting ---
+  jobAd: "Job ad (optional)",
+  jobAdPlaceholder: "Paste the job ad. The cues will use its words.",
+  start: "Start live help in this call",
+  stop: "Stop live help",
+  openSettings: "Live help…",
+  starting: "Starting…",
+  startedPractice: "Live help is on. This is your practice room, so cues start right away.",
+  startedReal: "Live help is on. VennMeet first posts one line in the Meet chat; the panel shows when it's there.",
+  stopped: "Live help is off.",
+  connectFirst: "Connect your AI first (above), then start live help.",
+  openCall: "Open your Google Meet call first, then start live help there.",
+  noCall: "Couldn't reach the Meet tab. Reload it and try again.",
+
+  // --- the panel ---
+  panelTitle: "Live help",
+  captionsOn: "Captions on",
+  captionsOff: "Captions off",
+  captionsChecking: "Checking captions…",
+  aiOn: (label: string) => `AI: ${label}`,
+  aiOff: "AI not connected",
+  practice: "Practice interview",
+  real: "Real interview",
+  told: "Interviewer told in the chat",
+  notTold: "Interviewer not told yet",
+  posting: "Posting the line in the chat…",
+  captionsHint: "Turn on captions in Meet (press c) so live help can hear the interviewer.",
+  aiHint: "Connect your AI in the VennMeet popup, under Live help.",
+  noStoriesHint: "No interview stories yet. Add them in Your notes (template: Interview stories); until then the cues are general.",
+  manualIntro: "VennMeet couldn't post this line in the Meet chat. Send it there yourself, then press the button. Cues start after that.",
+  copy: "Copy",
+  copied: "Copied",
+  copyFailed: "Select the line and copy it",
+  inChatNow: "It's in the chat now",
+  tryAgain: "Post it for me",
+  listening: "Listening for the interviewer's next question…",
+  waitingForChat: "Cues start once the line is in the chat.",
+  paused: "Paused. Nothing goes to your AI until you resume.",
+  thinking: "…",
+  theyAsked: "They asked",
+  yourStory: (title: string) => `Your story: ${title}`,
+  pause: "Pause",
+  resume: "Resume",
+  close: "Close",
+  noCues: "No cues this time.",
+  lostConnection: "Lost the connection to your AI. The next question tries again.",
+  aiFailed: "Your AI answered with an error.",
+  cutShort: "Your AI used up its answer length before writing cues. A faster model (the default) helps.",
+  declined: "Your AI declined to answer this one.",
+  reloadTab: "VennMeet was updated. Reload this Meet tab to use live help.",
+  dragHint: "Drag to move",
+} as const;

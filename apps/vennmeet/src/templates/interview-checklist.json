@@ -1,0 +1,328 @@
+{
+  "id": "interview-checklist",
+  "name": "Interview checklist",
+  "layers": [
+    "private"
+  ],
+  "sections": [
+    {
+      "title": "Days before",
+      "visibility": "private",
+      "cards": [
+        {
+          "kind": "checklist",
+          "title": "Know the company",
+          "items": [
+            {
+              "text": "What they do, who their customers are",
+              "done": false
+            },
+            {
+              "text": "Recent news, projects, results",
+              "done": false
+            },
+            {
+              "text": "Their main competitors",
+              "done": false
+            },
+            {
+              "text": "Czech company? Look it up at justice.cz too",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "Know the people",
+          "items": [
+            {
+              "text": "Who will interview you? Check their LinkedIn",
+              "done": false
+            },
+            {
+              "text": "HR person: plain words, no jargon",
+              "done": false
+            },
+            {
+              "text": "Specialist or manager: use the words of the trade",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "Read the job ad line by line",
+          "items": [
+            {
+              "text": "One example for every requirement",
+              "done": false
+            },
+            {
+              "text": "Tell each one as a STAR story: Situation, Task, Action, Result",
+              "done": false
+            },
+            {
+              "text": "A number in the result if there is one",
+              "done": false
+            },
+            {
+              "text": "Put your stories in the Interview stories deck",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "Common questions",
+          "items": [
+            {
+              "text": "Tell me about yourself (one minute)",
+              "done": false
+            },
+            {
+              "text": "Why this job, why this company?",
+              "done": false
+            },
+            {
+              "text": "A strength, and a weakness you're working on",
+              "done": false
+            },
+            {
+              "text": "A conflict or a mistake, and what you learned",
+              "done": false
+            },
+            {
+              "text": "Why are you leaving your current job?",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "Your salary range",
+          "items": [
+            {
+              "text": "Check similar job ads and salary statistics",
+              "done": false
+            },
+            {
+              "text": "Decide your minimum before the call",
+              "done": false
+            },
+            {
+              "text": "Which benefits matter to you (bonus, home office, training)?",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "Your questions for them",
+          "items": [
+            {
+              "text": "What does a good first three months look like?",
+              "done": false
+            },
+            {
+              "text": "Who would I work with most?",
+              "done": false
+            },
+            {
+              "text": "What are the next steps, and when?",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "note",
+          "title": "Interview in English?",
+          "text": "Say your answers out loud in English, in front of a mirror or on camera. Watch your face and hands as well as your words. More than one round? Prepare for each round again."
+        }
+      ]
+    },
+    {
+      "title": "On the day",
+      "visibility": "private",
+      "cards": [
+        {
+          "kind": "checklist",
+          "title": "Tech check",
+          "items": [
+            {
+              "text": "Open the Meet link early: camera, microphone, internet",
+              "done": false
+            },
+            {
+              "text": "Close other tabs and apps",
+              "done": false
+            },
+            {
+              "text": "Notifications off, phone on silent",
+              "done": false
+            },
+            {
+              "text": "Charger plugged in",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "Your room",
+          "items": [
+            {
+              "text": "Quiet, door closed",
+              "done": false
+            },
+            {
+              "text": "Light in front of you, not behind",
+              "done": false
+            },
+            {
+              "text": "A tidy, plain background",
+              "done": false
+            },
+            {
+              "text": "Water nearby, no chewing gum",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "Clothes",
+          "items": [
+            {
+              "text": "One level smarter than the company's everyday style",
+              "done": false
+            },
+            {
+              "text": "Clean and ironed, nothing loud",
+              "done": false
+            },
+            {
+              "text": "Smart from top to bottom, in case you stand up",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "note",
+          "title": "Join early",
+          "text": "Be in the call 5 minutes before the start, ready and calm."
+        }
+      ]
+    },
+    {
+      "title": "During",
+      "visibility": "private",
+      "cards": [
+        {
+          "kind": "checklist",
+          "title": "Body language",
+          "items": [
+            {
+              "text": "Look at the camera when you speak: that is eye contact online",
+              "done": false
+            },
+            {
+              "text": "Sit upright and still, hands calm",
+              "done": false
+            },
+            {
+              "text": "Smile when you greet them",
+              "done": false
+            },
+            {
+              "text": "Don't check the time; they will tell you when it's ending",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "How you answer",
+          "items": [
+            {
+              "text": "Let them lead; don't interrupt",
+              "done": false
+            },
+            {
+              "text": "A short pause to think is fine, a long one isn't",
+              "done": false
+            },
+            {
+              "text": "Don't know? Say so, and say how you'd find out",
+              "done": false
+            },
+            {
+              "text": "Write down short notes",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "Salary",
+          "items": [
+            {
+              "text": "If they don't ask, raise it after you've shown what you can do",
+              "done": false
+            },
+            {
+              "text": "Give a range from your research",
+              "done": false
+            },
+            {
+              "text": "Ask: is the position in that range?",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "checklist",
+          "title": "At the end",
+          "items": [
+            {
+              "text": "Thank them for their time",
+              "done": false
+            },
+            {
+              "text": "Ask about the next steps if they don't say",
+              "done": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "After",
+      "visibility": "private",
+      "cards": [
+        {
+          "kind": "checklist",
+          "title": "The next day",
+          "items": [
+            {
+              "text": "Send a short thank-you email",
+              "done": false
+            },
+            {
+              "text": "Connect on LinkedIn (not Facebook)",
+              "done": false
+            },
+            {
+              "text": "Write down what went well and what to do better",
+              "done": false
+            }
+          ]
+        },
+        {
+          "kind": "note",
+          "title": "Thank-you email",
+          "text": "Dear Ms / Mr [name],\n\nThank you for taking the time to talk with me about the [position] role yesterday. Our conversation made me even more interested in joining [company].\n\nIf you need anything else from me, I'm happy to send it.\n\nCould you let me know the next steps?\n\nBest regards,\n[your name and phone number]"
+        }
+      ]
+    }
+  ]
+}

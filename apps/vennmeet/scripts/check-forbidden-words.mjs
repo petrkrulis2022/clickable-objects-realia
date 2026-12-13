@@ -19,7 +19,14 @@ import { join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
 const FORBIDDEN = ["cheat", "hidden", "stealth", "undetectable", "secret", "ghost"];
-const WORD_RE = new RegExp(`\\b(${FORBIDDEN.join("|")})\\b`, "i");
+// The same words in Czech (the site and the store listing are CZ + EN), as stems so every ending counts:
+// podvod/podvádět, tahák (cheat sheet), skrytý (hidden; "skrýt", to hide, stays allowed), nenápadný (stealthy),
+// neodhalitelný / nezjistitelný / nedetekovatelný (undetectable), tajný / tajemství (secret), duch (ghost).
+const FORBIDDEN_CS = ["podvod", "podvád", "tahák", "skryt", "nenápadn", "neodhaliteln", "nezjistiteln", "nedetekovateln", "tajn", "tajem", "duch"];
+const EN_RE = new RegExp(`\\b(${FORBIDDEN.join("|")})\\b`, "i");
+const CS_RE = new RegExp(`(?<![\\p{L}])(${FORBIDDEN_CS.join("|")})`, "iu");
+const WORD_RE = { test: (s) => EN_RE.test(s) || CS_RE.test(s) };
+const firstMatch = (s) => s.match(EN_RE) ?? s.match(CS_RE);
 
 function collectManifestStrings(manifest) {
   const strings = [];
@@ -63,8 +70,17 @@ if (existsSync(localesDir)) {
 const copyPath = join(ROOT, "src", "copy.ts");
 if (existsSync(copyPath)) {
   const text = readFileSync(copyPath, "utf8");
-  const match = text.match(WORD_RE);
+  const match = firstMatch(text);
   if (match) violations.push(`src/copy.ts: contains "${match[0]}"`);
+}
+
+// The other places a teacher reads VennMeet's words: the teacher studio (vennmeet.dev/studio, all its copy in one
+// file, Czech and English) and the prompts that write lessons for it (their wording reaches the lesson).
+for (const rel of ["../vennmeet-studio/src/copy.ts", "../../packages/lesson-gen/src/prompts.ts"]) {
+  const file = join(ROOT, rel);
+  if (!existsSync(file)) continue;
+  const match = firstMatch(readFileSync(file, "utf8"));
+  if (match) violations.push(`${rel}: contains "${match[0]}"`);
 }
 
 const templatesDir = join(ROOT, "src", "templates");
