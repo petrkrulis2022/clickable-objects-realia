@@ -129,10 +129,12 @@ export type EventOutcome = "created" | "updated" | "linked" | "stale" | "ignored
 export async function applyEvent(bucket: R2Bucket, event: PaddleEvent, now: Date = new Date()): Promise<EventOutcome> {
   const type = event.event_type;
 
-  // The checkout's transaction names the subscription it paid for: link it, for the thank-you page.
+  // The checkout's transaction names the subscription it paid for: link it, for the thank-you page. Renewals and
+  // card updates (origin subscription_recurring, subscription_payment_method_change, ...) have no page to serve.
   if (type === "transaction.completed" || type === "transaction.paid") {
-    const txn = event.data as { id?: string; subscription_id?: string | null };
+    const txn = event.data as { id?: string; subscription_id?: string | null; origin?: string };
     if (!txn.id || !txn.subscription_id) return "ignored";
+    if (txn.origin && txn.origin !== "web") return "ignored";
     if (!(await bucket.head(TXNS + txn.id))) await bucket.put(TXNS + txn.id, txn.subscription_id);
     return "linked";
   }

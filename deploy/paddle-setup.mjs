@@ -1,9 +1,11 @@
 // Sets up VennMeet's paid plan in Paddle, once per environment, and safely again (it finds what already exists):
 //   - the product "VennMeet for teachers"
-//   - two prices with a 14-day trial: €9 a month and €90 a year, VAT included
+//   - two prices with a 14-day trial: €12 a month and €99 a year, VAT included
 //   - the notification destination that sends subscription and payment events to the relay
+//   - the default payment link: the pricing page, where Paddle sends customers to pay or change their card
+//     (live: only once Paddle has approved vennmeet.dev; until then the script says so, run it again later)
 //
-//   node deploy/paddle-setup.mjs [--env sandbox|live] [--relay https://relay.vennmeet.dev]
+//   node deploy/paddle-setup.mjs [--env sandbox|live] [--relay https://relay.vennmeet.dev] [--site https://vennmeet.dev]
 //
 // Reads the Paddle API key from ~/.config/vennmeet/paddle-<env>-api-key (save it there yourself; never paste it
 // into a chat or a file in the repo). Writes the destination's secret to ~/.config/vennmeet/paddle-<env>-webhook-secret
@@ -19,7 +21,9 @@ const arg = (name, fallback) => {
 const env = arg("env", "sandbox");
 if (env !== "sandbox" && env !== "live") throw new Error("--env is sandbox or live");
 const relay = arg("relay", "https://relay.vennmeet.dev").replace(/\/$/, "");
-const api = env === "live" ? "https://api.paddle.com" : "https://sandbox-api.paddle.com";
+const site = arg("site", "https://vennmeet.dev").replace(/\/$/, "");
+// PADDLE_API_BASE is only for testing this script against a local stand-in for Paddle.
+const api = process.env.PADDLE_API_BASE || (env === "live" ? "https://api.paddle.com" : "https://sandbox-api.paddle.com");
 const dir = join(homedir(), ".config", "vennmeet");
 const keyFile = join(dir, `paddle-${env}-api-key`);
 const secretFile = join(dir, `paddle-${env}-webhook-secret`);
@@ -66,12 +70,17 @@ if (!product) {
 // 2. The two prices, each with a 14-day trial.
 const prices = await call("GET", `/prices?product_id=${product.id}&status=active&per_page=200`);
 const wanted = [
-  { plan: "monthly", name: "Monthly", description: "VennMeet for teachers, monthly", amount: "900", interval: "month" },
-  { plan: "yearly", name: "Yearly", description: "VennMeet for teachers, yearly", amount: "9000", interval: "year" },
+  { plan: "monthly", name: "Monthly", description: "VennMeet for teachers, monthly", amount: "1200", interval: "month" },
+  { plan: "yearly", name: "Yearly", description: "VennMeet for teachers, yearly", amount: "9900", interval: "year" },
 ];
 const ids = {};
 for (const w of wanted) {
-  let price = prices.find((p) => p.custom_data?.plan === w.plan);
+  // Matched by plan AND amount: after a price change the old price stays for the people already on it, and the
+  // new amount gets a price of its own.
+  let price = prices.find((p) => p.custom_data?.plan === w.plan && p.unit_price?.amount === w.amount);
+  for (const old of prices.filter((p) => p.custom_data?.plan === w.plan && p.unit_price?.amount !== w.amount)) {
+    console.log(`older ${w.plan} price ${old.id} (${old.unit_price?.amount} cents) is still active: subscribers on it keep it; archive it in Paddle once nobody is`);
+  }
   if (!price) {
     price = await call("POST", "/prices", {
       product_id: product.id,
@@ -110,10 +119,30 @@ if (setting.endpoint_secret_key) {
   console.log(`saved its secret to  ${secretFile} (not shown)`);
 }
 
+// 4. The default payment link. Paddle won't open a checkout without one, and its emails send customers there to pay
+//    an open invoice or change their card (?_ptxn=...): the pricing page, whose Paddle.js opens that checkout.
+const payLink = `${site}/pricing/`;
+let payLinkSet = false;
+try {
+  const current = await call("GET", "/settings/checkout-url").catch(() => null);
+  if (current?.default_url === payLink) payLinkSet = true;
+  else {
+    await call("PATCH", "/settings/checkout-url", { default_url: payLink });
+    payLinkSet = true;
+  }
+  console.log(`default payment link ${payLink}`);
+} catch (e) {
+  console.log(`default payment link NOT SET: ${e.message}`);
+  console.log(env === "live"
+    ? "  (live needs vennmeet.dev approved first: My account > Settings > Website approval. Run this script again after.)"
+    : "  (set it by hand: Checkout > Checkout configuration > Default payment link, or give the API key checkout settings access)");
+}
+
 console.log(`
 Next:
-  1. Put these into site/billing.js (PADDLE.prices), with env "${env}" and your client-side token:
+  1. Put these into site/billing.js (ACCOUNTS.${env}), with your client-side token (${env === "live" ? "live_" : "test_"}…):
        monthly: "${ids.monthly}"
        yearly:  "${ids.yearly}"
   2. Give the relay the destination's secret (read from the file, never shown):
        apps/realia-relay-cf/node_modules/.bin/wrangler secret put PADDLE_WEBHOOK_SECRET -c apps/realia-relay-cf/wrangler.toml < ${secretFile}`);
+if (!payLinkSet) console.log("  3. The default payment link is still missing (above): checkouts won't open until it is set.");

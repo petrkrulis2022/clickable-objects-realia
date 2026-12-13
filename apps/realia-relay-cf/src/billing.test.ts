@@ -100,6 +100,16 @@ test("the thank-you page also finds the key when the checkout is linked by trans
   assert.equal(await applyEvent(b, ev("customer.created", { id: "ctm_1" })), "ignored");
 });
 
+test("renewals and card updates are not linked: only the checkout's own transaction leads to the key", async () => {
+  const b = fakeBucket();
+  await applyEvent(b, ev("subscription.created", sub({ transaction_id: undefined })));
+  assert.equal(await applyEvent(b, ev("transaction.completed", { id: "txn_01renewal00001", subscription_id: "sub_01abc", origin: "subscription_recurring" })), "ignored");
+  assert.equal(await applyEvent(b, ev("transaction.completed", { id: "txn_01cardchange01", subscription_id: "sub_01abc", origin: "subscription_payment_method_change" })), "ignored");
+  assert.deepEqual(await claimKey(b, "txn_01renewal00001"), { pending: true });
+  assert.equal(await applyEvent(b, ev("transaction.completed", { id: "txn_01checkout0004", subscription_id: "sub_01abc", origin: "web" })), "linked");
+  assert.ok("key" in (await claimKey(b, "txn_01checkout0004")));
+});
+
 test("a missed subscription.created doesn't lose the teacher: the next notification makes the key", async () => {
   const b = fakeBucket();
   assert.equal(await applyEvent(b, ev("subscription.activated", sub({ status: "active", transaction_id: undefined }))), "created");
