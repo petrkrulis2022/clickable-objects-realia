@@ -197,7 +197,7 @@ How it fits together:
    and saves the destination's secret to `~/.config/vennmeet/paddle-sandbox-webhook-secret`.
 4. `apps/realia-relay-cf/node_modules/.bin/wrangler secret put PADDLE_WEBHOOK_SECRET -c apps/realia-relay-cf/wrangler.toml < ~/.config/vennmeet/paddle-sandbox-webhook-secret`
    and, for Manage plan, `... secret put PADDLE_API_KEY ... < ~/.config/vennmeet/paddle-sandbox-api-key`.
-5. Put the token and the two price ids into `site/billing.js`. Test locally (`npm run dev:site` after removing the
+5. Put the token and the two price ids into `site/billing.js` (ACCOUNTS.sandbox). Test locally (`npm run dev:site` after removing the
    payment lines from `site/.assetsignore`, or any static server on `site/`) with Paddle's test card
    4242 4242 4242 4242: the thank-you page must show a key; the popup's **Your key** must show "Free trial: 14 days left".
    Local runs need the relay's `SITE_ORIGINS` to include the local address.
@@ -208,7 +208,7 @@ How it fits together:
    Never the owner's personal name or home address.
 2. The live Paddle account, in the company's name, with its bank account. Run steps 1, 3 and 4 above with
    `--env live` and the live key files, set `PADDLE_ENV = "live"` in `apps/realia-relay-cf/wrangler.toml` [vars],
-   and put the live token and price ids into `site/billing.js` with `env: "live"`.
+   put the live token and price ids into `site/billing.js` (ACCOUNTS.live) and set `ENV = "live"` there.
 3. The privacy page: add the "Platby / Payments" section below, and the Paddle line in "Who handles it".
 4. Remove the payment lines from `site/.assetsignore`; add Pricing to the home page and the footers; deploy the
    site; submit vennmeet.dev for Paddle's website review (pricing, terms, refunds and privacy must be reachable).

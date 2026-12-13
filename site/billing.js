@@ -2,13 +2,16 @@
   // Paid plans (Paddle, the merchant of record). The pricing page opens Paddle's checkout; when it completes, the
   // thank-you page asks the relay for the teacher's new key, which the relay hands out once.
   //
-  // The client-side token and the price ids are public by design (they only open a checkout). Switch env to
-  // "live" with the live token and live price ids when the live Paddle account is approved.
-  const PADDLE = {
-    env: "sandbox",
-    token: "", // test_… from Paddle: Developer tools → Authentication → Client-side tokens
-    prices: { monthly: "", yearly: "" }, // pri_… for €9/month and €90/year, each with a 14-day trial
+  // The client-side tokens and the price ids are public by design (they only open a checkout). Both accounts are
+  // filled in once; going live is one word: ENV = "live" (with PADDLE_ENV = "live" on the relay, deploy/README.md).
+  const ENV = "sandbox";
+  const ACCOUNTS = {
+    // Paddle sandbox: test cards, no real money. Token from Developer tools → Authentication → Client-side tokens.
+    sandbox: { token: "", prices: { monthly: "", yearly: "" } }, // test_… and pri_… (deploy/paddle-setup.mjs prints the ids)
+    // The live account (the company's), once Paddle has approved vennmeet.dev.
+    live: { token: "", prices: { monthly: "", yearly: "" } }, // live_… and pri_…
   };
+  const PADDLE = { env: ENV, ...ACCOUNTS[ENV] };
   const RELAY = "https://relay.vennmeet.dev";
 
   const lang = () => (document.documentElement.dataset.lang === "en" ? "en" : "cs");
