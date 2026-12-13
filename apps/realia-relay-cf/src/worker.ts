@@ -7,6 +7,8 @@ import { PROPOSE_HEADER } from "./sharedRoom";
 import { reportMarker, RETENTION_DAYS_DEFAULT, runRetention } from "./retention";
 import { createTeacherKey, isTeacherKey, keyAccess, KEY_NAME_RE, listTeacherKeys, revokeTeacherKey } from "./teacherKeys";
 import { applyEvent, claimKey, dropOldClaims, portalUrl, reissueKey, subscriptionOfKey, verifySignature, type PaddleEvent } from "./billing";
+import { EXTENSION_ORIGIN_RE, json, originList, sameSecret, siteOrigins } from "./http";
+import { handleStudio } from "./studio";
 
 export { RoomDO } from "./room";
 export { SharedRoomDO } from "./sharedRoom";
@@ -31,10 +33,23 @@ export { SharedRoomDO } from "./sharedRoom";
 //   POST /billing/portal                a link to Paddle's customer portal for the key's subscription
 //   POST /admin/billing/reissue         a new key for a subscription (master key only)
 //
+// The teacher studio and homework links (src/studio.ts; from vennmeet.dev, SITE_ORIGINS, or the extension).
+// /studio/* needs a teacher's key as "Authorization: Bearer <key>" (a pilot key, a paid key in its time, or the master key).
+//   GET    /studio/me                   the key's plan, and this month's VennMeet AI allowance
+//   GET    /studio/exercises            the key's own exercise sets: id, title, created, link
+//   POST   /studio/exercises            save an exercise set {set}: checked, given an id; answers {id, link}
+//   DELETE /studio/exercises/<id>       delete one of the key's own sets
+//   GET    /studio/lessons              the key's own lessons (for the extension's notes picker): id, title, created
+//   POST   /studio/lessons              save a lesson {lesson: {title, deck, exerciseSetId?}}: the deck checked; answers {id}
+//   GET    /studio/lessons/<id>         one of the key's own lessons, with its deck
+//   DELETE /studio/lessons/<id>         delete one of the key's own lessons
+//   POST   /studio/ai                   VennMeet AI (Claude), streamed back as server-sent events; nothing is kept
+//   GET    /ex/<id>                     an exercise set, for the player at vennmeet.dev/x/<id> (public, no key)
+//
 // With BILLING_ENFORCED=1, /room/new and /shared/new need a working key as ?k=<key>; joining a room never does.
 
 /** The extension's own pages may call the HTTP API; no website may. (CORS keeps pages out; it is not authentication.) */
-const ALLOWED_ORIGIN_RE = /^chrome-extension:\/\/[a-p]{32}$/;
+const ALLOWED_ORIGIN_RE = EXTENSION_ORIGIN_RE;
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
 const ROOM_CODE_RE = /^[A-Za-z0-9_-]{3,32}$/;
 
@@ -46,22 +61,6 @@ class HttpError extends Error {
   ) {
     super(message);
   }
-}
-
-function json(status: number, body: unknown, headers: Headers): Response {
-  headers.set("content-type", "application/json");
-  return new Response(JSON.stringify(body), { status, headers });
-}
-
-function sameSecret(given: string | null, expected: string): boolean {
-  if (typeof given !== "string" || given.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
-  return diff === 0;
-}
-
-function originList(value: string): Set<string> {
-  return new Set(value.split(",").map((o) => o.trim()).filter(Boolean));
 }
 
 function allowedSocketOrigins(env: Env): Set<string> {
@@ -134,7 +133,7 @@ async function handleHttp(request: Request, env: Env): Promise<Response> {
   const origin = request.headers.get("origin");
   const path0 = new URL(request.url).pathname;
   // The website's thank-you page may ask for the new key; no other page may call the relay.
-  const siteMayCall = path0 === "/billing/claim" && !!origin && originList(env.SITE_ORIGINS ?? "https://vennmeet.dev").has(origin);
+  const siteMayCall = path0 === "/billing/claim" && !!origin && siteOrigins(env).has(origin);
   if (origin) {
     if (!ALLOWED_ORIGIN_RE.test(origin) && !siteMayCall) return new Response("origin not allowed", { status: 403 });
     headers.set("access-control-allow-origin", origin);
@@ -319,7 +318,7 @@ async function handleHttp(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if ((request.headers.get("upgrade") ?? "").toLowerCase() === "websocket") {
@@ -343,6 +342,10 @@ export default {
       const forward = new Request(`https://room.internal/room/${encodeURIComponent(code)}`, { method: "GET", headers });
       return env.ROOM.get(env.ROOM.idFromName(code)).fetch(forward);
     }
+
+    // The studio and homework links answer the website too, with their own CORS rules and errors.
+    const studio = await handleStudio(request, env, ctx);
+    if (studio) return studio;
 
     try {
       return await handleHttp(request, env);

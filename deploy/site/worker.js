@@ -14,6 +14,44 @@ const HEADERS = {
 // byte ranges, so the videos get their ranges here. Anything else that asks for a range gets the whole file.
 const RANGED = /\.(mp4|webm)$/;
 
+// /x/<id>, the homework player's address for one exercise set. Ids are 12 characters (@vennmeet/exercises); a
+// cut-off or mistyped one still gets the player, which says what's wrong with the link better than a 404 page.
+// No dot, so the player's own files (/x/player.js) are never caught.
+const HOMEWORK = /^\/x\/[A-Za-z0-9_-]{1,64}\/?$/;
+
+// The teacher studio, /studio/ (built from apps/vennmeet-studio). Its own strict policy: scripts and styles only from
+// its files, never inline; network only to the site, the relay and the six AI providers a teacher may connect with
+// their own key (packages/vennmeet-ai); fonts from Google Fonts; never framed by anyone. The homework player's
+// preview (/x/preview) is the one frame it opens, from this site. On a local copy (wrangler dev on localhost) a
+// local relay is allowed too, for the studio's ?relay= development switch; the live site never allows it.
+const STUDIO = /^\/studio(\/|$)/;
+export const STUDIO_CONNECT = [
+  "'self'",
+  "https://relay.vennmeet.dev",
+  "https://api.anthropic.com",
+  "https://api.openai.com",
+  "https://generativelanguage.googleapis.com",
+  "https://openrouter.ai",
+  "https://api.meta.ai",
+  "https://api.x.ai",
+];
+
+export function studioCsp(local = false) {
+  const connect = local ? [...STUDIO_CONNECT, "http://localhost:*", "http://127.0.0.1:*"] : STUDIO_CONNECT;
+  return [
+    "default-src 'none'",
+    "script-src 'self'",
+    "style-src 'self' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    `connect-src ${connect.join(" ")}`,
+    "img-src 'self' data: blob:",
+    "frame-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
 // "bytes=a-b", "bytes=a-" or "bytes=-n" -> {start, end}; null = ignore the header (whole file); "bad" = 416.
 export function parseRange(header, size) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(String(header).trim());
@@ -88,14 +126,23 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    const res = await env.ASSETS.fetch(request);
+    // A homework link, /x/<id>: every set is shown by the same page, site/x/index.html, which reads the id from
+    // the address.
+    const homework = HOMEWORK.test(url.pathname);
+    const res = await env.ASSETS.fetch(homework ? new Request(new URL("/x/", url), request) : request);
     const media = RANGED.test(url.pathname);
     const out = (media && (await ranged(request, res, ctx))) || new Response(res.body, res);
     if (media && (out.status === 200 || out.status === 206)) out.headers.set("Accept-Ranges", "bytes");
     for (const [name, value] of Object.entries(HEADERS)) out.headers.set(name, value);
-    // The student page is a link the teacher sends, and the thank-you page follows a checkout: neither is
-    // something to find in a search engine.
-    if (/^\/(join|thanks)(\/|$)/.test(url.pathname)) out.headers.set("X-Robots-Tag", "noindex");
+    // The student page and the homework links are links the teacher sends, and the thank-you page follows a
+    // checkout: none is something to find in a search engine.
+    if (/^\/(join|thanks|x)(\/|$)/.test(url.pathname)) out.headers.set("X-Robots-Tag", "noindex");
+    // The teacher studio: a tool behind a key, not a page to find; with its own policy.
+    if (STUDIO.test(url.pathname)) {
+      out.headers.set("X-Robots-Tag", "noindex");
+      out.headers.set("Content-Security-Policy", studioCsp(url.hostname === "localhost" || url.hostname === "127.0.0.1"));
+      out.headers.set("X-Frame-Options", "DENY");
+    }
     return out;
   },
 };

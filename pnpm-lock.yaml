@@ -12,6 +12,19 @@ importers:
         specifier: ^5.8.2
         version: 5.9.3
 
+  apps/exercise-player:
+    dependencies:
+      '@vennmeet/exercises':
+        specifier: workspace:*
+        version: link:../../packages/vennmeet-exercises
+    devDependencies:
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+      vite:
+        specifier: ^6.4.6
+        version: 6.4.6(@types/node@22.20.7)(tsx@4.23.15)
+
   apps/meeting-assist:
     dependencies:
       '@anthropic-ai/sdk':
@@ -20,6 +33,9 @@ importers:
       '@realia/shared':
         specifier: workspace:*
         version: link:../../packages/realia-shared
+      '@vennmeet/lesson-gen':
+        specifier: workspace:*
+        version: link:../../packages/lesson-gen
       '@vennmeet/shared':
         specifier: workspace:*
         version: link:../../packages/vennmeet-shared
@@ -67,9 +83,15 @@ importers:
 
   apps/realia-relay-cf:
     dependencies:
+      '@anthropic-ai/sdk':
+        specifier: ^1.18.0
+        version: 1.18.0
       '@realia/shared':
         specifier: workspace:*
         version: link:../../packages/realia-shared
+      '@vennmeet/exercises':
+        specifier: workspace:*
+        version: link:../../packages/vennmeet-exercises
       '@vennmeet/shared':
         specifier: workspace:*
         version: link:../../packages/vennmeet-shared
@@ -145,6 +167,9 @@ importers:
       '@realia/shared':
         specifier: workspace:*
         version: link:../../packages/realia-shared
+      '@vennmeet/ai':
+        specifier: workspace:*
+        version: link:../../packages/vennmeet-ai
       '@vennmeet/shared':
         specifier: workspace:*
         version: link:../../packages/vennmeet-shared
@@ -190,6 +215,47 @@ importers:
         specifier: ^5.8.2
         version: 5.9.3
 
+  apps/vennmeet-studio:
+    dependencies:
+      '@vennmeet/ai':
+        specifier: workspace:*
+        version: link:../../packages/vennmeet-ai
+      '@vennmeet/exercises':
+        specifier: workspace:*
+        version: link:../../packages/vennmeet-exercises
+      '@vennmeet/lesson-gen':
+        specifier: workspace:*
+        version: link:../../packages/lesson-gen
+      '@vennmeet/shared':
+        specifier: workspace:*
+        version: link:../../packages/vennmeet-shared
+    devDependencies:
+      tsx:
+        specifier: ^4.19.3
+        version: 4.23.15
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+      vite:
+        specifier: ^6.4.6
+        version: 6.4.6(@types/node@22.20.7)(tsx@4.23.15)
+
+  packages/lesson-gen:
+    dependencies:
+      '@vennmeet/exercises':
+        specifier: workspace:*
+        version: link:../vennmeet-exercises
+      '@vennmeet/shared':
+        specifier: workspace:*
+        version: link:../vennmeet-shared
+    devDependencies:
+      tsx:
+        specifier: ^4.19.3
+        version: 4.23.15
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+
   packages/overlay-shared:
     devDependencies:
       typescript:
@@ -220,8 +286,33 @@ importers:
         specifier: ^5.8.2
         version: 5.9.3
 
+  packages/vennmeet-ai:
+    dependencies:
+      '@anthropic-ai/sdk':
+        specifier: ^1.18.0
+        version: 1.18.0
+    devDependencies:
+      tsx:
+        specifier: ^4.19.3
+        version: 4.23.15
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+
+  packages/vennmeet-exercises:
+    devDependencies:
+      tsx:
+        specifier: ^4.19.3
+        version: 4.23.15
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+
   packages/vennmeet-shared:
     devDependencies:
+      tsx:
+        specifier: ^4.19.3
+        version: 4.23.15
       typescript:
         specifier: ^5.8.2
         version: 5.9.3

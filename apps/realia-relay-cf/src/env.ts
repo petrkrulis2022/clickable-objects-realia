@@ -22,6 +22,13 @@ export interface Env {
   PADDLE_API_KEY?: string;
   /** "1" = creating a lesson or meeting room needs a working key (paid, trial or pilot). Anything else: rooms are free, as in the pilot. Joining is always free. */
   BILLING_ENFORCED?: string;
-  /** Comma-separated website origins that may fetch a new key after checkout (the thank-you page). Default: https://vennmeet.dev */
+  /**
+   * Comma-separated website origins that may call the relay from a page: the thank-you page (a new key after
+   * checkout), the homework player (GET /ex/<id>) and the teacher studio (/studio/*). Default: https://vennmeet.dev
+   */
   SITE_ORIGINS?: string;
+  /** Secret: the Anthropic API key behind VennMeet AI (POST /studio/ai). Unset: VennMeet AI answers 503. */
+  ANTHROPIC_API_KEY?: string;
+  /** Each key's VennMeet AI allowance, in US dollars a month. Default "1.00"; "0" switches it off for everyone. */
+  STUDIO_AI_MONTHLY_USD?: string;
 }

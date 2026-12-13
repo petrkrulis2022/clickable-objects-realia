@@ -12,6 +12,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "@realia/shared": "workspace:*",
+    "@vennmeet/lesson-gen": "workspace:*",
     "@vennmeet/shared": "workspace:*",
     "mammoth": "^1.8.0",
     "pdf-parse": "^1.1.1"

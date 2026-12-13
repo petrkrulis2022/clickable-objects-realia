@@ -1,0 +1,18 @@
+{
+  "name": "@vennmeet/exercises",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Homework exercise sets: the format, a strict validator, answer checking and the seeded word-bank shuffle. Pure: runs in a browser page and in a Worker.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "npm run test && tsc -p tsconfig.json",
+    "test": "tsx --test $(find src -name '*.test.ts')",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

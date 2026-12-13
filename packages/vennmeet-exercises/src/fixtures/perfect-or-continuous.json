@@ -1,0 +1,362 @@
+{
+  "version": 1,
+  "title": "Perfect or continuous?",
+  "topic": "present · past · future",
+  "rule": "Perfect (left): finished before a moment: have done, had done, will have done.\nContinuous (right): in progress at that moment: am doing, was doing, will be doing.",
+  "studentLanguage": "Czech",
+  "studentLanguageCode": "cs",
+  "tabs": [
+    {
+      "kind": "choose",
+      "title": "Perfect or continuous?",
+      "instructions": "Read each sentence. Perfect or continuous? Tick the right side and the words fill in.",
+      "choices": [
+        "Perfect",
+        "Continuous"
+      ],
+      "items": [
+        {
+          "before": "At nine o'clock last night I",
+          "after": "a film, so I didn't hear the phone.",
+          "answer": "was watching",
+          "hint": "watch",
+          "choice": 1,
+          "distractor": "had watched",
+          "tag": "past continuous"
+        },
+        {
+          "before": "By Friday I",
+          "after": "the whole book.",
+          "answer": "will have read",
+          "hint": "read",
+          "choice": 0,
+          "distractor": "will be reading",
+          "tag": "future perfect"
+        },
+        {
+          "before": "Please be quiet! The baby",
+          "after": "right now.",
+          "answer": "is sleeping",
+          "hint": "sleep",
+          "choice": 1,
+          "distractor": "has slept",
+          "tag": "present continuous"
+        },
+        {
+          "before": "I couldn't get into the flat because I",
+          "after": "my keys at work.",
+          "answer": "had left",
+          "hint": "leave",
+          "choice": 0,
+          "distractor": "was leaving",
+          "tag": "past perfect"
+        },
+        {
+          "before": "I",
+          "after": "this film three times, so I know the ending.",
+          "answer": "have seen",
+          "hint": "see",
+          "choice": 0,
+          "distractor": "am seeing",
+          "tag": "present perfect"
+        },
+        {
+          "before": "This time tomorrow I",
+          "after": "on a beach in Spain.",
+          "answer": "will be lying",
+          "hint": "lie",
+          "choice": 1,
+          "distractor": "will have lain",
+          "tag": "future continuous"
+        }
+      ]
+    },
+    {
+      "kind": "choose-drag",
+      "title": "Tick, then fill",
+      "instructions": "Tick perfect or continuous. Then drag the right words into the gap.",
+      "choices": [
+        "Perfect",
+        "Continuous"
+      ],
+      "items": [
+        {
+          "before": "By next June, she",
+          "after": "from university.",
+          "answer": "will have graduated",
+          "hint": "graduate",
+          "choice": 0,
+          "distractor": "will be graduating",
+          "tag": "future perfect"
+        },
+        {
+          "before": "Can you call back later? I",
+          "after": "a shower at the moment.",
+          "answer": "am having",
+          "hint": "have",
+          "choice": 1,
+          "distractor": "have had",
+          "tag": "present continuous"
+        },
+        {
+          "before": "She didn't want to see the film because she",
+          "after": "it before.",
+          "answer": "had seen",
+          "hint": "see",
+          "choice": 0,
+          "distractor": "was seeing",
+          "tag": "past perfect"
+        },
+        {
+          "before": "In an hour I",
+          "after": "on the train to Vienna, so I can't talk then.",
+          "answer": "will be sitting",
+          "hint": "sit",
+          "choice": 1,
+          "distractor": "will have sat",
+          "tag": "future continuous"
+        },
+        {
+          "before": "While I",
+          "after": "to work this morning, I saw an accident.",
+          "answer": "was driving",
+          "hint": "drive",
+          "choice": 1,
+          "distractor": "had driven",
+          "tag": "past continuous"
+        },
+        {
+          "before": "She",
+          "after": "her homework, so now she can go out.",
+          "answer": "has finished",
+          "hint": "finish",
+          "choice": 0,
+          "distractor": "is finishing",
+          "tag": "present perfect"
+        }
+      ]
+    },
+    {
+      "kind": "drag",
+      "title": "Fill the gaps",
+      "instructions": "Drag the right words into each gap. Careful: some words don't fit anywhere.",
+      "items": [
+        {
+          "before": "We",
+          "after": "in this town since 2015.",
+          "answer": "have lived",
+          "hint": "live",
+          "distractor": "are living",
+          "tag": "present perfect"
+        },
+        {
+          "before": "This time next week we",
+          "after": "in the Alps.",
+          "answer": "will be skiing",
+          "hint": "ski",
+          "distractor": "will have skied",
+          "tag": "future continuous"
+        },
+        {
+          "before": "I met my best friend while I",
+          "after": "in Prague.",
+          "answer": "was studying",
+          "hint": "study",
+          "distractor": "had studied",
+          "tag": "past continuous"
+        },
+        {
+          "before": "Come at eight. By then I",
+          "after": "dinner.",
+          "answer": "will have made",
+          "hint": "make",
+          "distractor": "will be making",
+          "tag": "future perfect"
+        },
+        {
+          "before": "My brother can't come to the phone. He",
+          "after": "his car.",
+          "answer": "is fixing",
+          "hint": "fix",
+          "distractor": "has fixed",
+          "tag": "present continuous"
+        },
+        {
+          "before": "By the time the police arrived, the thief",
+          "after": ".",
+          "answer": "had escaped",
+          "hint": "escape",
+          "distractor": "was escaping",
+          "tag": "past perfect"
+        }
+      ]
+    },
+    {
+      "kind": "say",
+      "title": "Say the words",
+      "instructions": "No words this time. Say the missing words, then type them and press Check, or press Show.",
+      "items": [
+        {
+          "before": "Turn the music down, please! I",
+          "after": "to study.",
+          "answer": "am trying",
+          "hint": "try",
+          "accept": [
+            "'m trying"
+          ],
+          "tag": "present continuous"
+        },
+        {
+          "before": "I",
+          "after": "sushi before I went to Japan.",
+          "answer": "had never eaten",
+          "hint": "never / eat",
+          "accept": [
+            "'d never eaten",
+            "never had eaten"
+          ],
+          "tag": "past perfect"
+        },
+        {
+          "before": "This time on Saturday I",
+          "after": "at my friend's wedding.",
+          "answer": "will be dancing",
+          "hint": "dance",
+          "accept": [
+            "'ll be dancing"
+          ],
+          "tag": "future continuous"
+        },
+        {
+          "before": "I",
+          "after": "my phone. Have you seen it?",
+          "answer": "have lost",
+          "hint": "lose",
+          "accept": [
+            "'ve lost"
+          ],
+          "tag": "present perfect"
+        },
+        {
+          "before": "While the teacher",
+          "after": "on the board, two students were whispering.",
+          "answer": "was writing",
+          "hint": "write",
+          "tag": "past continuous"
+        },
+        {
+          "before": "By the end of this lesson, you",
+          "after": "all six tenses.",
+          "answer": "will have practised",
+          "hint": "practise",
+          "accept": [
+            "'ll have practised",
+            "will have practiced",
+            "'ll have practiced"
+          ],
+          "tag": "future perfect"
+        }
+      ]
+    },
+    {
+      "kind": "translate",
+      "title": "Say it in English",
+      "instructions": "Read the Czech sentence and say it in English. Then type it and press Check, or press Show.",
+      "items": [
+        {
+          "prompt": "Když zazvonil telefon, zrovna jsem se sprchovala.",
+          "answer": "When the phone rang, I was having a shower.",
+          "accept": [
+            "When the phone rang, I was taking a shower."
+          ],
+          "tag": "past continuous"
+        },
+        {
+          "prompt": "Do pátku budu mít tu práci hotovou.",
+          "answer": "I will have finished the work by Friday.",
+          "accept": [
+            "I'll have finished it by Friday."
+          ],
+          "tag": "future perfect"
+        },
+        {
+          "prompt": "Už jsem ten e-mail napsala.",
+          "answer": "I have already written the email.",
+          "accept": [
+            "I've already written the email."
+          ],
+          "tag": "present perfect"
+        },
+        {
+          "prompt": "Zítra v tuhle dobu budu sedět v letadle.",
+          "answer": "This time tomorrow I will be sitting on a plane.",
+          "accept": [
+            "This time tomorrow I'll be sitting on a plane."
+          ],
+          "tag": "future continuous"
+        },
+        {
+          "prompt": "Když jsem přišla na nádraží, vlak už odjel.",
+          "answer": "When I got to the station, the train had already left.",
+          "accept": [
+            "When I arrived at the station, the train had already left."
+          ],
+          "tag": "past perfect"
+        },
+        {
+          "prompt": "Zrovna teď vařím večeři.",
+          "answer": "I'm cooking dinner right now.",
+          "accept": [
+            "I am making dinner at the moment."
+          ],
+          "tag": "present continuous"
+        },
+        {
+          "prompt": "Včera v devět večer jsme se dívali na film.",
+          "answer": "At nine last night we were watching a film.",
+          "accept": [
+            "At nine last night we were watching a movie."
+          ],
+          "tag": "past continuous"
+        },
+        {
+          "prompt": "Byla jsi někdy v Londýně?",
+          "answer": "Have you ever been to London?",
+          "tag": "present perfect"
+        },
+        {
+          "prompt": "V osm budeme večeřet, tak nevolej.",
+          "answer": "We will be having dinner at eight, so don't call.",
+          "accept": [
+            "We'll be eating dinner at eight, so don't call."
+          ],
+          "tag": "future continuous"
+        },
+        {
+          "prompt": "Před tou cestou jsem ještě nikdy neletěla letadlem.",
+          "answer": "Before that trip, I had never flown.",
+          "accept": [
+            "Before that trip, I had never been on a plane."
+          ],
+          "tag": "past perfect"
+        },
+        {
+          "prompt": "Neruš ho, zrovna se učí.",
+          "answer": "Don't disturb him, he's studying right now.",
+          "accept": [
+            "Don't disturb him, he is studying at the moment."
+          ],
+          "tag": "present continuous"
+        },
+        {
+          "prompt": "Než přijdeš domů, budu mít celý byt uklizený.",
+          "answer": "By the time you get home, I will have cleaned the whole flat.",
+          "accept": [
+            "By the time you get home, I'll have tidied the whole flat."
+          ],
+          "tag": "future perfect"
+        }
+      ]
+    }
+  ]
+}

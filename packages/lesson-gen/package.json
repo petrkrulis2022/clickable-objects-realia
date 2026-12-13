@@ -1,0 +1,22 @@
+{
+  "name": "@vennmeet/lesson-gen",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The lesson generator: a homework exercise set and the teacher's Venn deck from a brief and the teacher's materials, with any AI behind one small chat interface. Every answer is checked; one retry; then a clear error. Pure: runs in a browser page and in a Worker.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "npm run test && tsc -p tsconfig.json",
+    "test": "tsx --test $(find src -name '*.test.ts')",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vennmeet/exercises": "workspace:*",
+    "@vennmeet/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

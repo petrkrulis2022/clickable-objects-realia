@@ -1,0 +1,25 @@
+{
+  "name": "@vennmeet/studio",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The teacher studio at vennmeet.dev/studio/: materials and a planning chat in, a checked lesson out (homework, the teacher's notes for the extension, an A4 sheet, a Meet background). Builds into site/studio/.",
+  "scripts": {
+    "check:words": "node ../vennmeet/scripts/check-forbidden-words.mjs",
+    "test": "tsx --test $(find src -name '*.test.ts')",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "npm run check:words && npm run test && tsc --noEmit -p tsconfig.json && vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@vennmeet/ai": "workspace:*",
+    "@vennmeet/exercises": "workspace:*",
+    "@vennmeet/lesson-gen": "workspace:*",
+    "@vennmeet/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vite": "^6.4.6"
+  }
+}

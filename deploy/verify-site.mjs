@@ -5,7 +5,7 @@
 const base = (process.argv[2] || "").replace(/\/$/, "");
 if (!base) { console.error("usage: node deploy/verify-site.mjs https://vennmeet.dev [--www]"); process.exit(2); }
 
-const PAGES = ["/", "/install/", "/join/", "/privacy/", "/install", "/join"];
+const PAGES = ["/", "/install/", "/join/", "/privacy/", "/guide/", "/install", "/join", "/guide", "/studio/"];
 // Screenshots the owner supplies later: absent is expected, and the pages show a marked placeholder.
 const EXPECTED_MISSING = /\/img\/guide\//;
 let failures = 0;

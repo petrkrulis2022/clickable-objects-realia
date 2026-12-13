@@ -17,7 +17,9 @@
     "test:e2e-billing": "node test/e2e-billing.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@realia/shared": "workspace:*",
+    "@vennmeet/exercises": "workspace:*",
     "@vennmeet/shared": "workspace:*"
   },
   "devDependencies": {

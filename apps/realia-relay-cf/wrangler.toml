@@ -46,7 +46,11 @@ PUBLIC_URL = "https://relay.vennmeet.dev"
 # Paid plans (src/billing.ts, deploy/README.md "Paid plans"). PADDLE_WEBHOOK_SECRET and PADDLE_API_KEY are secrets.
 # PADDLE_ENV = "live"          (default: sandbox)
 # BILLING_ENFORCED = "1"       (default: off - creating rooms stays free, as in the pilot)
-# SITE_ORIGINS = "https://vennmeet.dev"   (the thank-you page; this is the default)
+# SITE_ORIGINS = "https://vennmeet.dev"   (pages that may call the relay: the thank-you page, the homework player
+#                                         at /x/<id> and the teacher studio; this is the default)
+# The teacher studio and homework (src/studio.ts, deploy/README.md "Homework links and VennMeet AI").
+# ANTHROPIC_API_KEY is a secret: the key behind VennMeet AI.   npx wrangler secret put ANTHROPIC_API_KEY
+# STUDIO_AI_MONTHLY_USD = "1.00"   (each teacher key's VennMeet AI allowance a month, in US dollars; this is the default)
 
 # Workers Logs: only the relay's own log lines (the "report ready: <link>" after each lesson, and error messages)
 # are kept, for a few days, searchable in the dashboard under the Worker's Observability tab. Invocation logs are

@@ -1,10 +1,3 @@
-/** Models sometimes wrap JSON in a ```json fence despite being told not to — strip it defensively rather than trusting the instruction to always hold. */
-export function extractJsonText(raw: string): string {
-  const trimmed = raw.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
-  return (fenced ? fenced[1] : trimmed).trim();
-}
-
-export function parseJsonLenient(raw: string): unknown {
-  return JSON.parse(extractJsonText(raw));
-}
+// One JSON extraction for every generator: it lives in @vennmeet/lesson-gen (the teacher studio's generator), and
+// this service uses the same functions.
+export { extractJsonText, parseJsonLenient } from "@vennmeet/lesson-gen";

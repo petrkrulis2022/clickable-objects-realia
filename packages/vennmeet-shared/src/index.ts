@@ -1,7 +1,10 @@
-// Shared protocol types for Venn.
-// TypeScript types only — no runtime code. Both apps/vennmeet and
-// apps/vennmeet-relay import from here so the protocol cannot drift
-// between them. See docs/SPEC-VENNMEET.md, "Architecture and data model".
+// Shared protocol types for Venn, and the one deck validator (deck.ts).
+// Both apps/vennmeet and apps/vennmeet-relay import from here so the
+// protocol cannot drift between them; the teacher studio and the relay
+// check decks with the same validator as the extension's import.
+// See docs/SPEC-VENNMEET.md, "Architecture and data model".
+
+export { checkDeck, parseDeckJson, DeckImportError, DECK_LIMITS, PRIVATE_CARD_KINDS, type DeckLimits, type DeckCheckOptions } from "./deck.js";
 
 export type Id = string;
 export type Visibility = "private" | "shared";
@@ -43,6 +46,8 @@ export interface Deck {
   updatedAt: string;
   /** True for a deck (or draft) an AI assistant drafted from uploaded materials, not yet reviewed. Cleared on first edit or explicit dismissal — informational, not a hard gate like ScreenView's per-story draftedByModel. */
   draftedByModel?: boolean;
+  /** Set on a deck imported from the teacher studio (vennmeet.dev/studio): that lesson's id, so it is imported once. */
+  studioLessonId?: string;
 }
 
 export type Pos = { x: number; y: number };

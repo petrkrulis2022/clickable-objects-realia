@@ -1,0 +1,18 @@
+{
+  "name": "@vennmeet/exercise-player",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The homework player at vennmeet.dev/x/<id>: builds site/x/player.js from src/main.ts. The page itself is site/x/index.html.",
+  "scripts": {
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@vennmeet/exercises": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vite": "^6.4.6"
+  }
+}
