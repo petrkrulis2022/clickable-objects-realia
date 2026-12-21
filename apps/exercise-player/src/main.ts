@@ -72,6 +72,13 @@ const SHORT: Record<ExerciseTab["kind"], string> = {
   translate: "Translate",
 };
 
+/** The tab bar's word: the kind ("Tick", "Drag"…), or the tab's own title when another tab is the same kind
+ *  (two "Translate" tabs, one of them "Correct the mistake"). A long title is cut short. */
+function tabLabel(set: ExerciseSet, tab: ExerciseTab): string {
+  if (set.tabs.filter((t) => t.kind === tab.kind).length < 2) return SHORT[tab.kind];
+  return tab.title.length > 24 ? tab.title.slice(0, 23).trimEnd() + "…" : tab.title;
+}
+
 function defaultInstructions(set: ExerciseSet, tab: ExerciseTab): string {
   switch (tab.kind) {
     case "choose":
@@ -117,7 +124,9 @@ class Player {
       const ruleBtn = $<HTMLButtonElement>("ruleBtn");
       ruleBtn.hidden = false;
       ruleBtn.addEventListener("click", () => {
-        rule.hidden = !rule.hidden;
+        // From the slides, Rule always opens the rule (it's under the slides, so a toggle would hide it unseen).
+        rule.hidden = slides.isOpen() ? false : !rule.hidden;
+        slides.close();
         ruleBtn.setAttribute("aria-expanded", String(!rule.hidden));
       });
     }
@@ -138,7 +147,7 @@ class Player {
         b.setAttribute("aria-selected", String(i === this.current));
         b.setAttribute("aria-controls", "pages");
         b.setAttribute("aria-label", `${i + 1}: ${t.title}${this.complete[i] ? " (done)" : ""}`);
-        b.append(el("b", "", this.complete[i] ? "✓" : String(i + 1)), el("span", "", SHORT[t.kind]));
+        b.append(el("b", "", this.complete[i] ? "✓" : String(i + 1)), el("span", "", tabLabel(this.set, t)));
         b.addEventListener("click", () => this.show(i));
         return b;
       }),
@@ -147,6 +156,7 @@ class Player {
   }
 
   show(i: number): void {
+    slides.close();
     this.current = i;
     this.pages[i] ??= this.build(i);
     $("pages").replaceChildren(this.pages[i]!);
@@ -593,6 +603,118 @@ function translatePage(page: HTMLElement, set: ExerciseSet, tab: TranslateTab, p
   });
 }
 
+// ---------- slides: the explanation, in front of the exercise ----------
+//
+// The relay keeps a set's slides beside it (GET /ex/<id>/slides: titles and image addresses). The Slides button
+// opens them over the exercise, under the header, so Rule, the tabs and Start again stay one click away; any of
+// them, ✕ or Esc closes the slides, and the exercise is just as it was. Arrows, PageUp/PageDown (a presenter's
+// clicker) and a swipe move between slides; the place is kept for the next time.
+
+interface Slide {
+  title: string;
+  src: string;
+}
+
+const SLIDE_SRC_RE = /^\/ex\/[A-Za-z0-9]{12}\/slides\/[0-9a-f]{32}$/;
+
+/** The relay's list, kept to what it should be: at most 30 slides, each a short title and an image address on the relay. */
+function slideList(raw: unknown, id: string): Slide[] {
+  const list = (raw as { slides?: unknown } | null)?.slides;
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((s): s is Slide => !!s && typeof s === "object" && typeof s.title === "string" && s.title.length <= 80 && typeof s.src === "string" && SLIDE_SRC_RE.test(s.src) && s.src.startsWith(`/ex/${id}/`))
+    .slice(0, 30)
+    .map((s) => ({ title: s.title, src: s.src }));
+}
+
+const slides = (() => {
+  let list: Slide[] = [];
+  let at = 0;
+  let open = false;
+  const view = () => $("slides");
+  const img = () => $<HTMLImageElement>("slideImg");
+
+  function render(): void {
+    const s = list[at];
+    $("slideProblem").hidden = true;
+    img().hidden = false;
+    img().alt = s.title || `Slide ${at + 1}`;
+    img().src = relayBase() + s.src;
+    const where = $("slideWhere");
+    where.replaceChildren(el("span", "", `${at + 1} / ${list.length}`));
+    if (s.title) where.append(el("small", "", s.title));
+    $<HTMLButtonElement>("slidePrev").disabled = at === 0;
+    $<HTMLButtonElement>("slideNext").disabled = at === list.length - 1;
+    preloadAll();
+  }
+  // The first time the slides open, every image is fetched (kept in `cache` so the browser holds them): moving
+  // between slides in a lesson is then instant. 30 slides at most, ~100 KB each.
+  const cache: HTMLImageElement[] = [];
+  function preloadAll(): void {
+    if (cache.length) return;
+    for (const s of list) {
+      const im = new Image();
+      im.decoding = "async";
+      im.src = relayBase() + s.src;
+      cache.push(im);
+    }
+  }
+  function go(j: number): void {
+    if (!open || j < 0 || j >= list.length || j === at) return;
+    at = j;
+    render();
+  }
+  function setOpen(on: boolean): void {
+    if (open === on || !list.length) return;
+    open = on;
+    if (on) document.documentElement.style.setProperty("--head", `${Math.round(document.querySelector("header")!.getBoundingClientRect().bottom)}px`);
+    view().hidden = !on;
+    document.documentElement.classList.toggle("slides-open", on);
+    $("slidesBtn").setAttribute("aria-pressed", String(on));
+    if (on) render();
+  }
+
+  function setUp(found: Slide[]): void {
+    if (!found.length || list.length) return;
+    list = found;
+    const btn = $<HTMLButtonElement>("slidesBtn");
+    btn.hidden = false;
+    btn.addEventListener("click", () => setOpen(!open));
+    $("slidePrev").addEventListener("click", () => go(at - 1));
+    $("slideNext").addEventListener("click", () => go(at + 1));
+    $("slideClose").addEventListener("click", () => setOpen(false));
+    img().addEventListener("error", () => {
+      img().hidden = true;
+      $("slideProblem").hidden = false;
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!open || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement | null)?.closest?.("input, textarea")) return;
+      const move: Record<string, number> = { ArrowRight: at + 1, PageDown: at + 1, ArrowLeft: at - 1, PageUp: at - 1, Home: 0, End: list.length - 1 };
+      if (e.key === "Escape") setOpen(false);
+      else if (e.key in move) go(move[e.key]);
+      else return;
+      e.preventDefault();
+    });
+    // A sideways swipe on the slide moves; an up-and-down one is left alone.
+    let from: { x: number; y: number } | null = null;
+    const stage = $("slideStage");
+    stage.addEventListener("pointerdown", (e) => (from = { x: e.clientX, y: e.clientY }));
+    stage.addEventListener("pointerup", (e) => {
+      if (!from) return;
+      const dx = e.clientX - from.x;
+      const dy = e.clientY - from.y;
+      from = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? at + 1 : at - 1);
+    });
+    stage.addEventListener("pointercancel", () => (from = null));
+    window.addEventListener("resize", () => {
+      if (open) document.documentElement.style.setProperty("--head", `${Math.round(document.querySelector("header")!.getBoundingClientRect().bottom)}px`);
+    });
+  }
+
+  return { setUp, close: () => setOpen(false), isOpen: () => open };
+})();
+
 // ---------- loading ----------
 
 function problem(message: string, retry?: () => void): void {
@@ -636,6 +758,10 @@ async function load(): Promise<void> {
   status.hidden = false;
   status.classList.remove("problem");
   status.replaceChildren(el("p", "", "Loading your homework…"));
+  // The slides come alongside; a set without them (or a relay that can't say) just has no Slides button.
+  const slideFetch = fetch(`${relayBase()}/ex/${id}/slides`, { headers: { accept: "application/json" } })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
   let res: Response;
   try {
     res = await fetch(`${relayBase()}/ex/${id}`, { headers: { accept: "application/json" } });
@@ -662,6 +788,7 @@ async function load(): Promise<void> {
     return;
   }
   new Player(checked.set).start();
+  slides.setUp(slideList(await slideFetch, id));
 }
 
 void load();

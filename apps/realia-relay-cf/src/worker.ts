@@ -38,13 +38,15 @@ export { SharedRoomDO } from "./sharedRoom";
 //   GET    /studio/me                   the key's plan, and this month's VennMeet AI allowance
 //   GET    /studio/exercises            the key's own exercise sets: id, title, created, link
 //   POST   /studio/exercises            save an exercise set {set}: checked, given an id; answers {id, link}
-//   DELETE /studio/exercises/<id>       delete one of the key's own sets
+//   DELETE /studio/exercises/<id>       delete one of the key's own sets (and its slides)
+//   PUT    /studio/exercises/<id>/slides replace a set's slides: PNG, JPEG or WebP images (src/exerciseSlides.ts)
 //   GET    /studio/lessons              the key's own lessons (for the extension's notes picker): id, title, created
 //   POST   /studio/lessons              save a lesson {lesson: {title, deck, exerciseSetId?}}: the deck checked; answers {id}
 //   GET    /studio/lessons/<id>         one of the key's own lessons, with its deck
 //   DELETE /studio/lessons/<id>         delete one of the key's own lessons
 //   POST   /studio/ai                   VennMeet AI (Claude), streamed back as server-sent events; nothing is kept
 //   GET    /ex/<id>                     an exercise set, for the player at vennmeet.dev/x/<id> (public, no key)
+//   GET    /ex/<id>/slides[/<file>]     its slides: the list, then each image (public, for the player's Slides button)
 //
 // With BILLING_ENFORCED=1, /room/new and /shared/new need a working key as ?k=<key>; joining a room never does.
 

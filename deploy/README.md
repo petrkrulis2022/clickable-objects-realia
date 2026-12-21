@@ -263,6 +263,11 @@ vennmeet.dev (`SITE_ORIGINS`) or the extension. Endpoints: the header of `apps/r
   and stores it in R2 as `ex/<id>.json`, with the key's fingerprint as its owner. The student opens
   `https://vennmeet.dev/x/<id>`: `site/x/index.html` and `site/x/player.js`, which fetch `GET /ex/<id>` from the
   relay. A teacher lists and deletes only their own sets. A set stays until it is deleted.
+- **Slides.** `PUT /studio/exercises/<id>/slides` with `{ "slides": [{ "title": "...", "image": "data:image/webp;base64,..." }] }`
+  replaces a set's slides (PNG, JPEG or WebP, checked by their first bytes; at most 30, 1.5 MB each; only the key
+  that saved the set). They are kept beside the set in R2 (`exslides/<id>...`), go when the set is deleted, and
+  appear on the page as the **Slides** button (Rule · Slides · Start again). 1920×1080 WebP keeps a slide under
+  100 KB. Only a teacher's own slides: never pages from a coursebook (the slides are public at the link).
 - **The player is built.** After changing `apps/exercise-player` or `packages/vennmeet-exercises`:
   ```bash
   npm run build:player          # tests the format package, then writes site/x/player.js

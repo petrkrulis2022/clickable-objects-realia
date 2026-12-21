@@ -6,16 +6,23 @@ import { handleStudio } from "./studio";
 import { costUsd, MAX_AI_MESSAGES } from "./studioAi";
 import { createTeacherKey, fingerprint } from "./teacherKeys";
 
-/** Just enough of R2 for these tests. */
+/** Just enough of R2 for these tests (text, or bytes for slide images). */
 function fakeBucket() {
-  const store = new Map<string, { body: string; customMetadata: Record<string, string>; uploaded: Date }>();
+  const store = new Map<string, { body: string | Uint8Array; customMetadata: Record<string, string>; contentType?: string; uploaded: Date }>();
   const obj = (key: string) => {
     const o = store.get(key)!;
-    return { key, uploaded: o.uploaded, customMetadata: o.customMetadata, text: async () => o.body, json: async () => JSON.parse(o.body) };
+    const text = () => (typeof o.body === "string" ? o.body : new TextDecoder().decode(o.body));
+    return {
+      key, uploaded: o.uploaded, customMetadata: o.customMetadata, httpMetadata: { contentType: o.contentType }, body: null,
+      text: async () => text(), json: async () => JSON.parse(text()),
+      arrayBuffer: async () => (typeof o.body === "string" ? new TextEncoder().encode(o.body) : o.body).slice().buffer,
+    };
   };
   return {
     store,
-    async put(key: string, value: string, opts?: { customMetadata?: Record<string, string> }) { store.set(key, { body: String(value), customMetadata: opts?.customMetadata ?? {}, uploaded: new Date() }); },
+    async put(key: string, value: string | Uint8Array, opts?: { customMetadata?: Record<string, string>; httpMetadata?: { contentType?: string } }) {
+      store.set(key, { body: typeof value === "string" ? value : new Uint8Array(value), customMetadata: opts?.customMetadata ?? {}, contentType: opts?.httpMetadata?.contentType, uploaded: new Date() });
+    },
     async get(key: string) { return store.has(key) ? obj(key) : null; },
     async head(key: string) { return store.has(key) ? obj(key) : null; },
     async delete(keys: string | string[]) { for (const k of Array.isArray(keys) ? keys : [keys]) store.delete(k); },
@@ -455,4 +462,109 @@ test("lessons: at most 300 per key", async () => {
   const res = await call("POST", "/studio/lessons", { key: MASTER, body: { lesson: { title: "one more", deck: DECK } } });
   assert.equal(res.status, 409);
   assert.match(((await res.json()) as { error: string }).error, /300 lessons/);
+});
+
+// ---------- slides ----------
+
+const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 1, 2, 3]);
+const WEBP = Uint8Array.from([...new TextEncoder().encode("RIFF"), 9, 0, 0, 0, ...new TextEncoder().encode("WEBPVP8 "), 7]);
+const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 4, 5, 6]);
+const dataUrl = (type: string, bytes: Uint8Array) => `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
+
+async function savedSet(call: ReturnType<typeof setup>["call"], key = MASTER) {
+  const res = await call("POST", "/studio/exercises", { key, body: { set: set() } });
+  return ((await res.json()) as { id: string }).id;
+}
+
+test("slides: the set's owner puts them; the player lists them and gets each image, typed and cached", async () => {
+  const { call, bucket } = setup();
+  const id = await savedSet(call);
+  const put = await call("PUT", `/studio/exercises/${id}/slides`, { key: MASTER, origin: SITE, body: { slides: [
+    { title: "Lesson plan", image: dataUrl("image/png", PNG) },
+    { title: "The rule", image: dataUrl("image/webp", WEBP) },
+    { image: dataUrl("image/jpeg", JPEG) },
+  ] } });
+  assert.equal(put.status, 200);
+  const saved = (await put.json()) as { id: string; slides: { title: string; src: string }[] };
+  assert.equal(saved.slides.length, 3);
+  assert.deepEqual(saved.slides.map((s) => s.title), ["Lesson plan", "The rule", ""]);
+
+  const list = await call("GET", `/ex/${id}/slides`, { origin: SITE });
+  assert.equal(list.status, 200);
+  assert.equal(list.headers.get("access-control-allow-origin"), SITE);
+  const { slides } = (await list.json()) as { slides: { title: string; src: string }[] };
+  assert.deepEqual(slides, saved.slides);
+  for (const s of slides) assert.match(s.src, new RegExp(`^/ex/${id}/slides/[0-9a-f]{32}$`));
+
+  const img = await call("GET", slides[1].src);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get("content-type"), "image/webp");
+  assert.match(img.headers.get("cache-control")!, /immutable/);
+  assert.equal(img.headers.get("x-content-type-options"), "nosniff");
+  assert.deepEqual(new Uint8Array(await img.arrayBuffer()), WEBP);
+  // The set itself is unchanged: slides live beside it.
+  assert.deepEqual(Object.keys(JSON.parse(await (await call("GET", `/ex/${id}`)).text())).includes("slides"), false);
+  assert.equal([...bucket.store.keys()].filter((k) => k.startsWith(`exslides/${id}/`)).length, 3);
+});
+
+test("slides: a set without slides lists none; a missing set, a wrong file name, a file the list doesn't name are 404", async () => {
+  const { call, bucket } = setup();
+  const id = await savedSet(call);
+  assert.deepEqual(await (await call("GET", `/ex/${id}/slides`)).json(), { slides: [] });
+  assert.equal((await call("GET", "/ex/abc234defghj/slides")).status, 404);
+  assert.equal((await call("GET", `/ex/${id}/slides/not-a-hash`)).status, 404);
+  const stray = "0123456789abcdef0123456789abcdef";
+  await bucket.put(`exslides/${id}/${stray}`, PNG);
+  assert.equal((await call("GET", `/ex/${id}/slides/${stray}`)).status, 404, "only files in the set's list are served");
+  assert.equal((await call("POST", `/ex/${id}/slides`, { body: {} })).status, 404, "the public side only reads");
+});
+
+test("slides: only the key that saved the set may change them; no key, another key and no such set are refused", async () => {
+  const { call, env } = setup();
+  const id = await savedSet(call);
+  const other = (await createTeacherKey(env.PACKS, "anna"))!;
+  const body = { slides: [{ image: dataUrl("image/png", PNG) }] };
+  assert.equal((await call("PUT", `/studio/exercises/${id}/slides`, { body })).status, 401);
+  assert.equal((await call("PUT", `/studio/exercises/${id}/slides`, { key: other, body })).status, 403);
+  assert.equal((await call("PUT", "/studio/exercises/abc234defghj/slides", { key: MASTER, body })).status, 404);
+  assert.match((await call("OPTIONS", `/studio/exercises/${id}/slides`, { origin: SITE })).headers.get("access-control-allow-methods")!, /PUT/);
+});
+
+test("slides: only real PNG, JPEG or WebP images; SVG, HTML, a wrong type, bad base64, too many or too big are refused", async () => {
+  const { call, bucket } = setup();
+  const id = await savedSet(call);
+  const refused = async (slides: unknown, why: RegExp) => {
+    const res = await call("PUT", `/studio/exercises/${id}/slides`, { key: MASTER, body: { slides } });
+    assert.equal(res.status, 422, String(why));
+    const j = (await res.json()) as { problems: string[] };
+    assert.ok(j.problems.some((p) => why.test(p)), `${why}: ${j.problems.join(" | ")}`);
+  };
+  await refused([{ image: `data:image/svg+xml;base64,${Buffer.from("<svg onload=alert(1)>").toString("base64")}` }], /PNG, JPEG or WebP/);
+  await refused([{ image: dataUrl("image/png", new TextEncoder().encode("<html><script>alert(1)</script>")) }], /isn't the image\/png/);
+  await refused([{ image: dataUrl("image/png", JPEG) }], /isn't the image\/png/);
+  await refused([{ image: "data:image/png;base64,***" }], /base64/);
+  await refused([{ image: "https://example.com/a.png" }], /data: URL/);
+  await refused([{ image: dataUrl("image/png", PNG), extra: 1 }], /unknown field "extra"/);
+  await refused([{ title: "a\nb", image: dataUrl("image/png", PNG) }], /title/);
+  await refused(Array.from({ length: 31 }, () => ({ image: dataUrl("image/png", PNG) })), /at most 30/);
+  const big = new Uint8Array(1_600_000); big.set(PNG);
+  await refused([{ image: dataUrl("image/png", big) }], /at most 1500 KB/);
+  assert.equal([...bucket.store.keys()].filter((k) => k.startsWith("exslides/")).length, 0, "nothing stored");
+});
+
+test("slides: putting new ones replaces the old (unused images go); an empty list or deleting the set takes them all away", async () => {
+  const { call, bucket } = setup();
+  const id = await savedSet(call);
+  const files = () => [...bucket.store.keys()].filter((k) => k.startsWith(`exslides/${id}`)).sort();
+  await call("PUT", `/studio/exercises/${id}/slides`, { key: MASTER, body: { slides: [{ image: dataUrl("image/png", PNG) }, { image: dataUrl("image/jpeg", JPEG) }] } });
+  assert.equal(files().length, 3);
+  await call("PUT", `/studio/exercises/${id}/slides`, { key: MASTER, body: { slides: [{ image: dataUrl("image/jpeg", JPEG) }, { image: dataUrl("image/webp", WEBP) }] } });
+  const now = (await (await call("GET", `/ex/${id}/slides`)).json()) as { slides: { src: string }[] };
+  assert.equal(now.slides.length, 2);
+  assert.equal(files().length, 3, "the PNG went; the JPEG stayed; the WebP came");
+  assert.equal((await call("PUT", `/studio/exercises/${id}/slides`, { key: MASTER, body: { slides: [] } })).status, 200);
+  assert.deepEqual(files(), []);
+  await call("PUT", `/studio/exercises/${id}/slides`, { key: MASTER, body: { slides: [{ image: dataUrl("image/png", PNG) }] } });
+  assert.equal((await call("DELETE", `/studio/exercises/${id}`, { key: MASTER })).status, 200);
+  assert.deepEqual(files(), [], "deleting the set deletes its slides");
 });

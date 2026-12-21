@@ -2,6 +2,7 @@
 // @vennmeet/exercises), and the object's custom metadata says whose it is (the fingerprint of the key that saved
 // it, never the key), when it was saved, and its title, so a teacher's list needs no object bodies.
 import { SET_ID_ALPHABET, SET_ID_LENGTH, SET_ID_RE, type ExerciseSet } from "@vennmeet/exercises";
+import { deleteSlides } from "./exerciseSlides";
 
 const PREFIX = "ex/";
 /** The address a student opens (deploy/site/worker.js serves the player there). */
@@ -72,13 +73,21 @@ export async function listSets(bucket: R2Bucket, owner: string): Promise<SetInfo
   return out.sort((a, b) => b.created.localeCompare(a.created));
 }
 
-/** Deletes a set, only for the key that saved it. */
+/** Whose the set is: the fingerprint of the key that saved it, or null if there is no such set. */
+export async function ownerOf(bucket: R2Bucket, id: string): Promise<string | null> {
+  if (!SET_ID_RE.test(id)) return null;
+  const head = await bucket.head(keyOf(id));
+  return head ? (head.customMetadata?.owner ?? "") : null;
+}
+
+/** Deletes a set and its slides, only for the key that saved it. */
 export async function deleteSet(bucket: R2Bucket, id: string, owner: string): Promise<"deleted" | "missing" | "not-yours"> {
   if (!SET_ID_RE.test(id)) return "missing";
   const head = await bucket.head(keyOf(id));
   if (!head) return "missing";
   if (head.customMetadata?.owner !== owner) return "not-yours";
   await bucket.delete(keyOf(id));
+  await deleteSlides(bucket, id);
   return "deleted";
 }
 

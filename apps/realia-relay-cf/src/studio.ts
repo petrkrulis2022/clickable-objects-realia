@@ -3,7 +3,10 @@
 //   GET    /studio/me                   { plan, until?, status?, ok, ai: { available, usedUsd, capUsd, resetsOn } }
 //   GET    /studio/exercises            { sets: [{ id, title, created, link }] }   the key's own, newest first
 //   POST   /studio/exercises            { set } -> 201 { id, link }   (422 { error, problems } if the set doesn't pass)
-//   DELETE /studio/exercises/<id>       { id, deleted: true }   only the key that saved it
+//   DELETE /studio/exercises/<id>       { id, deleted: true }   only the key that saved it (its slides go too)
+//   PUT    /studio/exercises/<id>/slides { slides: [{ title?, image: "data:image/webp;base64,..." }] } -> { id, slides }
+//                                       replaces the set's slides (an empty list takes them away); only the key that
+//                                       saved the set; PNG, JPEG or WebP only (src/exerciseSlides.ts)
 //   GET    /studio/lessons              { lessons: [{ id, title, created, exerciseSetId? }] }   the key's own, newest first
 //   POST   /studio/lessons              { lesson: { title, deck, exerciseSetId? } } -> 201 { id, title, created }
 //                                       (422 { error, problems } if the deck doesn't pass @vennmeet/shared's checkDeck)
@@ -11,16 +14,19 @@
 //   DELETE /studio/lessons/<id>         { id, deleted: true }   only the key that saved it
 //   POST   /studio/ai                   { system?, messages, maxTokens?, effort? } -> server-sent events (src/studioAi.ts)
 //   GET    /ex/<id>                     the set's JSON, for the player; public, no owner data
+//   GET    /ex/<id>/slides              { slides: [{ title, src }] } for the player's Slides button (an empty list if none)
+//   GET    /ex/<id>/slides/<file>       one slide image; public, cached for a year (the name is its hash)
 //
 // /studio/* needs "Authorization: Bearer <key>": a pilot key, a paid key in its time (trialing, active, the grace
 // days), or the master UPLOAD_KEY. /studio/me also answers a paid key whose time is over, so the studio can say so.
-// Writes: exercise sets (ex/<id>.json), lessons for the extension (studio/lessons/<id>.json: a title, a checked deck
+// Writes: exercise sets (ex/<id>.json) and their slides (exslides/<id>...), lessons for the extension (studio/lessons/<id>.json: a title, a checked deck
 // and a set id) and VennMeet AI usage counters (usage/...). Nothing else, and no prompt, file or reply is ever
 // written or logged.
 import { SET_ID_RE, validateExerciseSet } from "@vennmeet/exercises";
 import { checkDeck, DECK_LIMITS, DeckImportError, type Deck } from "@vennmeet/shared";
 import type { Env } from "./env";
-import { deleteSet, listSets, loadSetJson, MAX_SETS_PER_KEY, saveSet } from "./exerciseSets";
+import { deleteSet, listSets, loadSetJson, MAX_SETS_PER_KEY, ownerOf, saveSet } from "./exerciseSets";
+import { checkSlides, loadSlide, MAX_SLIDES_BODY_BYTES, publicList, readManifest, saveSlides } from "./exerciseSlides";
 import { EXTENSION_ORIGIN_RE, json, sameSecret, siteOrigins } from "./http";
 import { AiStartError, allowanceUsedUp, capUsd, addUsage, MAX_AI_BODY_BYTES, nextMonthStart, parseAiRequest, readUsage, startAi, streamReply } from "./studioAi";
 import { deleteLesson, listLessons, loadLesson, MAX_LESSON_TITLE, MAX_LESSONS_PER_KEY, saveLesson } from "./studioLessons";
@@ -134,6 +140,18 @@ async function exercisesRoute(request: Request, env: Env, path: string, now: Dat
     if (outcome === "not-yours") throw new StudioError(403, "This exercise set was saved with another key.");
     return json(200, { id, deleted: true }, headers);
   }
+  const slides = path.match(/^\/studio\/exercises\/([^/]+)\/slides$/);
+  if (slides && request.method === "PUT") {
+    const id = segment(slides[1]);
+    const owner = await ownerOf(env.PACKS, id);
+    if (owner === null) throw new StudioError(404, "There is no exercise set with this id.");
+    if (owner !== who.fingerprint) throw new StudioError(403, "This exercise set was saved with another key.");
+    const checked = checkSlides(await readJson(request, MAX_SLIDES_BODY_BYTES, '{ "slides": [{ "title": "...", "image": "data:image/webp;base64,..." }] }'));
+    if (!checked.ok) throw new StudioError(422, "These slides have problems.", { problems: checked.problems });
+    const stored = await saveSlides(env.PACKS, id, checked.slides);
+    headers.set("cache-control", "no-store");
+    return json(200, { id, ...publicList(id, stored) }, headers);
+  }
   throw new StudioError(404, "not found");
 }
 
@@ -231,8 +249,26 @@ async function meRoute(request: Request, env: Env, now: Date, headers: Headers):
 }
 
 async function publicSet(request: Request, env: Env, path: string, headers: Headers): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") throw new StudioError(404, "not found");
+  const list = path.match(/^\/ex\/([^/]+)\/slides$/);
+  if (list) {
+    const id = segment(list[1]);
+    if ((await ownerOf(env.PACKS, id)) === null) throw new StudioError(404, "There is no exercise set at this address.");
+    headers.set("cache-control", "public, max-age=60");
+    return json(200, publicList(id, await readManifest(env.PACKS, id)), headers);
+  }
+  const one = path.match(/^\/ex\/([^/]+)\/slides\/([^/]+)$/);
+  if (one) {
+    const slide = await loadSlide(env.PACKS, segment(one[1]), segment(one[2]));
+    if (!slide) throw new StudioError(404, "There is no slide at this address.");
+    headers.set("content-type", slide.type);
+    headers.set("cache-control", "public, max-age=31536000, immutable");
+    headers.set("x-content-type-options", "nosniff");
+    headers.set("content-security-policy", "default-src 'none'; sandbox");
+    return new Response(request.method === "HEAD" ? null : slide.body, { status: 200, headers });
+  }
   const m = path.match(/^\/ex\/([^/]+)$/);
-  if (!m || (request.method !== "GET" && request.method !== "HEAD")) throw new StudioError(404, "not found");
+  if (!m) throw new StudioError(404, "not found");
   const body = await loadSetJson(env.PACKS, segment(m[1]));
   if (body === null) throw new StudioError(404, "There is no exercise set at this address.");
   headers.set("content-type", "application/json; charset=utf-8");
@@ -255,7 +291,7 @@ export async function handleStudio(request: Request, env: Env, ctx: ExecutionCon
     headers.set("access-control-allow-origin", origin);
   }
   if (request.method === "OPTIONS") {
-    headers.set("access-control-allow-methods", isPublic ? "GET, HEAD, OPTIONS" : "GET, POST, DELETE, OPTIONS");
+    headers.set("access-control-allow-methods", isPublic ? "GET, HEAD, OPTIONS" : "GET, POST, PUT, DELETE, OPTIONS");
     headers.set("access-control-allow-headers", "authorization, content-type");
     headers.set("access-control-max-age", "600");
     return new Response(null, { status: 204, headers });

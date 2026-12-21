@@ -6,7 +6,7 @@
 <title>Homework · VennMeet</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://relay.vennmeet.dev http://localhost:* http://127.0.0.1:*; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://relay.vennmeet.dev http://localhost:* http://127.0.0.1:*; img-src 'self' data: https://relay.vennmeet.dev http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -74,6 +74,11 @@ h2{margin:0 0 4px;font-size:clamp(21px,3vw,26px);letter-spacing:-.01em}
 .row.choose.c3{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"s s s" "a b c"}
 .row.choose .sent{grid-area:s}
 .t0{grid-area:a}.t1{grid-area:b}.t2{grid-area:c}
+/* Four or five choices (e.g. zero, first, second, third, mixed conditionals): the boxes wrap, three to a line on a phone. */
+.row.choose.c4,.row.choose.c5{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:none}
+.row.choose.c4 .sent,.row.choose.c5 .sent{grid-area:auto;grid-column:1/-1}
+.row.choose.c4 .tick,.row.choose.c5 .tick{grid-area:auto;font-size:15px;gap:6px;padding:0 4px}
+@media (min-width:760px){.row.choose.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.row.choose.c5{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .tick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:3px solid #b9c0d1;background:var(--card);font-weight:700;font-size:16px;color:var(--soft)}
 .tick .mark{display:inline-flex;width:26px;height:26px;border-radius:8px;border:2px solid #b9c0d1;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff}
 .tick:hover:not(:disabled){border-color:var(--blue)}
@@ -132,6 +137,23 @@ button.chip{cursor:grab}
 .finish{text-align:center;color:var(--green);font-weight:800;font-size:21px;margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
 .finish:empty{display:none}
 .shake{animation:shake .45s}
+/* Slides: over the exercise, under the sticky header (its height is --head, set when they open). */
+.tool[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+html.slides-open{overflow:hidden}
+.slides{position:fixed;left:0;right:0;bottom:0;top:var(--head,64px);z-index:4;display:flex;flex-direction:column;background:#0b0f19;color:#e8ecf5}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px max(2vw,10px) 6px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.stage img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 10px 34px rgba(0,0,0,.45)}
+.slide-problem{max-width:28em;text-align:center;font-size:17px}
+.slide-bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.slide-bar .tool{background:#1b2236;color:#e8ecf5;border-color:#323c5a;min-width:58px;font-size:20px}
+.slide-bar .tool:disabled{opacity:.35;cursor:default}
+.slide-bar .tool.close{font-size:15px;margin-left:8px}
+.slide-where{margin:0;min-width:8.5em;text-align:center;font-weight:800;font-size:16px;line-height:1.25}
+.slide-where small{display:block;font-weight:600;font-size:13px;color:#9aa6c0;max-width:22em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slide-bar .tool{white-space:nowrap}
+@media (max-width:520px){.slide-bar{gap:6px}.slide-bar .tool{min-width:46px}.slide-where{min-width:5em}.slide-where small{max-width:9.5em}.slide-bar .tool.close{margin-left:2px;padding:6px 10px}}
+/* Phones: the title gets the whole width; Rule · Slides · Start again go on a row of their own under it. */
+@media (max-width:520px){.bar{flex-wrap:wrap;gap:6px 12px}.titles{flex-basis:100%}.tools{width:100%}.tool{min-height:36px;padding:4px 12px}}
 footer{max-width:1180px;margin:0 auto;padding:8px max(4vw,14px) 28px;font-size:14px;color:var(--soft);text-align:center}
 footer a{color:var(--blue-ink);font-weight:700}
 @keyframes pop{0%{transform:scale(.85)}70%{transform:scale(1.06)}100%{transform:scale(1)}}
@@ -145,11 +167,22 @@ footer a{color:var(--blue-ink);font-weight:700}
     <div class="titles"><h1 id="title">Homework</h1><p class="sub" id="sub" hidden></p></div>
     <div class="tools">
       <button class="tool" id="ruleBtn" type="button" aria-controls="rule" aria-expanded="false" hidden>Rule</button>
+      <button class="tool" id="slidesBtn" type="button" aria-controls="slides" aria-pressed="false" hidden>Slides</button>
       <button class="tool" id="resetBtn" type="button" hidden>Start again</button>
     </div>
   </div>
   <nav id="tabs" role="tablist" aria-label="Exercises"></nav>
 </header>
+<!-- The slides, in front of the exercise and under the header (player.js: "slides"). -->
+<div class="slides" id="slides" role="region" aria-label="Slides" hidden>
+  <div class="stage" id="slideStage"><img id="slideImg" alt="" draggable="false"><p class="slide-problem" id="slideProblem" hidden>This slide couldn't load. Check your internet connection, or go to the next one.</p></div>
+  <div class="slide-bar">
+    <button class="tool" id="slidePrev" type="button" aria-label="Previous slide">←</button>
+    <p class="slide-where" id="slideWhere" aria-live="polite"></p>
+    <button class="tool" id="slideNext" type="button" aria-label="Next slide">→</button>
+    <button class="tool close" id="slideClose" type="button">✕ Close</button>
+  </div>
+</div>
 <main>
   <div class="rule" id="rule" hidden></div>
   <div class="status" id="status" role="status"><p>Loading your homework…</p></div>
