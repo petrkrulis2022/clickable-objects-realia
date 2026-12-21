@@ -64,9 +64,9 @@ test("size limits: tabs, items, choices, lengths, all text together", () => {
   const none = clone(EXAMPLE_SET);
   none.tabs = [];
   assert.match(problemsOf(none)[0], /set\.tabs: must have 1–12 entries/);
-  const four = clone(EXAMPLE_SET);
-  (four.tabs[0] as { choices: string[] }).choices = ["a", "b", "c", "d"];
-  assert.match(problemsOf(four).join("\n"), /choices: must have 2–3 entries/);
+  const six = clone(EXAMPLE_SET);
+  (six.tabs[0] as { choices: string[] }).choices = ["a", "b", "c", "d", "e", "f"];
+  assert.match(problemsOf(six).join("\n"), /choices: must have 2–5 entries/);
   // Within every per-field limit, but far too much text in all: 12 tabs x 40 items of long sentences.
   const huge: ExerciseSet = { title: "Big", tabs: [] };
   for (let i = 0; i < 12; i++) {

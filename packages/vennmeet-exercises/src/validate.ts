@@ -7,7 +7,7 @@ import { TAB_KINDS, type ExerciseSet, type ExerciseTab, type GapItem, type TabKi
 export const LIMITS = {
   tabs: 12,
   itemsPerTab: 40,
-  choices: 3,
+  choices: 5,
   accept: 10,
   extraWords: 30,
   title: 120,

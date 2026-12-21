@@ -50,7 +50,7 @@ const SET_FORMAT = `{
   "tabs": [ five tabs, see below ]
 }
 Each tab: { "kind": one of "choose", "choose-drag", "drag", "say", "translate", "title": text (at most 80 characters), "instructions": one or two sentences for the student (optional), ... }
-- "choose" and "choose-drag" tabs also have "choices": 2 or 3 short labels (at most 30 characters each).
+- "choose" and "choose-drag" tabs also have "choices": 2 to 5 short labels (at most 30 characters each).
 - "choose-drag" and "drag" tabs may have "extraWords": more wrong words for the word bank.
 - "choose", "choose-drag", "drag" and "say" tabs have "items": sentences with one gap:
   { "before": text before the gap, "after": text after the gap (may be just "."), "answer": what goes in the gap (at most 80 characters),
