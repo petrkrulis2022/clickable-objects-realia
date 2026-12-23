@@ -10,7 +10,8 @@ import {
   type ExerciseTab,
   type GapItem,
   type GapTab,
-  type TranslateTab,
+  type ReadTab,
+  type SentenceTab,
 } from "@vennmeet/exercises";
 
 // ---------- where the set comes from ----------
@@ -70,6 +71,8 @@ const SHORT: Record<ExerciseTab["kind"], string> = {
   drag: "Drag",
   say: "Say",
   translate: "Translate",
+  correct: "Correct",
+  read: "Read",
 };
 
 /** The tab bar's word: the kind ("Tick", "Drag"…), or the tab's own title when another tab is the same kind
@@ -91,6 +94,10 @@ function defaultInstructions(set: ExerciseSet, tab: ExerciseTab): string {
       return "Say the missing words. Then type them and press Check, or press Show.";
     case "translate":
       return `Read the ${set.studentLanguage ? set.studentLanguage + " " : ""}sentence and say it in English. Then type it and press Check, or press Show.`;
+    case "correct":
+      return "Each sentence has one mistake. Say the correct sentence. Then type it and press Check, or press Show.";
+    case "read":
+      return "Read the text. Then choose the right answer to each question.";
   }
 }
 
@@ -188,7 +195,8 @@ class Player {
     };
     count.textContent = `0 of ${progress.total} done`;
     page.append(count);
-    if (tab.kind === "translate") translatePage(page, this.set, tab, progress);
+    if (tab.kind === "translate" || tab.kind === "correct") translatePage(page, this.set, tab, progress);
+    else if (tab.kind === "read") readPage(page, tab, progress);
     else gapPage(page, this.set, tab, i, progress);
     page.append(doneLine);
     return page;
@@ -211,6 +219,7 @@ class Player {
 
 const OPENS = /[(["“‘'\-–—/]$/;
 const CLOSES = /^[.,!?;:…)\]"”’'\-–—/]/;
+const TIGHT = /^[.,!?;:…)\]]/;
 
 /** "before ___ (hint) after", with the gap node in the middle. */
 function sentence(item: GapItem, n: number, gap: HTMLElement): HTMLDivElement {
@@ -219,7 +228,8 @@ function sentence(item: GapItem, n: number, gap: HTMLElement): HTMLDivElement {
   if (item.before) s.append(document.createTextNode(item.before + (OPENS.test(item.before) ? "" : " ")));
   s.append(gap);
   if (item.hint) s.append(document.createTextNode(" "), el("span", "hint", `(${item.hint})`));
-  if (item.after) s.append(document.createTextNode((CLOSES.test(item.after) && !item.hint ? "" : " ") + item.after));
+  // After a hint "(go)", a full stop or comma follows straight on: "(go)." A dash or a quote keeps its space.
+  if (item.after) s.append(document.createTextNode(((item.hint ? TIGHT : CLOSES).test(item.after) ? "" : " ") + item.after));
   if (item.tag) s.append(tagNode(item.tag));
   return s;
 }
@@ -545,13 +555,52 @@ function wireBank(page: HTMLElement, bank: HTMLElement, place: (chip: HTMLElemen
 
 // ---------- translate ----------
 
-function translatePage(page: HTMLElement, set: ExerciseSet, tab: TranslateTab, progress: Progress): void {
+// ---------- read: a text, then questions with options ----------
+
+function readPage(page: HTMLElement, tab: ReadTab, progress: Progress): void {
+  const text = el("div", "reading");
+  for (const para of tab.text.split(/\n\s*\n/)) if (para.trim()) text.append(el("p", "", para.trim()));
+  page.append(text);
+  tab.items.forEach((item, i) => {
+    const row = el("div", "row rq");
+    const q = el("div", "question");
+    q.append(el("span", "num", String(i + 1)), el("span", "", item.question));
+    const opts = el("div", "options");
+    let finished = false;
+    item.options.forEach((option, k) => {
+      const b = el("button", "opt");
+      b.type = "button";
+      b.append(el("b", "", "ABCD"[k]), el("span", "", option));
+      b.addEventListener("click", () => {
+        if (finished) return;
+        if (k !== item.answer) {
+          b.classList.add("wrong");
+          b.disabled = true;
+          flash(b);
+          return;
+        }
+        finished = true;
+        b.classList.add("right");
+        for (const other of opts.querySelectorAll("button")) (other as HTMLButtonElement).disabled = true;
+        if (item.tag) q.append(tagNode(item.tag, true));
+        progress.tick();
+      });
+      opts.append(b);
+    });
+    row.append(q, opts);
+    page.append(row);
+  });
+}
+
+function translatePage(page: HTMLElement, set: ExerciseSet, tab: SentenceTab, progress: Progress): void {
+  const fromStudent = tab.kind === "translate";
   tab.items.forEach((item, i) => {
     const row = el("div", "row tr");
     const prompt = el("div", "prompt");
     prompt.append(el("span", "num", String(i + 1)));
     const said = el("span", "", item.prompt);
-    if (set.studentLanguageCode) said.lang = set.studentLanguageCode;
+    if (fromStudent && set.studentLanguageCode) said.lang = set.studentLanguageCode;
+    if (!fromStudent) said.lang = "en";
     prompt.append(said);
 
     const answer = el("div", "en");
@@ -564,8 +613,8 @@ function translatePage(page: HTMLElement, set: ExerciseSet, tab: TranslateTab, p
     const input = el("input", "trin");
     input.type = "text";
     input.lang = "en";
-    input.placeholder = "Type it in English";
-    input.setAttribute("aria-label", `sentence ${i + 1} in English`);
+    input.placeholder = fromStudent ? "Type it in English" : "Type the correct sentence";
+    input.setAttribute("aria-label", fromStudent ? `sentence ${i + 1} in English` : `sentence ${i + 1}, corrected`);
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("autocapitalize", "sentences");

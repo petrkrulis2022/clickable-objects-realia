@@ -40,10 +40,10 @@ export function seededShuffle<T>(items: readonly T[], seed: string | number): T[
  * The word bank of a tab, shuffled with a seed from the set and the tab's place in it:
  * - `choose`: every answer (shown, not dragged: they leave the bank as the gaps fill);
  * - `choose-drag` and `drag`: every answer, each item's distractor, and the tab's extra words;
- * - `say` and `translate`: none.
+ * - `say`, `translate`, `correct` and `read`: none.
  */
 export function wordBank(set: Pick<ExerciseSet, "id" | "title">, tab: ExerciseTab, tabIndex: number): string[] {
-  if (tab.kind === "say" || tab.kind === "translate") return [];
+  if (tab.kind !== "choose" && tab.kind !== "choose-drag" && tab.kind !== "drag") return [];
   const words = tab.items.map((i) => i.answer);
   if (tab.kind === "choose-drag" || tab.kind === "drag") {
     for (const i of tab.items) if (i.distractor) words.push(i.distractor);

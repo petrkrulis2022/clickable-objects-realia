@@ -6,16 +6,23 @@
 // refuses anything that looks like markup.
 
 /**
- * The five kinds of tab:
+ * The kinds of tab. A studio lesson starts with the first five, in this order (CORE_TAB_KINDS):
  * - `choose`       tick the right choice (e.g. Simple / Continuous); the gap then fills itself.
  * - `choose-drag`  tick the right choice, then drag the right words from a word bank into the gap.
  * - `drag`         drag the right words into the gap; the bank also holds wrong ones (each item's `distractor`).
  * - `say`          no bank: say the missing words aloud, then type them to check, or show the answer.
  * - `translate`    a sentence in the student's own language: say it in English, then check or show it.
+ * and these can follow:
+ * - `correct`      an English sentence with one mistake: say it right, then check or show it.
+ * - `read`         a short text, then questions with two to four options (A, B, C, D): pick the right one.
+ * Key word transformations are a `say` tab: the first sentence and "→" in `before`, the key word as the `hint`.
  */
-export type TabKind = "choose" | "choose-drag" | "drag" | "say" | "translate";
+export type TabKind = "choose" | "choose-drag" | "drag" | "say" | "translate" | "correct" | "read";
 
-export const TAB_KINDS: readonly TabKind[] = ["choose", "choose-drag", "drag", "say", "translate"];
+export const TAB_KINDS: readonly TabKind[] = ["choose", "choose-drag", "drag", "say", "translate", "correct", "read"];
+
+/** The five kinds every studio lesson has, in this order. */
+export const CORE_TAB_KINDS: readonly TabKind[] = ["choose", "choose-drag", "drag", "say", "translate"];
 
 /** A sentence with one gap: `before` ___ (`hint`) `after`. */
 export interface GapItem {
@@ -46,6 +53,17 @@ export interface TranslateItem {
   /** Other English versions that are also right; shown as "Also right" and accepted when typed. */
   accept?: string[];
   /** A short label shown with the answer, e.g. "past continuous". */
+  tag?: string;
+}
+
+/** A question about a `read` tab's text. */
+export interface ReadItem {
+  question: string;
+  /** Two to four options, shown as A, B, C, D. */
+  options: string[];
+  /** The index of the right option. */
+  answer: number;
+  /** A short label shown once it is answered, e.g. "detail" or "reference". */
   tag?: string;
 }
 
@@ -87,7 +105,20 @@ export interface TranslateTab extends TabBase {
   items: TranslateItem[];
 }
 
-export type ExerciseTab = ChooseTab | ChooseDragTab | DragTab | SayTab | TranslateTab;
+/** Sentences with one mistake each: `prompt` is the wrong sentence, `answer` the right one. */
+export interface CorrectTab extends TabBase {
+  kind: "correct";
+  items: TranslateItem[];
+}
+
+export interface ReadTab extends TabBase {
+  kind: "read";
+  /** The text the questions are about: a few short paragraphs (separated by a blank line). */
+  text: string;
+  items: ReadItem[];
+}
+
+export type ExerciseTab = ChooseTab | ChooseDragTab | DragTab | SayTab | TranslateTab | CorrectTab | ReadTab;
 
 export interface ExerciseSet {
   /** The format's version. Always 1 for now. */
@@ -108,11 +139,18 @@ export interface ExerciseSet {
   tabs: ExerciseTab[];
 }
 
-/** Gap kinds: every kind except `translate`. */
+/** Gap kinds: a sentence with one gap (choose, choose-drag, drag, say). */
 export type GapTab = ChooseTab | ChooseDragTab | DragTab | SayTab;
 
 export function isGapTab(tab: ExerciseTab): tab is GapTab {
-  return tab.kind !== "translate";
+  return tab.kind === "choose" || tab.kind === "choose-drag" || tab.kind === "drag" || tab.kind === "say";
+}
+
+/** Whole-sentence kinds: a prompt and the English answer (translate, correct). */
+export type SentenceTab = TranslateTab | CorrectTab;
+
+export function isSentenceTab(tab: ExerciseTab): tab is SentenceTab {
+  return tab.kind === "translate" || tab.kind === "correct";
 }
 
 /** Does this kind of tab have ticks? */

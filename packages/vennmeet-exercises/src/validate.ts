@@ -1,4 +1,4 @@
-import { TAB_KINDS, type ExerciseSet, type ExerciseTab, type GapItem, type TabKind, type TranslateItem } from "./types.js";
+import { TAB_KINDS, type ExerciseSet, type ExerciseTab, type GapItem, type ReadItem, type TabKind, type TranslateItem } from "./types.js";
 
 // The one gate every exercise set passes: the studio checks with it before saving, the relay before storing, and
 // the player before showing. Strict on purpose: an unknown field, a wrong type, markup in a string or anything over
@@ -22,6 +22,10 @@ export const LIMITS = {
   /** A gap's answer, its accepted answers, a distractor, a bank word. */
   answer: 80,
   hint: 60,
+  /** A `read` tab's text, and its questions' options. */
+  readText: 4000,
+  readOptions: 4,
+  readOption: 160,
   tag: 40,
   choice: 30,
   /** All the text of one set together. */
@@ -122,7 +126,10 @@ const TAB_KEYS: Record<TabKind, readonly string[]> = {
   drag: ["kind", "title", "instructions", "items", "extraWords"],
   say: ["kind", "title", "instructions", "items"],
   translate: ["kind", "title", "instructions", "items"],
+  correct: ["kind", "title", "instructions", "items"],
+  read: ["kind", "title", "instructions", "text", "items"],
 };
+const READ_ITEM_KEYS = ["question", "options", "answer", "tag"] as const;
 const GAP_ITEM_KEYS = ["before", "after", "answer", "hint", "accept", "choice", "distractor", "tag"] as const;
 const TRANSLATE_ITEM_KEYS = ["prompt", "answer", "accept", "tag"] as const;
 
@@ -172,6 +179,22 @@ function translateItem(c: Checker, raw: unknown, path: string): TranslateItem | 
   return item;
 }
 
+function readItem(c: Checker, raw: unknown, path: string): ReadItem | undefined {
+  if (!c.isObject(raw, path)) return undefined;
+  c.onlyKeys(raw, READ_ITEM_KEYS, path);
+  const question = c.text(raw.question, `${path}.question`, LIMITS.sentence) ?? "";
+  const list = c.list(raw.options, `${path}.options`, 2, LIMITS.readOptions) ?? [];
+  const options = list.map((o, i) => c.text(o, `${path}.options[${i}]`, LIMITS.readOption) ?? "");
+  if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) c.problem(`${path}.options`, "must all be different");
+  const item: ReadItem = { question, options, answer: 0 };
+  if (!Number.isInteger(raw.answer) || (raw.answer as number) < 0 || (raw.answer as number) >= Math.max(options.length, 1)) {
+    c.problem(`${path}.answer`, `must be the number of the right option: 0 to ${Math.max(options.length - 1, 0)}`);
+  } else item.answer = raw.answer as number;
+  const tag = c.optionalText(raw, "tag", path, LIMITS.tag);
+  if (tag) item.tag = tag;
+  return item;
+}
+
 function tab(c: Checker, raw: unknown, path: string): ExerciseTab | undefined {
   if (!c.isObject(raw, path)) return undefined;
   const kind = raw.kind as TabKind;
@@ -200,9 +223,14 @@ function tab(c: Checker, raw: unknown, path: string): ExerciseTab | undefined {
     extraWords = c.textList(raw.extraWords, `${path}.extraWords`, LIMITS.extraWords, LIMITS.answer);
   }
 
-  if (kind === "translate") {
+  if (kind === "translate" || kind === "correct") {
     const items = rawItems.map((it, i) => translateItem(c, it, `${path}.items[${i}]`)).filter((x): x is TranslateItem => !!x);
     return { kind, ...head, items };
+  }
+  if (kind === "read") {
+    const text = c.text(raw.text, `${path}.text`, LIMITS.readText, { newlines: true }) ?? "";
+    const items = rawItems.map((it, i) => readItem(c, it, `${path}.items[${i}]`)).filter((x): x is ReadItem => !!x);
+    return { kind, ...head, text, items };
   }
   const items = rawItems.map((it, i) => gapItem(c, it, `${path}.items[${i}]`, choiceCount)).filter((x): x is GapItem => !!x);
   const extra = extraWords?.length ? { extraWords } : {};

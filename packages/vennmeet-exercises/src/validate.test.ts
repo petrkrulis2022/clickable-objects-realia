@@ -114,3 +114,39 @@ test("problems stop at 40, so a garbage upload gets a short answer", () => {
   for (const tab of set.tabs) for (const item of tab.items as { answer: unknown; tag: unknown }[]) Object.assign(item, { answer: 1, tag: 2 });
   assert.equal(problemsOf(set).length, 40);
 });
+
+test("a read tab: a text and questions with 2–4 options and the right one's number; a correct tab: wrong and right sentences", () => {
+  const ok = validateExerciseSet({
+    title: "More kinds",
+    tabs: [
+      { kind: "read", title: "Read and choose", text: "One photo a day.\n\nFive years ago a friend challenged me.", items: [
+        { question: "Who challenged her?", options: ["a friend", "her son", "her mum", "nobody"], answer: 0, tag: "detail" },
+        { question: "Is it a hobby?", options: ["yes", "no"], answer: 0 },
+      ] },
+      { kind: "correct", title: "Correct the mistake", items: [{ prompt: "If it will rain, we stay.", answer: "If it rains, we'll stay.", accept: ["If it rains, we will stay."] }] },
+    ],
+  });
+  assert.ok(ok.ok, ok.ok ? "" : ok.problems.join(" | "));
+  if (ok.ok) {
+    assert.equal(ok.set.tabs[0].kind, "read");
+    assert.match((ok.set.tabs[0] as { text: string }).text, /\n\nFive years/, "paragraphs are kept");
+  }
+  const bad = validateExerciseSet({
+    title: "x",
+    tabs: [{ kind: "read", title: "r", text: "t", items: [
+      { question: "q", options: ["a"], answer: 0 },
+      { question: "q", options: ["a", "b", "c", "d", "e"], answer: 0 },
+      { question: "q", options: ["a", "b"], answer: 2 },
+      { question: "q", options: ["a", "A"], answer: 0 },
+      { question: "q", options: ["a", "b"], answer: 0, choice: 1 },
+    ] }, { kind: "read", title: "no text", items: [{ question: "q", options: ["a", "b"], answer: 1 }] }],
+  });
+  assert.equal(bad.ok, false);
+  const p = bad.ok ? "" : bad.problems.join(" | ");
+  assert.match(p, /items\[0\]\.options: must have 2–4 entries/);
+  assert.match(p, /items\[1\]\.options: must have 2–4 entries/);
+  assert.match(p, /items\[2\]\.answer: must be the number of the right option: 0 to 1/);
+  assert.match(p, /items\[3\]\.options: must all be different/);
+  assert.match(p, /items\[4\]: unknown field "choice"/);
+  assert.match(p, /tabs\[1\]\.text/);
+});
