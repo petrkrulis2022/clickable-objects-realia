@@ -115,3 +115,29 @@ test("a sentence copied word for word from the teacher's text is refused; a new 
   Object.assign(short.tabs[4].items[0], { answer: "It started to rain." });
   assert.deepEqual(copiedFromMaterials(short, brief.materials), [], "a short common sentence isn't a copy");
 });
+
+test("extras: the tabs follow the brief; transformations are 2–5 words with the key word; the teacher's sentences come as written", async () => {
+  const { expectedKinds, studioSetProblems, partFourWords } = await import("./exerciseSet.js");
+  const brief = { ...BRIEF, extras: ["read", "transform", "correct"] as ("read" | "transform" | "correct")[], ownSentences: ["Věta jedna.", "Věta dvě."] };
+  assert.deepEqual(expectedKinds(brief), ["choose", "choose-drag", "drag", "say", "translate", "read", "say", "correct", "translate"]);
+  assert.equal(partFourWords("didn't mean to break"), 5);
+  assert.equal(partFourWords("asked me to"), 3);
+  const text = Array.from({ length: 160 }, (_, i) => `word${i}`).join(" ");
+  const set = structuredClone(SET);
+  set.tabs.push(
+    { kind: "read", title: "Read and choose", text, items: Array.from({ length: 5 }, (_, i) => ({ question: `Q${i}?`, options: ["a", "b", "c", "d"], answer: 0 })) },
+    { kind: "say", title: "Key word transformations", items: Array.from({ length: 4 }, (_, i) => ({ before: `I broke it ${i}. → I`, answer: "didn't mean to break", after: "it.", hint: "MEAN" })) },
+    { kind: "correct", title: "Correct the mistake", items: Array.from({ length: 4 }, (_, i) => ({ prompt: `He go home ${i}.`, answer: `He goes home ${i}.` })) },
+    { kind: "translate", title: "Your sentences", items: [{ prompt: "Věta jedna.", answer: "Sentence one." }, { prompt: "Věta dvě.", answer: "Sentence two." }] },
+  );
+  assert.deepEqual(studioSetProblems(set, { ...brief, materials: [] }), []);
+  const bad = structuredClone(set);
+  (bad.tabs[6].items[0] as { answer: string }).answer = "did not mean to break it now";
+  (bad.tabs[6].items[1] as { hint: string }).hint = "mean";
+  (bad.tabs[8].items[1] as { prompt: string }).prompt = "Jiná věta.";
+  const p = studioSetProblems(bad, { ...brief, materials: [] }).join(" | ");
+  assert.match(p, /tabs\[6\]\.items\[0\]\.answer: 2 to 5 words/);
+  assert.match(p, /tabs\[6\]\.items\[1\]\.hint: the key word, in CAPITALS/);
+  assert.match(p, /the teacher's sentence 2 must be the prompt/);
+  assert.match(studioSetProblems(SET, { ...brief, materials: [] }).join(" | "), /must be 9 tabs/);
+});

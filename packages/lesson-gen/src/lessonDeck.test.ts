@@ -136,3 +136,19 @@ test("the planning chat: brief and materials with the teacher's first message, t
   assert.match(chatSystemPrompt({ ...BRIEF, notesLanguage: "en" }), /Write in English[\s\S]*"Build the lesson"/);
   assert.throws(() => chatRequest(BRIEF, [{ role: "user", text: "a" }, { role: "assistant", text: "b" }]), /must end with the teacher's message/);
 });
+
+test("a plan a little over or under the lesson's minutes is fitted to it; one way off still goes back", async () => {
+  const { fitPlanMinutes } = await import("./lessonDeck.js");
+  const total = (p: typeof PLAN) => p.steps.reduce((a, s) => a + s.minutes, 0) + p.ownSentences.minutes;
+  const over = { ...PLAN, steps: PLAN.steps.map((s) => ({ ...s, minutes: s.minutes + 2 })) };
+  assert.ok(total(over) > 66 && total(over) <= 84, `test plan is a little over: ${total(over)}`);
+  const fitted = fitPlanMinutes(over, 60) as typeof PLAN;
+  assert.equal(total(fitted), 60);
+  assert.ok(fitted.steps.every((s) => s.minutes >= 1));
+  assert.notEqual(fitted, over, "a copy");
+  const way = { ...PLAN, steps: PLAN.steps.map((s) => ({ ...s, minutes: 30 })) };
+  assert.equal(fitPlanMinutes(way, 60), way, "way off: unchanged, for the check to send back");
+  assert.equal(fitPlanMinutes(PLAN, 60), PLAN, "already right: unchanged");
+  const odd = { steps: "x" };
+  assert.equal(fitPlanMinutes(odd, 60), odd, "not a plan: unchanged");
+});

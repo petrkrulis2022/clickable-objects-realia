@@ -172,3 +172,17 @@ canvas.bg-preview{display:block;width:100%;height:auto;aspect-ratio:16/9;border:
   #print-root{display:block!important}
   #print-root .sheet{width:auto;min-height:0;padding:0;box-shadow:none;margin:0}
 }
+
+/* Slides (review): the list the homework page's Slides button shows, in order. */
+.slides{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.slides li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.slides li.empty{color:var(--soft);font-size:14px;border-style:dashed}
+.slides .num{font-weight:800;color:var(--soft);min-width:22px;text-align:right}
+.slides .thumb{width:160px;height:90px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;flex-shrink:0}
+.slides input{flex:1}
+.slides .fixed{flex:1;font-weight:600;color:var(--soft)}
+@media(max-width:600px){.slides li{flex-wrap:wrap}.slides .thumb{width:120px;height:68px}.slides input{flex-basis:100%}}
+.choice input[type=checkbox]{width:20px;height:20px;min-height:0;margin:3px 0 0;flex-shrink:0;accent-color:var(--blue)}
+.check ul{margin:6px 0 0;padding-left:20px}.check li{margin:4px 0}
+.tabbox .reading{margin:8px 0;padding:6px 10px;border-left:4px solid var(--blue);background:var(--bg);border-radius:8px}.tabbox .reading p{margin:6px 0}
+.items .opts{margin:4px 0 2px;padding-left:22px}.items .opts li{margin:1px 0}.items .opts li.answer{font-weight:700}

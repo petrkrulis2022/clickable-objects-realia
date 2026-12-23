@@ -1,5 +1,5 @@
 import { EXAMPLE_SET, type ExerciseSet } from "@vennmeet/exercises";
-import { briefLines, languageCode, type LessonBrief } from "./brief.js";
+import { briefLines, languageCode, OWN_PER_TAB, type LessonBrief } from "./brief.js";
 
 // Every prompt the studio sends. Plain words; the rules that matter are also enforced by the checks in
 // exerciseSet.ts and lessonDeck.ts, never only asked for here.
@@ -47,9 +47,9 @@ const SET_FORMAT = `{
   "rule": a short explanation of the grammar for the student, in simple English; line breaks allowed; at most 1000 characters,
   "studentLanguage": the student's first language, by name,
   "studentLanguageCode": its code, e.g. "cs",
-  "tabs": [ five tabs, see below ]
+  "tabs": [ the tabs, see below ]
 }
-Each tab: { "kind": one of "choose", "choose-drag", "drag", "say", "translate", "title": text (at most 80 characters), "instructions": one or two sentences for the student (optional), ... }
+Each tab: { "kind": one of "choose", "choose-drag", "drag", "say", "translate", "correct", "read", "title": text (at most 80 characters), "instructions": one or two sentences for the student (optional), ... }
 - "choose" and "choose-drag" tabs also have "choices": 2 to 5 short labels (at most 30 characters each).
 - "choose-drag" and "drag" tabs may have "extraWords": more wrong words for the word bank.
 - "choose", "choose-drag", "drag" and "say" tabs have "items": sentences with one gap:
@@ -57,7 +57,31 @@ Each tab: { "kind": one of "choose", "choose-drag", "drag", "say", "translate", 
     "hint": optional, the base word shown in brackets, e.g. "watch", "accept": optional, other right answers,
     "choice": in "choose" and "choose-drag" only, the index (from 0) of the right choice,
     "distractor": a wrong answer for the word bank, "tag": optional, the name of the form (at most 40 characters) }
-- "translate" tabs have "items": { "prompt": a sentence in the student's language, "answer": the English sentence, "accept": optional, other right English versions, "tag": optional }`;
+- "translate" tabs have "items": { "prompt": a sentence in the student's language, "answer": the English sentence, "accept": optional, other right English versions, "tag": optional }
+- "correct" tabs have "items" like "translate", but "prompt" is an English sentence with one mistake and "answer" the corrected sentence.
+- "read" tabs have "text": the text to read, paragraphs separated by a blank line ("\\n\\n"), at most 4000 characters; and "items": { "question": text, "options": 2 to 4 options (at most 160 characters each), "answer": the index (from 0) of the right option, "tag": optional }`;
+
+/** The extra tabs the teacher asked for, as rules. Empty when there are none. */
+export function extraRules(brief: LessonBrief): string {
+  const parts: string[] = [];
+  let n = 6;
+  if (brief.extras?.includes("read")) parts.push(`Tab ${n++}, "read", title "Read and choose": a NEW text you write yourself (never from the materials) on the lesson's topic, 150 to 300 words in 4 to 6 short paragraphs separated by "\\n\\n", at the level, using the lesson's language where it fits naturally. Then 5 or 6 questions like Cambridge Reading Part 5, in the order of the text: detail, the meaning of a phrase, what a word such as "it" or "them" refers to, the writer's opinion. Each has 4 options; exactly one is right according to the text; the wrong ones may use words from the text but must be clearly wrong.`);
+  if (brief.extras?.includes("transform")) parts.push(`Tab ${n++}, "say", title "Key word transformations": 6 to 8 items like Cambridge Use of English Part 4. "before": the first sentence, then " → ", then the start of the second sentence; "hint": the key word: ONE word in CAPITALS, e.g. AS, NEARLY, RATHER, MEAN; "answer": 2 to 5 words that include the key word unchanged (a short form such as "didn't" counts as two words); "after": the rest of the second sentence. The second sentence must mean the same as the first. Use the lesson's grammar where it fits. Put other right answers in "accept".`);
+  if (brief.extras?.includes("correct")) parts.push(`Tab ${n++}, "correct", title "Correct the mistake": 6 to 10 items. "prompt": a natural English sentence with exactly ONE mistake that a ${brief.level} student typically makes with this lesson's language; "answer": the corrected sentence; "accept": other correct versions.`);
+  const own = brief.ownSentences ?? [];
+  if (own.length) {
+    const tabs = Math.ceil(own.length / OWN_PER_TAB);
+    parts.push(`Then ${tabs} "translate" tab${tabs > 1 ? "s" : ""} with the teacher's own sentences (listed with the task), ${OWN_PER_TAB} to a tab, in the teacher's order${tabs > 1 ? `, titled "Your sentences 1–10", "Your sentences 11–20" and so on` : `, titled "Your sentences"`}. Each "prompt" is the teacher's sentence EXACTLY as written; you write "answer" (natural English) and "accept" (other good English versions a student would likely write).`);
+  }
+  return parts.length ? `\nEXTRA TABS, after the five, in this order:\n${parts.map((p) => `- ${p}`).join("\n")}\n` : "";
+}
+
+/** The task for the exercise set, with the teacher's own sentences if there are any. */
+export function exerciseTask(brief: LessonBrief): string {
+  const own = brief.ownSentences ?? [];
+  if (!own.length) return EXERCISE_TASK;
+  return `${EXERCISE_TASK}\n\nTHE TEACHER'S OWN SENTENCES TO TRANSLATE (use each exactly as written, in this order):\n${own.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
+}
 
 /** The system prompt for the exercise set. */
 export function exerciseSystemPrompt(brief: LessonBrief): string {
@@ -71,7 +95,7 @@ A complete example on another topic, which passes the validator:
 ${JSON.stringify(EXAMPLE_SET)}
 
 RULES
-1. Exactly five tabs, in this order: "choose", "choose-drag", "drag", "say", "translate".
+1. First, five tabs in this order: "choose", "choose-drag", "drag", "say", "translate". Then only the extra tabs described below, if any.
 2. The first four tabs have 6 to 10 items each. The "translate" tab has 8 to 12 items.
 3. "choose" and "choose-drag": every item has "choice", the index of the right label. Use every label for at least one item.
 4. "choose-drag" and "drag": every item has a "distractor": a wrong answer of the same kind (the same verb in a wrong form, a wrong preposition), never the answer itself.
@@ -81,7 +105,7 @@ RULES
 8. Fit the level (${brief.level}). Short, natural sentences about everyday life.
 9. NEW, NOT COPIED: ${NEW_NOT_COPIED}
 10. Use "level": "${brief.level}" and "studentLanguage": "${brief.studentLanguage}"${code ? ` with "studentLanguageCode": "${code}"` : ""}.
-
+${extraRules(brief)}
 Answer with the JSON object only: no code fence, nothing before or after it.`;
 }
 

@@ -25,7 +25,17 @@ function tabBlock(tab: ExerciseTab, i: number): HTMLElement {
   if (tab.instructions) box.append(el("p", { cls: "note", textContent: tab.instructions }));
   if ("choices" in tab) box.append(el("p", { cls: "choices", textContent: tab.choices.join(" / ") }));
   const list = el("ol", { cls: "items" });
-  if (tab.kind === "translate") {
+  if (tab.kind === "read") {
+    box.append(el("details", { cls: "reading" }, el("summary", {}, T(C.readText)), ...tab.text.split(/\n\s*\n/).map((p) => el("p", { textContent: p }))));
+    for (const item of tab.items) {
+      list.append(
+        el("li", {},
+          el("span", { textContent: item.question }),
+          el("ol", { cls: "opts", type: "A" }, ...item.options.map((o, k) => el("li", { cls: k === item.answer ? "answer" : "", textContent: o }))),
+        ),
+      );
+    }
+  } else if (tab.kind === "translate" || tab.kind === "correct") {
     for (const item of tab.items) {
       list.append(
         el("li", {},

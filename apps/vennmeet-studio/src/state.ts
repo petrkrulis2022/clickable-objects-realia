@@ -1,8 +1,10 @@
 import type { ExerciseSet } from "@vennmeet/exercises";
-import type { ChatTurn, Level, Material, NotesLanguage } from "@vennmeet/lesson-gen";
+import type { ChatTurn, Extra, Level, Material, NotesLanguage } from "@vennmeet/lesson-gen";
 import type { Deck } from "@vennmeet/shared";
 import { activeChoice, parseAiSettings, type AiChoice, type AiSettings } from "./ai";
 import { Relay, type Me } from "./relay";
+import type { SlideDraft } from "./slides";
+import type { ReviewResult } from "@vennmeet/lesson-gen";
 import { store } from "./store";
 
 // The studio's state, in the page's memory. Only the key and the AI choice are kept in the browser (store.ts);
@@ -21,6 +23,18 @@ export interface Review {
   link?: string;
   /** Set once the lesson is sent to VennMeet (or when it came from there). */
   lessonId?: string;
+  /** Set when the explanation slides couldn't be made during the build. */
+  slidesError?: string;
+  /** What the second check changed (a set built just now). */
+  check?: Pick<ReviewResult, "applied" | "remaining" | "error">;
+  /** Slides for the homework page, in order (memory only until saved; src/slides.ts). */
+  slides?: SlideDraft[];
+  /** Start the slides with a picture of the lesson plan (drawn when they are saved). */
+  planSlide?: boolean;
+  /** The saved slides of a published set were read from the relay (once). */
+  slidesLoaded?: boolean;
+  /** The slides changed since they were last saved. */
+  slidesDirty?: boolean;
 }
 
 export interface BriefFields {
@@ -31,6 +45,10 @@ export interface BriefFields {
   notesLanguage: NotesLanguage;
   studentLanguage: string;
   teacherNotes: string;
+  /** Extra exercises after the five usual tabs. */
+  extras: Extra[];
+  /** The teacher's own sentences to translate, as typed (one per line). */
+  ownSentences: string;
 }
 
 export const state = {
@@ -41,7 +59,7 @@ export const state = {
   ai: parseAiSettings(store.get("vm-studio-ai")) as AiSettings | null,
   /** The teacher's materials: memory only. */
   materials: [] as Material[],
-  brief: { studentName: "", level: "B1", minutes: 60, topic: "", notesLanguage: "en", studentLanguage: "Czech", teacherNotes: "" } as BriefFields,
+  brief: { studentName: "", level: "B1", minutes: 60, topic: "", notesLanguage: "en", studentLanguage: "Czech", teacherNotes: "", extras: [], ownSentences: "" } as BriefFields,
   chat: [] as ChatTurn[],
   /** A set that was built and checked when the notes then failed: the notes can be tried again on their own. */
   pendingSet: null as ExerciseSet | null,

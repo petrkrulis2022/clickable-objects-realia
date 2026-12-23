@@ -268,6 +268,9 @@ vennmeet.dev (`SITE_ORIGINS`) or the extension. Endpoints: the header of `apps/r
   that saved the set). They are kept beside the set in R2 (`exslides/<id>...`), go when the set is deleted, and
   appear on the page as the **Slides** button (Rule · Slides · Start again). 1920×1080 WebP keeps a slide under
   100 KB. Only a teacher's own slides: never pages from a coursebook (the slides are public at the link).
+  In the studio, the review's **Slides** tab makes them in the browser: a lesson-plan picture (no student name),
+  PDF pages (PDF.js, vendored in `apps/vennmeet-studio/vendor/pdfjs/`, loaded only when a PDF is added) and
+  pictures. Publishing saves them with the set; a published set's slides can be changed and saved again.
 - **The player is built.** After changing `apps/exercise-player` or `packages/vennmeet-exercises`:
   ```bash
   npm run build:player          # tests the format package, then writes site/x/player.js

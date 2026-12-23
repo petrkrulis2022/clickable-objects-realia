@@ -1,7 +1,8 @@
-import { buildExerciseSet, buildLessonDeck, chatRequest, GenerationError, LEVELS, type LessonBrief, type Level, type ProgressEvent } from "@vennmeet/lesson-gen";
+import { buildExerciseSet, buildExplainDeck, buildLessonDeck, chatRequest, EXTRAS, GenerationError, LEVELS, ownSentenceList, reviewExerciseSet, type Extra, type LessonBrief, type Level, type ProgressEvent, type ReviewResult } from "@vennmeet/lesson-gen";
 import { cantReadPdfs } from "../ai";
 import { aiFailure, aiLabel, currentClient, failureBox } from "../aiSupport";
 import { C, type Bi } from "../copy";
+import { explainDrafts, type SlideDraft } from "../slides";
 import { bi, button, el, field, input, option, say, status, textarea } from "../dom";
 import { base64Bytes, parseLink, readMaterial, sizeText } from "../files";
 import { T, tr } from "../i18n";
@@ -23,6 +24,8 @@ export function currentBrief(): LessonBrief {
     notesLanguage: b.notesLanguage,
     studentLanguage: b.studentLanguage.trim() || "Czech",
     teacherNotes: b.teacherNotes.trim() || undefined,
+    ...(b.extras.length ? { extras: EXTRAS.filter((x) => b.extras.includes(x)) } : {}),
+    ...(ownSentenceList(b.ownSentences).length ? { ownSentences: ownSentenceList(b.ownSentences) } : {}),
     materials: state.materials,
     chat: state.chat,
   };
@@ -139,6 +142,15 @@ function briefCard(): HTMLElement {
   studentLang.addEventListener("input", () => (b.studentLanguage = studentLang.value));
   const notes = textarea({ id: "brief-notes", rows: 3, value: b.teacherNotes }, C.teacherNotesPlaceholder);
   notes.addEventListener("input", () => (b.teacherNotes = notes.value));
+  const extraBox = (x: Extra, text: Bi) => {
+    const box = el("input", { type: "checkbox", id: `extra-${x}`, checked: b.extras.includes(x) });
+    box.addEventListener("change", () => {
+      b.extras = box.checked ? [...new Set([...b.extras, x])] : b.extras.filter((y) => y !== x);
+    });
+    return el("label", { cls: "choice" }, box, el("span", {}, T(text)));
+  };
+  const own = textarea({ id: "brief-own", rows: 4, value: b.ownSentences });
+  own.addEventListener("input", () => (b.ownSentences = own.value));
   return el("section", { cls: "card" },
     bi("h2", C.step2),
     el("div", { cls: "grid2" },
@@ -150,6 +162,8 @@ function briefCard(): HTMLElement {
       field(C.studentLanguage, el("span", { cls: "with-list" }, studentLang, langs)),
     ),
     field(C.teacherNotes, notes),
+    el("div", { cls: "field" }, el("span", { cls: "lbl" }, T(C.extrasLabel)), extraBox("read", C.extraRead), extraBox("transform", C.extraTransform), extraBox("correct", C.extraCorrect)),
+    field(C.ownSentencesLabel, own, C.ownSentencesHelp),
   );
 }
 
@@ -225,6 +239,10 @@ function chatCard(): HTMLElement {
 
 // ---------- 4. build ----------
 
+/** The second check's report and the slides for the set waiting for its notes (kept with state.pendingSet). */
+let pendingCheck: Pick<ReviewResult, "applied" | "remaining" | "error"> | undefined;
+let pendingSlides: { slides?: SlideDraft[]; error?: string } = {};
+
 function buildCard(): HTMLElement {
   const progress = el("div", { cls: "progress", id: "build-progress" });
   progress.setAttribute("role", "status");
@@ -257,9 +275,24 @@ function buildCard(): HTMLElement {
     progress.replaceChildren();
     try {
       let set = notesOnly ? state.pendingSet : null;
+      let check: Pick<ReviewResult, "applied" | "remaining" | "error"> | undefined = notesOnly ? pendingCheck : undefined;
       if (!set) {
-        set = await buildExerciseSet(llm, brief, { onProgress: watcher(C.progressExercises) });
+        const written = await buildExerciseSet(llm, brief, { onProgress: watcher(C.progressExercises) });
+        // The second check: a fresh read of every sentence; it never stops the lesson (see lesson-gen review.ts).
+        const reviewed = await reviewExerciseSet(llm, brief, written, { onProgress: watcher(C.progressSecondCheck) });
+        set = reviewed.set;
+        check = { applied: reviewed.applied, remaining: reviewed.remaining, error: reviewed.error };
+        // The explanation slides: drawn here, in the browser; a failure leaves the lesson without them, never stops it.
+        pendingSlides = {};
+        try {
+          const deck = await buildExplainDeck(llm, { level: brief.level, topic: brief.topic, studentLanguage: brief.studentLanguage }, set, { onProgress: watcher(C.progressSlides) });
+          pendingSlides = { slides: await explainDrafts(deck) };
+        } catch (err) {
+          if (err instanceof Error && err.name === "AbortError") throw err;
+          pendingSlides = { error: err instanceof GenerationError ? err.message : err instanceof Error ? err.message : String(err) };
+        }
         state.pendingSet = set;
+        pendingCheck = check;
       }
       const deck = await buildLessonDeck(llm, brief, set, { onProgress: watcher(C.progressNotes) });
       line(C.progressDone);
@@ -271,6 +304,10 @@ function buildCard(): HTMLElement {
         notesLanguage: brief.notesLanguage,
         set,
         deck,
+        check,
+        slides: pendingSlides.slides ?? [],
+        planSlide: true,
+        ...(pendingSlides.error ? { slidesError: pendingSlides.error } : {}),
       };
       void go("review");
     } catch (err) {

@@ -193,6 +193,8 @@ function cue(item: GapItem): string {
 /** One tab's answer key, one line per item, the answer after →. */
 export function tabKey(tab: ExerciseTab): string[] {
   if (tab.kind === "translate") return tab.items.map((item: TranslateItem, i) => `${i + 1}. → ${item.answer}`);
+  if (tab.kind === "correct") return tab.items.map((item: TranslateItem, i) => `${i + 1}. ${item.prompt} → ${item.answer}`);
+  if (tab.kind === "read") return tab.items.map((item, i) => `${i + 1}. ${item.question} → ${"ABCD"[item.answer]}: ${item.options[item.answer]}`);
   return tab.items.map((item, i) => {
     const label = (tab.kind === "choose" || tab.kind === "choose-drag") && item.choice !== undefined ? `${tab.choices[item.choice]}: ` : "";
     return `${i + 1}. ${cue(item)} → ${label}${item.answer}`;
@@ -253,13 +255,35 @@ export function withHomeworkLink(deck: Deck, link: string, notesLanguage: NotesL
   return copy;
 }
 
+/**
+ * A plan whose minutes are a little off (more tabs tempt the AI to fill more time) is fitted to the lesson: every
+ * step's minutes are scaled in proportion and rounded (at least 1), and the rounding is settled on the longest step.
+ * Way off (under 70% or over 140% of the lesson) is left for the check to send back. Raw JSON in, a copy out.
+ */
+export function fitPlanMinutes(value: unknown, minutes: number): unknown {
+  const v = value as { steps?: { minutes?: unknown }[]; ownSentences?: { minutes?: unknown } } | null;
+  if (!v || !Array.isArray(v.steps) || !v.ownSentences) return value;
+  const parts = [...v.steps.map((st) => st?.minutes), v.ownSentences.minutes];
+  if (!parts.every((m) => typeof m === "number" && Number.isInteger(m) && m > 0)) return value;
+  const total = (parts as number[]).reduce((a, b) => a + b, 0);
+  if (Math.abs(total - minutes) <= minutesTolerance(minutes) || total < minutes * 0.7 || total > minutes * 1.4) return value;
+  const scaled = (parts as number[]).map((m) => Math.max(1, Math.round((m * minutes) / total)));
+  const diff = minutes - scaled.reduce((a, b) => a + b, 0);
+  const longest = scaled.indexOf(Math.max(...scaled));
+  scaled[longest] = Math.max(1, scaled[longest] + diff);
+  const copy = structuredClone(v) as { steps: { minutes: number }[]; ownSentences: { minutes: number } };
+  copy.steps.forEach((st, i) => (st.minutes = scaled[i]));
+  copy.ownSentences.minutes = scaled[scaled.length - 1];
+  return copy;
+}
+
 /** Writes the teacher's deck for a brief and its (checked) exercise set. Throws GenerationError when it can't. */
 export async function buildLessonDeck(llm: LlmClient, brief: LessonBrief, set: ExerciseSet, opts: GenerateOptions & { newId?: () => string } = {}): Promise<Deck> {
   return generateChecked(
     llm,
     { system: planSystemPrompt(brief, set), messages: [buildMessage(brief, PLAN_TASK)], maxTokens: 12_000, effort: "medium" },
     (value): Checked<Deck> => {
-      const plan = validateLessonPlan(value, set, brief);
+      const plan = validateLessonPlan(fitPlanMinutes(value, brief.minutes), set, brief);
       if (!plan.ok) return plan;
       try {
         return { ok: true, value: planToDeck(plan.value, set, brief, opts.newId) };

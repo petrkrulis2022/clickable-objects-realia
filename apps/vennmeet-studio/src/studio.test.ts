@@ -8,6 +8,7 @@ import { initialLang } from "./i18n";
 import { classifyImport } from "./importFile";
 import { pieces } from "./narrative";
 import { LIVE_RELAY, Relay, RelayError, relayBase } from "./relay";
+import { cleanTitle, fitSize, slideFileKind, SLIDE_H, SLIDE_W } from "./slides";
 import { makeStore, STORE_KEYS } from "./store";
 
 const sse = (events: object[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("");
@@ -169,4 +170,37 @@ test("the background: words wrapped to a width, the date in words", () => {
   assert.deepEqual(wrap((s) => s.length, "Past simple or past continuous", 12), ["Past simple", "or past", "continuous"]);
   assert.equal(longDate("2026-12-14"), "Monday 14 December 2026");
   assert.equal(longDate(""), "");
+});
+
+test("slides: pages fill 1920 × 1080 keeping their shape; pictures are never made larger; titles are one short line", () => {
+  assert.deepEqual(fitSize(720, 405, true), { width: SLIDE_W, height: SLIDE_H }, "a 16:9 PDF page (points) fills the slide");
+  assert.deepEqual(fitSize(612, 792, true), { width: 835, height: SLIDE_H }, "a portrait page fits the height");
+  assert.deepEqual(fitSize(800, 600, false), { width: 800, height: 600 }, "a small picture stays its size");
+  assert.deepEqual(fitSize(4000, 3000, false), { width: 1440, height: SLIDE_H });
+  assert.deepEqual(fitSize(0, 0, true), { width: SLIDE_W, height: SLIDE_H });
+  assert.equal(cleanTitle("  The rule\n of  thumb  "), "The rule of thumb");
+  assert.equal(cleanTitle("x".repeat(100)).length, 80);
+  assert.equal(slideFileKind({ name: "Lesson.PDF", type: "" }), "pdf");
+  assert.equal(slideFileKind({ name: "a.png", type: "image/png" }), "image");
+  assert.equal(slideFileKind({ name: "photo.jpeg", type: "" }), "image");
+  assert.equal(slideFileKind({ name: "a.svg", type: "image/svg+xml" }), null, "no SVG: the relay takes PNG, JPEG and WebP only");
+  assert.equal(slideFileKind({ name: "slides.pptx", type: "" }), null);
+});
+
+test("slides: saved with the key to the set's own address; empty titles left out; read back without the key", async () => {
+  const { f, calls } = fakeFetch((url) =>
+    url.endsWith("/slides") && !url.includes("/studio/")
+      ? Response.json({ slides: [{ title: "Plan", src: "/ex/abcdefghjkmn/slides/0123456789abcdef0123456789abcdef" }] })
+      : Response.json({ id: "abcdefghjkmn", slides: [] }),
+  );
+  const relay = new Relay("https://relay.vennmeet.dev", "vmk_key", f);
+  await relay.putSlides("abcdefghjkmn", [{ title: "Plan", image: "data:image/webp;base64,AAAA" }, { title: "", image: "data:image/webp;base64,BBBB" }]);
+  assert.equal(calls[0].url, "https://relay.vennmeet.dev/studio/exercises/abcdefghjkmn/slides");
+  assert.equal(calls[0].init!.method, "PUT");
+  assert.equal(new Headers(calls[0].init!.headers).get("authorization"), "Bearer vmk_key");
+  assert.deepEqual(JSON.parse(String(calls[0].init!.body)), { slides: [{ title: "Plan", image: "data:image/webp;base64,AAAA" }, { image: "data:image/webp;base64,BBBB" }] });
+  const saved = await relay.getSlides("abcdefghjkmn");
+  assert.equal(saved[0].title, "Plan");
+  assert.equal(new Headers(calls[1].init!.headers).get("authorization"), null, "the public list needs no key");
+  await assert.rejects(relay.slideBlob("https://evil.example/x.png"), RelayError, "only a slide address on the relay is fetched");
 });

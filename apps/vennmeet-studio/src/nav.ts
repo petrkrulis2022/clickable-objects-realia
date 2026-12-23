@@ -105,6 +105,7 @@ export function renderHeader(): void {
     const allowance = allowanceText();
     right.append(el("div", { cls: "plan" }, plan ? el("b", {}, T(plan)) : null, allowance ? el("span", {}, T(allowance)) : null));
   }
+  right.append(el("a", { cls: "btn quiet small", href: "/guide/studio/", target: "_blank", rel: "noopener", id: "guide-link" }, T(C.guide)));
   right.append(langSwitch());
   if (state.key) {
     const out = el("button", { type: "button", cls: "quiet small" }, T(C.signOut));

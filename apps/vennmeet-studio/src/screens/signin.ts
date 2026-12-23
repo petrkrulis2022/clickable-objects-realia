@@ -44,6 +44,7 @@ export function signInScreen(): HTMLElement {
     el("p", { cls: "lead" }, T(C.signInLead)),
     field(C.keyLabel, key, C.keyHelp),
     el("p", { cls: "note" }, T(C.keyStays)),
+    el("p", { cls: "note" }, el("a", { href: "/guide/studio/", target: "_blank", rel: "noopener" }, T(C.guideLine))),
     el("div", { cls: "row" }, go1),
     said,
   );

@@ -18,6 +18,14 @@ export type Material =
   /** A web address. The AI can't open it: only the address (and the teacher's note) is sent. */
   | { kind: "link"; url: string; note?: string };
 
+/** Extra exercises after the five usual tabs, in this order: a reading with A–D questions, key word
+ *  transformations, correct the mistake. (The teacher's own sentences come last, as translate tabs.) */
+export const EXTRAS = ["read", "transform", "correct"] as const;
+export type Extra = (typeof EXTRAS)[number];
+/** The teacher's own sentences to translate: at most this many, ten to a tab. */
+export const MAX_OWN_SENTENCES = 40;
+export const OWN_PER_TAB = 10;
+
 export interface ChatTurn {
   role: "user" | "assistant";
   text: string;
@@ -34,6 +42,10 @@ export interface LessonBrief {
   /** The student's first language, by name in English, e.g. "Czech". */
   studentLanguage: string;
   teacherNotes?: string;
+  /** Extra exercises the teacher asked for, after the five usual tabs. */
+  extras?: Extra[];
+  /** The teacher's own sentences (in the student's language) to translate, in the teacher's order. */
+  ownSentences?: string[];
   materials: Material[];
   /** The planning chat so far: what the teacher and the assistant agreed. The build follows it. */
   chat?: ChatTurn[];
@@ -77,6 +89,17 @@ export function languageCode(name: string): string | undefined {
   return LANGUAGE_CODES[name.trim().toLowerCase()];
 }
 
+const EXTRA_NAMES: Record<Extra, string> = { read: "a reading with A–D questions", transform: "key word transformations", correct: "correct the mistake" };
+
+/** The teacher's sentences, cleaned: one line each, no empty lines, at most MAX_OWN_SENTENCES. */
+export function ownSentenceList(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*\d+[.)]\s*/, "").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .slice(0, MAX_OWN_SENTENCES);
+}
+
 /** One line per field, for a prompt. Empty fields are left out. */
 export function briefLines(brief: LessonBrief): string {
   const lines = [
@@ -87,6 +110,8 @@ export function briefLines(brief: LessonBrief): string {
     `Student's first language: ${brief.studentLanguage}`,
     `Language of the teacher's notes: ${brief.notesLanguage === "cs" ? "Czech" : "English"}`,
     brief.teacherNotes?.trim() ? `Teacher's notes: ${brief.teacherNotes.trim()}` : "",
+    brief.extras?.length ? `Extra exercises asked for: ${brief.extras.map((x) => EXTRA_NAMES[x]).join(", ")}` : "",
+    brief.ownSentences?.length ? `The teacher's own sentences to translate: ${brief.ownSentences.length} (listed with the task)` : "",
   ];
   return lines.filter(Boolean).join("\n");
 }
