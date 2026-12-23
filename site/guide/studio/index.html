@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VennMeet · Studio pro učitele: návod / Teacher studio guide</title>
+<meta name="description" content="Jak ve studiu VennMeet připravit lekci: materiály, AI, domácí úkol s odkazem, slidy, poznámky a pozadí do Meetu. / How to prepare a lesson in the VennMeet teacher studio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var l = null, h = location.hash.slice(1);
+    if (h === "cs" || h === "en") l = h;
+    if (!l) { try { l = localStorage.getItem("vm-lang"); } catch (e) {} }
+    if (l !== "cs" && l !== "en") { var n = (navigator.language || "").toLowerCase(); l = (n.indexOf("cs") === 0 || n.indexOf("sk") === 0) ? "cs" : "en"; }
+    document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  })();
+</script>
+<link rel="stylesheet" href="../../guide.css">
+<style>
+  .toc{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px;padding:0;list-style:none}
+  .toc a{display:inline-block;padding:9px 16px;border:1px solid var(--line,#d9dce4);border-radius:999px;text-decoration:none;font-weight:700;color:inherit;background:#fff}
+  .toc a:hover{border-color:#2f62e8;color:#1f4cc2}
+  .part{scroll-margin-top:20px;margin-top:46px}
+  .part > h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:6px}
+  ol.how{padding-left:1.3em;margin:12px 0}
+  ol.how > li{margin:10px 0;line-height:1.55}
+  .ui{font-weight:700}
+  .pic{margin:18px 0 6px}
+  .pic img{display:block;width:100%;height:auto;border:1px solid #d9dce4;border-radius:14px;box-shadow:0 12px 30px rgba(10,16,32,.12);background:#fff}
+  .pic figcaption{margin-top:8px;font-size:14px;color:#5b6375}
+  .pdf{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}
+  .pdf a{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:2px solid #2f62e8;color:#1f4cc2;font-weight:700;text-decoration:none;background:#fff}
+  .note{font-size:15px;color:#5b6375}
+  dl.tabs dt{font-weight:800;margin-top:12px}
+  dl.tabs dd{margin:4px 0 0 0;color:#2a3144}
+  @media print{
+    @page{size:A4;margin:14mm 14mm}
+    body{background:#fff}
+    .lang,.toc,.pdf,.banner{display:none!important}
+    .part{break-before:auto;margin-top:22px}
+    h1,h2,h3,.lead{break-after:avoid}
+    #ai,#odeslat{break-inside:avoid}
+    ul,ol,dl{break-before:avoid}
+    .pic,.box,.step{break-inside:avoid}
+    .pic img{box-shadow:none;max-height:120mm;width:auto;max-width:100%}
+    details{border:0}
+    a{color:inherit;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="g">
+  <a class="brand" href="../../" aria-label="VennMeet"><svg viewBox="0 0 100 100" role="presentation" focusable="false"><defs><clipPath id="vc"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></clipPath></defs><g clip-path="url(#vc)"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)" fill="#2f62e8"/></g><g fill="none" stroke="currentColor" stroke-width="7"><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(45 50 50)"/><rect x="31" y="4" width="38" height="92" rx="19" transform="rotate(-45 50 50)"/></g><circle cx="50" cy="50" r="13" fill="#2f62e8" stroke="currentColor" stroke-width="5"/></svg><span>VennMeet</span></a>
+  <div class="lang" role="group" aria-label="Jazyk / Language"><button type="button" data-l="cs">CS</button><button type="button" data-l="en">EN</button></div>
+</header>
+
+<main>
+<h1><span class="cs">Studio pro učitele: návod</span><span class="en">The teacher studio: a guide</span></h1>
+<p class="lead"><span class="cs">Ve studiu na <a href="../../studio/">vennmeet.dev/studio</a> připravíte lekci za pár minut. Nahrajete materiály, řeknete AI, co chcete, a dostanete hotovou lekci: domácí úkol jako odkaz se slidy s výkladem, vaše poznámky do VennMeet, list A4 a pozadí do Meetu.</span><span class="en">In the studio at <a href="../../studio/">vennmeet.dev/studio</a> you prepare a lesson in a few minutes. Upload your materials, tell the AI what you want, and get a finished lesson: homework as a link with explanation slides, your notes for VennMeet, an A4 sheet and a Meet background.</span></p>
+<div class="pdf">
+  <a href="vennmeet-studio-guide-cs.pdf" download>⬇ <span class="cs">Stáhnout PDF (česky)</span><span class="en">Download PDF (Czech)</span></a>
+  <a href="vennmeet-studio-guide-en.pdf" download>⬇ <span class="cs">Stáhnout PDF (anglicky)</span><span class="en">Download PDF (English)</span></a>
+</div>
+<ul class="toc">
+  <li><a href="#prihlaseni"><span class="cs">1 · Přihlášení</span><span class="en">1 · Sign in</span></a></li>
+  <li><a href="#ai"><span class="cs">2 · AI</span><span class="en">2 · The AI</span></a></li>
+  <li><a href="#lekce"><span class="cs">3 · Nová lekce</span><span class="en">3 · A new lesson</span></a></li>
+  <li><a href="#kontrola"><span class="cs">4 · Kontrola</span><span class="en">4 · Review</span></a></li>
+  <li><a href="#slidy"><span class="cs">5 · Slidy</span><span class="en">5 · Slides</span></a></li>
+  <li><a href="#odeslat"><span class="cs">6 · Zveřejnit a poslat</span><span class="en">6 · Publish and send</span></a></li>
+  <li><a href="#hodina"><span class="cs">7 · V hodině</span><span class="en">7 · In the lesson</span></a></li>
+  <li><a href="#pomoc"><span class="cs">Když něco nejde</span><span class="en">If something doesn't work</span></a></li>
+</ul>
+
+<!-- ============================== 1 ============================== -->
+<section class="part" id="prihlaseni">
+<h2><span class="cs">1 · Přihlášení</span><span class="en">1 · Sign in</span></h2>
+<p><span class="cs">Studio funguje v každém moderním prohlížeči na počítači (Chrome, Edge, Firefox, Safari). Otevřete <a href="../../studio/">vennmeet.dev/studio</a> a vložte svůj <b>klíč VennMeet</b>. Je to stejný klíč jako v rozšíření: ikona VennMeet → <span class="ui">Your key</span>. Dostanete ho, když si začnete plán. Klíč se uloží jen v tomto prohlížeči; tlačítkem <span class="ui">Odhlásit se</span> ho smažete.</span><span class="en">The studio works in any modern browser on a computer (Chrome, Edge, Firefox, Safari). Open <a href="../../studio/">vennmeet.dev/studio</a> and paste your <b>VennMeet key</b>. It's the same key as in the extension: VennMeet icon → <span class="ui">Your key</span>. You get it when you start your plan. The key is saved in this browser only; <span class="ui">Sign out</span> removes it.</span></p>
+<figure class="pic"><img class="cs" src="../../img/guide/studio/signin-cs.webp" alt="Přihlášení do studia klíčem VennMeet" width="840" height="579" loading="lazy"><img class="en" src="../../img/guide/studio/signin-en.webp" alt="Signing in to the studio with a VennMeet key" width="840" height="579" loading="lazy"></figure>
+</section>
+
+<!-- ============================== 2 ============================== -->
+<section class="part" id="ai">
+<h2><span class="cs">2 · Jakou AI použít</span><span class="en">2 · Which AI</span></h2>
+<div class="three" style="grid-template-columns:1fr 1fr">
+  <div class="box"><h3><span class="cs">VennMeet AI (v ceně)</span><span class="en">VennMeet AI (included)</span></h3>
+    <p><span class="cs">Nic nenastavujete. V ceně je AI za 1 $ měsíčně, to stačí asi na 25–30 lekcí. Kolik zbývá, vidíte vpravo nahoře. Prvního v měsíci se obnoví.</span><span class="en">Nothing to set up. Your plan includes $1 of AI a month, about 25–30 lessons. You see what's left at the top right. It starts again on the 1st of each month.</span></p></div>
+  <div class="box"><h3><span class="cs">Vlastní AI</span><span class="en">Your own AI</span></h3>
+    <p><span class="cs">V záložce <span class="ui">AI</span> připojíte svůj klíč od Claude, ChatGPT, Gemini, OpenRouter, Meta nebo xAI. Klíč zůstává ve vašem prohlížeči a jde jen k danému poskytovateli; my ho nikdy nevidíme. Platíte poskytovateli podle jeho ceníku.</span><span class="en">In the <span class="ui">AI</span> tab, connect your own key for Claude, ChatGPT, Gemini, OpenRouter, Meta or xAI. The key stays in your browser and goes only to that provider; we never see it. You pay the provider at their prices.</span></p></div>
+</div>
+</section>
+
+<!-- ============================== 3 ============================== -->
+<section class="part" id="lekce">
+<h2><span class="cs">3 · Nová lekce</span><span class="en">3 · A new lesson</span></h2>
+<div class="steps">
+<section class="step">
+  <h3 style="margin-top:0"><span class="cs">Materiály (nepovinné)</span><span class="en">Materials (optional)</span></h3>
+  <p><span class="cs">Nahrajte PDF (až 5, dohromady 15 MB), například stránky z učebnice nebo pracovního sešitu, nebo vložte text. Fotky stránek uložte jako PDF. Odkazy AI otevřít neumí: text z nich zkopírujte a vložte. <b>Materiály se nikam neukládají</b> a AI z nich nikdy nekopíruje: píše nová cvičení na stejnou gramatiku a slovní zásobu.</span><span class="en">Upload PDFs (up to 5, 15 MB together), for example coursebook or workbook pages, or paste text. Save photos of pages as a PDF. The AI can't open links: copy the text and paste it. <b>Materials are never stored</b>, and the AI never copies them: it writes new exercises that practise the same grammar and words.</span></p>
+</section>
+<section class="step">
+  <h3 style="margin-top:0"><span class="cs">O lekci</span><span class="en">The lesson</span></h3>
+  <p><span class="cs">Jméno studenta (nepovinné), téma nebo cíl, úroveň, délka hodiny, jazyk vašich poznámek a mateřský jazyk studenta. Do <span class="ui">Poznámek pro AI</span> napište, co student umí a co ho baví.</span><span class="en">The student's name (optional), the topic or goal, the level, the length, the language of your notes and the student's first language. In <span class="ui">Notes for the AI</span>, say what the student can do and what they enjoy.</span></p>
+  <p><span class="cs"><b>Další typy cvičení</b> (zaškrtněte, co chcete):</span><span class="en"><b>More kinds of exercise</b> (tick what you want):</span></p>
+  <ul>
+    <li><span class="cs"><b>Čtení s otázkami A–D</b>: AI napíše nový text na téma lekce (150–300 slov) a 5–6 otázek jako v Reading Part 5.</span><span class="en"><b>A reading with A–D questions</b>: the AI writes a new text on the lesson's topic (150–300 words) and 5–6 questions as in Reading Part 5.</span></li>
+    <li><span class="cs"><b>Transformace s klíčovým slovem</b> jako v Use of English Part 4: 2–5 slov včetně daného slova.</span><span class="en"><b>Key word transformations</b> as in Use of English Part 4: 2–5 words, including the word given.</span></li>
+    <li><span class="cs"><b>Oprav chybu</b>: věty s jednou typickou chybou.</span><span class="en"><b>Correct the mistake</b>: sentences with one typical mistake.</span></li>
+  </ul>
+  <p><span class="cs"><b>Vaše vlastní věty k překladu</b>: vložte až 40 vět v mateřském jazyce studenta, každou na nový řádek. Objeví se přesně tak, jak jste je napsali, po deseti v záložce; AI dopíše anglický překlad a další správné varianty.</span><span class="en"><b>Your own sentences to translate</b>: paste up to 40 sentences in the student's language, one per line. They appear exactly as you wrote them, ten to a tab; the AI writes the English and other right versions.</span></p>
+  <figure class="pic"><img class="cs" src="../../img/guide/studio/brief-cs.webp" alt="Formulář O lekci s dalšími typy cvičení" width="1488" height="1214" loading="lazy"><img class="en" src="../../img/guide/studio/brief-en.webp" alt="The lesson form with more kinds of exercise" width="1488" height="1214" loading="lazy"></figure>
+</section>
+<section class="step">
+  <h3 style="margin-top:0"><span class="cs">Promluvte si s AI (nepovinné)</span><span class="en">Talk it through with the AI (optional)</span></h3>
+  <p><span class="cs">V chatu můžete s AI probrat plán: na co se zaměřit, co vynechat, kolik času čemu dát. Lekce se pak řídí tím, na čem jste se domluvili.</span><span class="en">In the chat you can agree the plan with the AI: what to focus on, what to leave out, how long each part takes. The lesson then follows what you agreed.</span></p>
+</section>
+<section class="step">
+  <h3 style="margin-top:0"><span class="cs">Sestavit lekci</span><span class="en">Build the lesson</span></h3>
+  <p><span class="cs">Klikněte na <span class="ui">Sestavit lekci</span>. Trvá to asi 1,5–2 minuty a uvidíte, co se zrovna děje:</span><span class="en">Click <span class="ui">Build the lesson</span>. It takes about 1.5–2 minutes, and you see what's happening:</span></p>
+  <ol class="how">
+    <li><span class="cs"><b>Cvičení</b>: pět záložek od nejlehčí (zaškrtni) po nejtěžší (přelož), plus vaše extra cvičení.</span><span class="en"><b>The exercises</b>: five tabs from the easiest (tick) to the hardest (translate), plus your extras.</span></li>
+    <li><span class="cs"><b>Druhá kontrola</b>: druhá AI přečte každou větu znovu a opraví, co je špatně nebo dvojznačné. Každá oprava se použije, jen když cvičení dál projde všemi kontrolami.</span><span class="en"><b>The second check</b>: a second AI reads every sentence again and fixes what is wrong or has two right answers. A fix is used only if the exercises still pass every check with it.</span></li>
+    <li><span class="cs"><b>Slidy s výkladem</b>: 3–6 slidů s pravidlem, srovnáním a typickými chybami.</span><span class="en"><b>Explanation slides</b>: 3–6 slides with the rule, comparisons and typical mistakes.</span></li>
+    <li><span class="cs"><b>Vaše poznámky</b>: plán hodiny s časy, co říct, klíč a vlastní věty studenta.</span><span class="en"><b>Your notes</b>: the plan with timings, what to say, the keys, and the student's own sentences.</span></li>
+  </ol>
+  <p class="note"><span class="cs">Když se poznámky nepovedou, cvičení zůstanou: tlačítko <span class="ui">Zkusit znovu jen poznámky</span> zkusí jen je.</span><span class="en">If the notes fail, the exercises are kept: <span class="ui">Try the notes again</span> tries only them.</span></p>
+</section>
+</div>
+</section>
+
+<!-- ============================== 4 ============================== -->
+<section class="part" id="kontrola">
+<h2><span class="cs">4 · Kontrola</span><span class="en">4 · Review</span></h2>
+<p><span class="cs">Nic se nepoužije, dokud nekliknete na tlačítko. Nahoře uvidíte, co opravila <b>druhá kontrola</b> a proč. Pak si projděte záložky:</span><span class="en">Nothing is used until you press a button. At the top you see what the <b>second check</b> fixed, and why. Then go through the tabs:</span></p>
+<figure class="pic"><img class="cs" src="../../img/guide/studio/review-cs.webp" alt="Kontrola: co opravila druhá kontrola" width="1518" height="965" loading="lazy"><img class="en" src="../../img/guide/studio/review-en.webp" alt="Review: what the second check fixed" width="1518" height="965" loading="lazy"></figure>
+<dl class="tabs">
+  <dt><span class="cs">Domácí úkol</span><span class="en">Homework</span></dt>
+  <dd><span class="cs">Všechna cvičení s odpověďmi. <span class="ui">Vyzkoušet jako student</span> otevře skutečnou stránku, jakou uvidí student.</span><span class="en">Every exercise with its answers. <span class="ui">Try it as the student</span> opens the real page your student will see.</span></dd>
+  <dt><span class="cs">Vaše poznámky</span><span class="en">Your notes</span></dt>
+  <dd><span class="cs">Plán hodiny a klíč, jak je uvidíte ve VennMeet pod kamerou.</span><span class="en">The plan and the keys, as you'll see them in VennMeet under your webcam.</span></dd>
+  <dt><span class="cs">List A4</span><span class="en">A4 sheet</span></dt>
+  <dd><span class="cs">Plán, poznámky a klíč na papír. Tlačítko <span class="ui">Tisknout</span> (nebo uložit jako PDF).</span><span class="en">The plan, notes and keys on paper. <span class="ui">Print</span> (or save as a PDF).</span></dd>
+  <dt><span class="cs">Pozadí do Meetu</span><span class="en">Meet background</span></dt>
+  <dd><span class="cs">Obrázek 1920 × 1080 s plánem hodiny. Stáhněte PNG a v Meetu ho nahrajte ve vizuálních efektech.</span><span class="en">A 1920 × 1080 picture with the lesson plan. Download the PNG and upload it in Meet's visual effects.</span></dd>
+  <dt><span class="cs">Slidy</span><span class="en">Slides</span></dt>
+  <dd><span class="cs">Výklad, který se otevře nad cvičením (část 5).</span><span class="en">The explanation that opens over the exercise (part 5).</span></dd>
+</dl>
+<figure class="pic"><img class="cs" src="../../img/guide/studio/homework-cs.webp" alt="Záložka Domácí úkol se všemi cvičeními" width="1425" height="1610" loading="lazy"><img class="en" src="../../img/guide/studio/homework-en.webp" alt="The Homework tab with every exercise" width="1425" height="1610" loading="lazy"></figure>
+</section>
+
+<!-- ============================== 5 ============================== -->
+<section class="part" id="slidy">
+<h2><span class="cs">5 · Slidy s výkladem</span><span class="en">5 · Explanation slides</span></h2>
+<p><span class="cs">Na stránce domácího úkolu otevře tlačítko <span class="ui">Slides</span> výklad přímo nad cvičením, v hodině i doma. V záložce <span class="ui">Slidy</span>:</span><span class="en">On the homework page, the <span class="ui">Slides</span> button opens the explanation right over the exercise, in the lesson and at home. In the <span class="ui">Slides</span> tab:</span></p>
+<ul>
+  <li><span class="cs"><b>Obrázek s plánem hodiny</b> jako první slide (bez jména studenta, protože slidy jsou na veřejném odkazu).</span><span class="en"><b>A lesson-plan picture</b> as the first slide (without the student's name, because the slides are at a public link).</span></li>
+  <li><span class="cs"><b>Slidy od AI</b> se udělají samy při sestavení lekce. Tlačítko <span class="ui">Udělat slidy s výkladem (AI)</span> je udělá znovu, i pro starší lekce.</span><span class="en"><b>AI slides</b> are made when the lesson is built. <span class="ui">Make explanation slides with AI</span> makes them again, also for older lessons.</span></li>
+  <li><span class="cs"><b>Vaše vlastní slidy</b>: PDF (z PowerPointu, Google Slides nebo Canvy uložte jako PDF) nebo obrázky PNG, JPG a WebP.</span><span class="en"><b>Your own slides</b>: a PDF (save it as a PDF from PowerPoint, Google Slides or Canva) or PNG, JPG and WebP pictures.</span></li>
+  <li><span class="cs">Slidy můžete pojmenovat, přesunout šipkami nebo odebrat. Nejvýš 30 slidů.</span><span class="en">You can give slides titles, move them with the arrows or remove them. At most 30 slides.</span></li>
+</ul>
+<p class="box" style="margin-top:12px"><span class="cs"><b>Jen vlastní materiály, nikdy stránky z učebnice.</b> Slidy otevře každý, kdo má odkaz, stejně jako cvičení.</span><span class="en"><b>Your own material only, never pages from a coursebook.</b> Anyone with the link can open the slides, like the exercises.</span></p>
+<figure class="pic"><img class="cs" src="../../img/guide/studio/slides-cs.webp" alt="Záložka Slidy: plán hodiny a slidy od AI" width="1425" height="1268" loading="lazy"><img class="en" src="../../img/guide/studio/slides-en.webp" alt="The Slides tab: the lesson plan and the AI slides" width="1425" height="1268" loading="lazy"></figure>
+</section>
+
+<!-- ============================== 6 ============================== -->
+<section class="part" id="odeslat">
+<h2><span class="cs">6 · Zveřejnit a poslat</span><span class="en">6 · Publish and send</span></h2>
+<ol class="how">
+  <li><span class="cs"><span class="ui">Zveřejnit domácí úkol</span>: dostanete odkaz <b>vennmeet.dev/x/…</b>. Slidy se uloží spolu s ním. Odkaz zkopírujte a pošlete studentovi.</span><span class="en"><span class="ui">Publish homework</span>: you get a link, <b>vennmeet.dev/x/…</b>. The slides are saved with it. Copy the link and send it to your student.</span></li>
+  <li><span class="cs"><span class="ui">Poslat do VennMeet</span>: vaše poznámky se objeví v rozšíření se stejným klíčem, ve skupině <span class="ui">From your studio</span>.</span><span class="en"><span class="ui">Send to VennMeet</span>: your notes appear in the extension that has the same key, under <span class="ui">From your studio</span>.</span></li>
+  <li><span class="cs">Všechno najdete později v <span class="ui">Moje lekce</span>: otevřít, změnit slidy, smazat. Smazaný odkaz přestane fungovat.</span><span class="en">You find everything later in <span class="ui">My lessons</span>: open it, change the slides, delete it. A deleted link stops working.</span></li>
+</ol>
+</section>
+
+<!-- ============================== 7 ============================== -->
+<section class="part" id="hodina">
+<h2><span class="cs">7 · V hodině</span><span class="en">7 · In the lesson</span></h2>
+<ol class="how">
+  <li><span class="cs">Odkaz na úkol otevřete v Chromu a v Meetu sdílejte <b>tuto kartu</b>.</span><span class="en">Open the homework link in Chrome and share <b>that tab</b> in Meet.</span></li>
+  <li><span class="cs"><span class="ui">Slides</span> otevře výklad nad cvičením. Šipky, klávesnice nebo prezentér posouvají; <span class="ui">Esc</span> nebo ✕ zavře. Cvičení zůstane, jak bylo.</span><span class="en"><span class="ui">Slides</span> opens the explanation over the exercise. Arrows, the keyboard or a clicker move on; <span class="ui">Esc</span> or ✕ closes it. The exercise stays as it was.</span></li>
+  <li><span class="cs"><span class="ui">Rule</span> ukáže pravidlo jako text, <span class="ui">Start again</span> vyčistí aktuální záložku.</span><span class="en"><span class="ui">Rule</span> shows the rule as text; <span class="ui">Start again</span> clears the current tab.</span></li>
+  <li><span class="cs">Na další lekci vložte její odkaz do stejné karty: Meet sdílí dál.</span><span class="en">For the next lesson, paste its link into the same tab: Meet keeps sharing.</span></li>
+  <li><span class="cs">Po hodině pošlete stejný odkaz jako domácí úkol. Stránka kontroluje odpovědi sama.</span><span class="en">After the lesson, send the same link as homework. The page checks the answers by itself.</span></li>
+</ol>
+<figure class="pic"><img src="../../img/guide/studio/homework-slides.webp" alt="Homework page with the slides open over the exercise" width="1600" height="950" loading="lazy"><figcaption><span class="cs">Stránka úkolu se slidy otevřenými nad cvičením.</span><span class="en">The homework page with the slides open over the exercise.</span></figcaption></figure>
+</section>
+
+<!-- ============================== HELP ============================== -->
+<section class="part" id="pomoc">
+<h2><span class="cs">Když něco nejde</span><span class="en">If something doesn't work</span></h2>
+<details open><summary><span class="cs">„Server už váš klíč nepřijímá“</span><span class="en">“The server no longer accepts your key”</span></summary>
+  <p><span class="cs">Zkontrolujte, že je plán aktivní, a přihlaste se znovu se svým klíčem. Ztracený klíč vám vydáme znovu: napište nám.</span><span class="en">Check that your plan is active, and sign in again with your key. If you've lost it, we can issue a new one: write to us.</span></p>
+</details>
+<details open><summary><span class="cs">Došel měsíční příspěvek na AI</span><span class="en">The monthly AI allowance is used up</span></summary>
+  <p><span class="cs">Připojte vlastní AI v záložce <span class="ui">AI</span>, nebo počkejte do 1. dne dalšího měsíce.</span><span class="en">Connect your own AI in the <span class="ui">AI</span> tab, or wait until the 1st of the next month.</span></p>
+</details>
+<details open><summary><span class="cs">„AI ani na druhý pokus nenapsala něco, co by prošlo kontrolou“</span><span class="en">“Even on a second try, the AI didn't write something that passes the checks”</span></summary>
+  <p><span class="cs">Zkuste to znovu, případně upřesněte téma nebo v chatu řekněte, co chcete. Studio nikdy nepoužije cvičení, které neprošlo kontrolou.</span><span class="en">Try again, perhaps with a clearer topic, or say in the chat what you want. The studio never uses exercises that didn't pass the checks.</span></p>
+</details>
+<details open><summary><span class="cs">PDF se slidy se nepodařilo přečíst</span><span class="en">A PDF of slides couldn't be read</span></summary>
+  <p><span class="cs">Uložte ho znovu z PowerPointu nebo Google Slides jako PDF, nebo slidy vyexportujte jako obrázky PNG.</span><span class="en">Save it again as a PDF from PowerPoint or Google Slides, or export the slides as PNG pictures.</span></p>
+</details>
+<details open><summary><span class="cs">Druhá kontrola neproběhla</span><span class="en">The second check couldn't run</span></summary>
+  <p><span class="cs">Lekce je i tak hotová; jen si cvičení projděte sami, hlavně věty bez časového údaje a slova v nabídce.</span><span class="en">The lesson is still ready; just read the exercises through yourself, especially sentences without a time word and the words in the bank.</span></p>
+</details>
+<p style="margin-top:18px"><span class="cs">Pořád to nejde? Napište na <a href="mailto:contact@vennmeet.dev">contact@vennmeet.dev</a>. Návod k rozšíření VennMeet je na <a href="../">vennmeet.dev/guide</a>.</span><span class="en">Still stuck? Write to <a href="mailto:contact@vennmeet.dev">contact@vennmeet.dev</a>. The guide to the VennMeet extension is at <a href="../">vennmeet.dev/guide</a>.</span></p>
+</section>
+</main>
+
+<footer class="g">VennMeet · <a href="../../privacy/"><span class="cs">Soukromí</span><span class="en">Privacy</span></a> · <a href="../"><span class="cs">Návod k rozšíření</span><span class="en">Extension guide</span></a></footer>
+</div>
+<script src="../../guide.js"></script>
+</body>
+</html>
